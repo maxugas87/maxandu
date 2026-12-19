@@ -181,7 +181,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
       <div class="links"><button class="lnk" type="button" id="g-link">Email me a sign-in link</button><button class="lnk" type="button" id="g-forgot">Forgot password?</button></div>
     </form>
     <form id="g-setpw" novalidate hidden>
-      <p class="soft">Choose a password for your account (8 characters or more).</p>
+      <p class="soft">Choose a password for your account (8 characters or more). You’ll use it with your email to sign in.</p>
       <label>New password<input id="g-p1" type="password" autocomplete="new-password" minlength="8" required></label>
       <label>Repeat password<input id="g-p2" type="password" autocomplete="new-password" required></label>
       <button class="btn p" type="submit">Save password</button>
@@ -825,7 +825,7 @@ async function bootRemote() {
   try { await loadLib(); } catch (e) { return gate('error', e.message); }
   sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
   let current = null;
-  recovering = /type=recovery/.test(location.hash);
+  recovering = /type=(recovery|invite)/.test(location.hash);  // invite links also ask for a password
   sb.auth.onAuthStateChange((ev, session) => setTimeout(() => {
     if (ev === 'PASSWORD_RECOVERY' || (recovering && session)) { recovering = true; current = session; me = session?.user?.email || ''; return gate('setpw'); }
     if (!session) { current = null; started = false; if (channel) { sb.removeChannel(channel); channel = null; } S = {sample:false, leads:[], projects:[], plays:[]}; TEAM = []; $('acct').hidden = true; return gate('login'); }
