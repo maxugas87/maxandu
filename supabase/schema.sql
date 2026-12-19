@@ -18,7 +18,12 @@ create table if not exists public.team_members (
   added_at timestamptz not null default now()
 );
 
-create or replace function public.is_team_member()
+-- Lives in a private schema so it can't be called through the public API.
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+
+create or replace function private.is_team_member()
 returns boolean
 language sql stable security definer
 set search_path = public
@@ -153,8 +158,8 @@ grant select, insert, update, delete on public.leads, public.projects, public.pl
 grant select, delete on public.enquiries to authenticated;
 grant insert on public.enquiries to anon, authenticated;
 
-revoke execute on function public.is_team_member() from public;
-grant execute on function public.is_team_member() to authenticated;
+revoke execute on function private.is_team_member() from public, anon;
+grant execute on function private.is_team_member() to authenticated;
 revoke execute on function public.enquiry_to_lead() from public, anon, authenticated;
 
 -- ---------------------------------------------------------------- row level security
@@ -167,19 +172,19 @@ alter table public.enquiries    enable row level security;
 
 drop policy if exists "team reads team" on public.team_members;
 create policy "team reads team" on public.team_members
-  for select to authenticated using (public.is_team_member());
+  for select to authenticated using (private.is_team_member());
 
 drop policy if exists "team manages leads" on public.leads;
 create policy "team manages leads" on public.leads
-  for all to authenticated using (public.is_team_member()) with check (public.is_team_member());
+  for all to authenticated using (private.is_team_member()) with check (private.is_team_member());
 
 drop policy if exists "team manages projects" on public.projects;
 create policy "team manages projects" on public.projects
-  for all to authenticated using (public.is_team_member()) with check (public.is_team_member());
+  for all to authenticated using (private.is_team_member()) with check (private.is_team_member());
 
 drop policy if exists "team manages plays" on public.plays;
 create policy "team manages plays" on public.plays
-  for all to authenticated using (public.is_team_member()) with check (public.is_team_member());
+  for all to authenticated using (private.is_team_member()) with check (private.is_team_member());
 
 drop policy if exists "anyone submits enquiries" on public.enquiries;
 create policy "anyone submits enquiries" on public.enquiries
@@ -187,11 +192,14 @@ create policy "anyone submits enquiries" on public.enquiries
 
 drop policy if exists "team reads enquiries" on public.enquiries;
 create policy "team reads enquiries" on public.enquiries
-  for select to authenticated using (public.is_team_member());
+  for select to authenticated using (private.is_team_member());
 
 drop policy if exists "team deletes enquiries" on public.enquiries;
 create policy "team deletes enquiries" on public.enquiries
-  for delete to authenticated using (public.is_team_member());
+  for delete to authenticated using (private.is_team_member());
+
+-- An earlier version of this file put the function in public. Remove it if present.
+drop function if exists public.is_team_member();
 
 -- ---------------------------------------------------------------- live updates
 

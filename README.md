@@ -16,6 +16,12 @@ Everything is static HTML. There is no build step and no server to run. Supabase
 
 With `config.js` left empty, the hub runs without logins and stores data only in the current browser, with sample data to try. Use this to evaluate it. Don't use it for real client data.
 
+## Current setup
+
+- Supabase project **maxandu** (`bpmkwxeahpgkcozzroon`, Canada region, free plan) has the full schema applied, and its security check is clean.
+- `config.js` points at that project, so the hub and contact form use it wherever the site is hosted.
+- Still to do in the Supabase dashboard: steps 3–6 below (add yourself to the team, turn off public sign-ups, set the site URL, invite yourself).
+
 ## Turning on team logins (about 10 minutes)
 
 1. **Create a project** at [supabase.com](https://supabase.com) (the free tier is enough to start). Pick a region near you.
