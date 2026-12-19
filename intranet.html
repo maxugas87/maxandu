@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maxandu team hub</title>
+<meta name="claude:search" content="An internal team hub for a small web studio that sells website redesigns to local businesses. Staff track leads in a drag-and-drop sales pipeline, see which follow-ups are overdue or due today, run client projects from a launch checklist, and keep outreach scripts and email templates in a playbook. A lightweight CRM and project tracker like a simple Trello or Pipedrive, in ice blue and deep ink with a pink accent.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#dff1f7,#06222e);
+  --ink:light-dark(#06222e,#e4f4f9);
+  --soft:light-dark(#3d5a66,#9fbfcb);
+  --card:light-dark(#ffffff,#0b2f3e);
+  --col:light-dark(#cfe8f1,#09293a);
+  --line:light-dark(#b9dce8,#1a4a5c);
+  --pink:#ff2e7e;--pinkd:#e01a66;--red:light-dark(#c4262e,#ff7a7a);--green:light-dark(#137a4b,#6fe0a6);
+  --head:"Space Grotesk",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--head);font-weight:600;margin:0;line-height:1.15}
+h1{font-size:clamp(26px,3vw,34px)}
+h2{font-size:18px}
+p{margin:0}
+.wrap{max-width:1400px;margin:0 auto;padding:0 clamp(12px,3vw,32px)}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px;width:100%}
+textarea{resize:vertical;min-height:90px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-color:transparent}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none;color:inherit}
+.btn:hover{border-color:var(--ink)}
+.btn.p{background:var(--pink);border-color:var(--pink);color:#fff}
+.btn.p:hover{background:var(--pinkd)}
+.btn.s{min-height:36px;padding:0 12px;font-size:14px}
+.btn.x{color:var(--red)}
+.scroll{overflow-x:auto}
+
+header{background:#06222e;color:#dff1f7;position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:16px;height:60px}
+.logo{display:flex;align-items:center;gap:10px;font:700 19px var(--head);margin-right:auto;color:inherit;text-decoration:none}
+.logo small{font:500 14px Inter,sans-serif;color:#9fbfcb}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs a{flex:none;padding:0 16px;min-height:44px;display:flex;align-items:center;gap:8px;color:#9fbfcb;text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+.tabs a[aria-current]{color:#fff;border-color:var(--pink)}
+.tabs .n{background:var(--pink);color:#fff;border-radius:999px;font-size:12px;padding:1px 7px}
+@media(max-width:760px){.top{height:auto;flex-wrap:wrap;padding:10px 0 0}.tabs{width:100%;order:2}}
+
+main.wrap{padding-top:28px;padding-bottom:48px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:20px}
+.bar h1{margin-right:auto}
+.bar input[type=search]{width:min(100%,260px)}
+.bar select{width:auto}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:none;min-height:40px;padding:0 14px;cursor:pointer;font-weight:600;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+
+.notice{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:#06222e;color:#dff1f7;border-radius:14px;padding:12px 16px;margin-bottom:20px;font-size:14px}
+.notice p{flex:1 1 300px}
+.notice .btn{background:transparent;color:#fff;border-color:#4d7383}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:24px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.kpi b{display:block;font:600 clamp(24px,2.6vw,32px)/1.1 var(--head)}
+.kpi span{color:var(--soft);font-size:14px}
+.kpi.hot b{color:var(--pink)}
+
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,1fr);gap:12px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x mandatory}
+.colm{background:var(--col);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:300px;scroll-snap-align:start;transition:outline .1s}
+.colm.over{outline:2px dashed var(--pink)}
+.colm h2{display:flex;justify-content:space-between;gap:8px;font-size:15px;padding:4px 4px 2px}
+.colm h2 small{font:500 13px Inter,sans-serif;color:var(--soft)}
+.lead{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;display:grid;gap:4px;text-align:left;width:100%}
+.lead:hover{border-color:var(--ink)}
+.lead.dragging{opacity:.4}
+.lead b{font-size:15px}
+.lead .m{font-size:13px;color:var(--soft)}
+.lead .r{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;font-size:13px}
+.due{border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;background:var(--col);color:var(--soft)}
+.due.late{background:var(--red);color:#fff}
+.due.today{background:var(--pink);color:#fff}
+.empty{color:var(--soft);font-size:14px;padding:8px 4px}
+
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+th{font-weight:600;color:var(--soft);background:var(--col)}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--col)}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;background:var(--col)}
+.pill.won{background:var(--green);color:#fff}
+.pill.lost{opacity:.6}
+
+.groups{display:grid;gap:28px}
+.group h2{margin-bottom:10px;display:flex;gap:10px;align-items:center}
+.fu{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:8px}
+.fu .m{color:var(--soft);font-size:14px}
+.fu .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+@media(max-width:600px){.fu{grid-template-columns:minmax(0,1fr)}.fu .acts{justify-content:flex-start}}
+
+.projects{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.proj{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:12px;align-content:start}
+.proj .m{color:var(--soft);font-size:14px}
+.prog{height:10px;background:var(--col);border-radius:5px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--pink);border-radius:5px}
+.proj.done .prog i{background:var(--green)}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.checks label{display:flex;gap:10px;align-items:center;min-height:36px;cursor:pointer;font-size:14px}
+.checks input{width:20px;height:20px;min-height:0;accent-color:var(--pink);flex:none}
+.checks input:checked+span{text-decoration:line-through;color:var(--soft)}
+.addrow{display:flex;gap:8px}
+
+.plays{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:16px}
+.play{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:10px}
+.play input{font:600 17px var(--head);border-color:transparent;background:transparent;padding-left:0}
+.play input:hover{border-color:var(--line)}
+.play textarea{min-height:220px;font-size:15px;line-height:1.55}
+.play .acts{display:flex;gap:8px;justify-content:flex-end}
+
+dialog{border:0;border-radius:20px;padding:0;width:min(640px,calc(100% - 24px));max-height:calc(100% - 24px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#06222eb0}
+dialog form{padding:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+dialog .full{grid-column:1/-1}
+dialog label{display:grid;gap:4px;font-size:14px;font-weight:500;color:var(--soft)}
+dialog .foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px}
+dialog .foot .x{margin-right:auto}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:180px;overflow:auto;font-size:14px}
+.log li{display:grid;grid-template-columns:90px minmax(0,1fr);gap:10px}
+.log time{color:var(--soft)}
+@media(max-width:560px){dialog form{grid-template-columns:minmax(0,1fr)}}
+
+footer{border-top:1px solid var(--line);padding:20px 0 32px;color:var(--soft);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+footer p{flex:1 1 320px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#06222e;color:#fff;border-radius:999px;padding:8px 8px 8px 18px;display:none;gap:12px;align-items:center;z-index:20;box-shadow:0 8px 24px #0005;font-size:14px}
+#toast.show{display:flex}
+#toast button{background:var(--pink);color:#fff;border:0;border-radius:999px;min-height:36px;padding:0 14px;font-weight:600;cursor:pointer}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <a class="logo" href="#pipeline">
+      <svg width="26" height="26" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="12" height="12" rx="3" fill="#dff1f7"/><rect x="17" y="1" width="12" height="12" rx="6" fill="#ff2e7e"/><rect x="1" y="17" width="12" height="12" rx="6" fill="#ff2e7e" opacity=".55"/><rect x="17" y="17" width="12" height="12" rx="3" fill="#dff1f7"/></svg>
+      Maxandu <small>Team hub</small>
+    </a>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#pipeline" data-v="pipeline">Pipeline</a>
+      <a href="#followups" data-v="followups">Follow-ups <span class="n" id="fu-n" hidden></span></a>
+      <a href="#projects" data-v="projects">Projects</a>
+      <a href="#playbook" data-v="playbook">Playbook</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="notice" id="sample" hidden>
+    <p>You’re looking at sample leads and projects so you can try things out. Clear them when you’re ready to add your own.</p>
+    <button class="btn s" id="clear-sample">Clear sample data</button>
+  </div>
+
+  <section id="v-pipeline" hidden>
+    <div class="bar">
+      <h1>Pipeline</h1>
+      <input type="search" id="q" placeholder="Search business, contact, notes" aria-label="Search leads">
+      <select id="fi" aria-label="Filter by industry"></select>
+      <div class="seg" role="group" aria-label="View">
+        <button id="vb" aria-pressed="true">Board</button><button id="vl" aria-pressed="false">List</button>
+      </div>
+      <button class="btn p" id="add">+ Add lead</button>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div id="board" class="board"></div>
+    <div id="list" class="scroll" hidden></div>
+  </section>
+
+  <section id="v-followups" hidden>
+    <div class="bar"><h1>Follow-ups</h1><button class="btn p" id="add2">+ Add lead</button></div>
+    <div class="groups" id="groups"></div>
+  </section>
+
+  <section id="v-projects" hidden>
+    <div class="bar">
+      <h1>Projects</h1>
+      <select id="pf" aria-label="Show projects" style="width:auto"><option value="active">Active</option><option value="done">Finished</option><option value="all">All</option></select>
+      <button class="btn p" id="addp">+ New project</button>
+    </div>
+    <div class="projects" id="projects"></div>
+  </section>
+
+  <section id="v-playbook" hidden>
+    <div class="bar"><h1>Playbook</h1><button class="btn p" id="addpl">+ New entry</button></div>
+    <div class="plays" id="plays"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Data is saved in this browser only. It isn’t shared with teammates or other devices, so export a backup regularly.</p>
+    <button class="btn s" id="exp">Export backup</button>
+    <label class="btn s" for="imp">Import backup</label>
+    <input type="file" id="imp" accept="application/json,.json" hidden>
+    <a class="btn s" href="index.html">Public site</a>
+  </div>
+</footer>
+
+<dialog id="dlg">
+  <form id="lf" method="dialog">
+    <h2 class="full" id="lf-t">Lead</h2>
+    <label class="full">Business name<input id="l-biz" required></label>
+    <label>Contact person<input id="l-contact"></label>
+    <label>Industry<select id="l-ind"></select></label>
+    <label>Phone<input id="l-phone" type="tel"></label>
+    <label>Email<input id="l-email" type="email"></label>
+    <label class="full">Current website<input id="l-site" placeholder="none, or www.example.com"></label>
+    <label>Stage<select id="l-stage"></select></label>
+    <label>Estimated value ($)<input id="l-value" type="number" min="0" step="50" inputmode="numeric"></label>
+    <label>Next follow-up<input id="l-next" type="date"></label>
+    <label>Source<select id="l-src"></select></label>
+    <label class="full">Notes<textarea id="l-notes" placeholder="What’s wrong with their site, who decides, budget hints…"></textarea></label>
+    <div class="full" id="l-logw">
+      <label for="l-act">Activity</label>
+      <div class="addrow" style="margin:6px 0 10px"><input id="l-act" placeholder="e.g. Called, left voicemail"><button class="btn s" type="button" id="l-addact">Log</button></div>
+      <ul class="log" id="l-log"></ul>
+    </div>
+    <div class="foot">
+      <button class="btn s x" type="button" id="l-del">Delete</button>
+      <button class="btn s" type="button" id="l-proj" hidden>Start project</button>
+      <button class="btn s" type="button" id="l-cancel">Cancel</button>
+      <button class="btn s p" type="submit">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pdlg">
+  <form id="pform" method="dialog">
+    <h2 class="full">New project</h2>
+    <label class="full">Project name<input id="p-name" required placeholder="e.g. Rosa’s Bakery website rebuild"></label>
+    <label>Client (won lead)<select id="p-lead"></select></label>
+    <label>Target launch<input id="p-due" type="date"></label>
+    <label class="full">Checklist<select id="p-tpl"><option value="rebuild">Website rebuild</option><option value="refresh">Refresh</option><option value="none">Empty</option></select></label>
+    <div class="foot"><button class="btn s" type="button" id="p-cancel">Cancel</button><button class="btn s p" type="submit">Create</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status"><span id="toast-t"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const KEY = 'maxandu-hub-v1';
+const STAGES = ['New lead','Contacted','Meeting booked','Proposal sent','Won','Lost'];
+const OPEN = STAGES.slice(0,4);
+const INDUSTRIES = ['Restaurant / café','Salon / barber','Trades / contractor','Clinic / dental','Retail shop','Gym / studio','Professional services','Other'];
+const SOURCES = ['Cold email','Phone call','Walk-in','Referral','Website form','Networking event','Other'];
+const TPL = {
+  rebuild: ['Kickoff call and goals agreed','Deposit invoice paid','Logo, photos and content collected','Domain and hosting access received','Sitemap approved','Design draft sent','Revisions round complete','Pages and forms built','Mobile and speed check passed','Google Business Profile updated','Client trained on editing','Launched and domain switched','Final invoice sent','30-day check-in call'],
+  refresh: ['Kickoff call and goals agreed','Site access received','Mobile layout fixes','Speed and image fixes','Content and photos updated','Google Business Profile tune-up','Client review and sign-off','Invoice sent'],
+  none: []
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => ymd(new Date());
+const addDays = n => { const d = new Date(); d.setDate(d.getDate()+n); return ymd(d); };
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const nice = s => s ? parse(s).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '';
+const money = n => '$' + Math.round(+n || 0).toLocaleString();
+const uid = () => Math.random().toString(36).slice(2,10);
+
+function seed() {
+  const L = (biz,contact,ind,stage,value,next,src,site,notes,phone='',email='') => ({id:uid(),biz,contact,ind,stage,value,next,src,site,notes,phone,email,log:[{d:addDays(-6),t:'Lead added'}]});
+  const leads = [
+    L('Rosa’s Bakery','Rosa M.','Restaurant / café','Won',3200,'', 'Walk-in','rosasbakery.com','Menu is a PDF. Wants online pickup orders.','(555) 201-4410'),
+    L('Northside Plumbing','Dave K.','Trades / contractor','Proposal sent',2800,addDays(-1),'Cold email','northsideplumb.net','Site not mobile-friendly. Gets most jobs from Google Maps.','(555) 318-2290'),
+    L('Glow Hair Studio','Priya S.','Salon / barber','Meeting booked',2400,addDays(0),'Referral','none','No website, only Instagram. Wants online booking.','','hello@glowhair.example'),
+    L('Iron Works Gym','Marcus T.','Gym / studio','Contacted',3500,addDays(2),'Phone call','ironworksgym.com','Class schedule out of date. Owner busy, call after 2pm.'),
+    L('Bright Smile Dental','Dr. Chen','Clinic / dental','Contacted',4800,addDays(-3),'Cold email','brightsmile-dental.com','Office manager Jen handles vendors.'),
+    L('Corner Books','Alan W.','Retail shop','New lead',1500,addDays(1),'Walk-in','cornerbooks.net','Site last updated 2016.'),
+    L('Taqueria Sol','Luis R.','Restaurant / café','New lead',2000,'', 'Networking event','none','Met at chamber mixer. Needs menu and hours online.'),
+    L('Hartley Accounting','Grace H.','Professional services','New lead',2600,addDays(5),'Cold email','hartleycpa.com','Slow site, broken contact form.'),
+    L('Green Leaf Landscaping','Tom B.','Trades / contractor','Lost',2200,'', 'Phone call','greenleafland.com','Went with nephew who “does websites”. Check back in 6 months.')
+  ];
+  const won = leads[0];
+  const steps = TPL.rebuild.map((t,i) => ({t, done:i<5}));
+  return {
+    sample:true, leads,
+    projects:[
+      {id:uid(), name:'Rosa’s Bakery website rebuild', leadId:won.id, due:addDays(12), steps},
+      {id:uid(), name:'Maxandu portfolio page', leadId:'', due:addDays(20), steps:['Pick 3 best projects','Get client permission','Write short case notes','Publish on website'].map((t,i)=>({t,done:i<1}))}
+    ],
+    plays:[
+      {id:uid(), t:'Cold email: first touch', b:`Subject: Quick idea for [Business name]’s website\n\nHi [Name],\n\nI was looking up [Business name] on my phone and noticed [one specific issue: the menu is a PDF / the site is hard to read on mobile / hours aren't listed].\n\nWe help local businesses like yours fix exactly that, usually in 2–4 weeks for a fixed price.\n\nWould it help if I sent you a free 1-page review of your site, with what I'd change first? No obligation.\n\nThanks,\n[Your name]\nMaxandu · [phone]`},
+      {id:uid(), t:'Phone call script', b:`1. Intro (10 sec): “Hi, this is [name] from Maxandu, a local web studio. Is this the owner or manager?”\n2. Reason: “I noticed [specific issue] on your website and wanted to offer a free review. Do you have 30 seconds?”\n3. Question: “How do most new customers find you right now?”\n4. Offer: “I can send a one-page review by email. No cost, no obligation. What’s the best address?”\n5. Close: Book a 15-minute call or a walk-in visit. Log it and set a follow-up date.\n\nIf “not interested”: thank them, ask if you can check back in 6 months, and set the follow-up.`},
+      {id:uid(), t:'Walk-in visit checklist', b:`Before:\n• Check their site on your phone and note 2–3 specific issues\n• Check Google Maps listing: hours, photos, reviews\n• Print the one-page review\n\nAt the visit:\n• Go at a quiet time (mid-afternoon for restaurants)\n• Ask for the owner by name\n• Leave the review and a card even if they're busy\n\nAfter:\n• Log the visit and set a follow-up in 3 days`},
+      {id:uid(), t:'Follow-up cadence', b:`Day 0: first email or call\nDay 3: follow-up call\nDay 7: short email with one useful tip\nDay 14: final check-in (“Should I close your file?”)\nThen: move to Lost with a reason, and set a 6-month follow-up`}
+    ]
+  };
+}
+
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (!S || !Array.isArray(S.leads)) S = seed();
+let undoSnap = null, view = 'pipeline', mode = 'board', editing = null, toastTimer;
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function commit() { save(); render(); }
+function toast(msg, snap) {
+  undoSnap = snap || null;
+  $('toast-t').textContent = msg;
+  $('undo').hidden = !snap;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 6000);
+}
+const snap = () => JSON.stringify(S);
+const leadById = id => S.leads.find(l => l.id === id);
+const dueClass = d => !d ? '' : d < today() ? 'late' : d === today() ? 'today' : '';
+const dueLabel = d => !d ? '' : d < today() ? 'Overdue · ' + nice(d) : d === today() ? 'Today' : nice(d);
+
+/* ---------- render ---------- */
+function render() {
+  $('sample').hidden = !S.sample;
+  const due = S.leads.filter(l => OPEN.includes(l.stage) && l.next && l.next <= today()).length;
+  $('fu-n').hidden = !due; $('fu-n').textContent = due;
+  for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.v === view);
+  for (const v of ['pipeline','followups','projects','playbook']) $('v-'+v).hidden = v !== view;
+  ({pipeline:renderPipeline, followups:renderFollowups, projects:renderProjects, playbook:renderPlays})[view]();
+}
+
+function filtered() {
+  const q = $('q').value.trim().toLowerCase(), ind = $('fi').value;
+  return S.leads.filter(l => (!ind || l.ind === ind) && (!q || [l.biz,l.contact,l.notes,l.email,l.phone,l.site].join(' ').toLowerCase().includes(q)));
+}
+
+function renderPipeline() {
+  const open = S.leads.filter(l => OPEN.includes(l.stage));
+  const won = S.leads.filter(l => l.stage === 'Won');
+  const closed = won.length + S.leads.filter(l => l.stage === 'Lost').length;
+  const kp = [
+    [open.length, 'Open leads'],
+    [money(open.reduce((s,l)=>s+(+l.value||0),0)), 'Open pipeline value'],
+    [money(won.reduce((s,l)=>s+(+l.value||0),0)), 'Won value', true],
+    [closed ? Math.round(won.length/closed*100)+'%' : '–', 'Win rate (closed leads)']
+  ];
+  $('kpis').innerHTML = kp.map(([b,s,h]) => `<div class="kpi${h?' hot':''}"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
+
+  const rows = filtered();
+  $('board').hidden = mode !== 'board'; $('list').hidden = mode !== 'list';
+  $('vb').setAttribute('aria-pressed', mode==='board'); $('vl').setAttribute('aria-pressed', mode==='list');
+
+  if (mode === 'board') {
+    $('board').innerHTML = STAGES.map(st => {
+      const ls = rows.filter(l => l.stage === st);
+      const sum = ls.reduce((s,l)=>s+(+l.value||0),0);
+      return `<div class="colm" data-stage="${esc(st)}"><h2>${esc(st)} <small>${ls.length} · ${money(sum)}</small></h2>${
+        ls.map(l => `<button class="lead" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.biz)}</b><span class="m">${esc(l.ind)}${l.contact?' · '+esc(l.contact):''}</span><span class="r"><span>${l.value?money(l.value):''}</span>${l.next && OPEN.includes(l.stage)?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}</span></button>`).join('') || '<p class="empty">Nothing here</p>'
+      }</div>`;
+    }).join('');
+  } else {
+    const sorted = rows.slice().sort((a,b) => STAGES.indexOf(a.stage)-STAGES.indexOf(b.stage) || (a.next||'9').localeCompare(b.next||'9'));
+    $('list').innerHTML = `<table><thead><tr><th>Business</th><th>Stage</th><th>Industry</th><th>Next follow-up</th><th>Value</th></tr></thead><tbody>${
+      sorted.map(l => `<tr data-id="${esc(l.id)}" tabindex="0"><td><b>${esc(l.biz)}</b><br><span style="color:var(--soft)">${esc(l.contact)}</span></td><td><span class="pill ${l.stage==='Won'?'won':l.stage==='Lost'?'lost':''}">${esc(l.stage)}</span></td><td>${esc(l.ind)}</td><td>${l.next?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}</td><td>${l.value?money(l.value):''}</td></tr>`).join('') || '<tr><td colspan="5">No leads match.</td></tr>'
+    }</tbody></table>`;
+  }
+}
+
+function renderFollowups() {
+  const t = today(), wk = addDays(7);
+  const open = S.leads.filter(l => OPEN.includes(l.stage)).sort((a,b)=>(a.next||'').localeCompare(b.next||''));
+  const G = [
+    ['Overdue', open.filter(l => l.next && l.next < t)],
+    ['Today', open.filter(l => l.next === t)],
+    ['Next 7 days', open.filter(l => l.next > t && l.next <= wk)],
+    ['No follow-up set', open.filter(l => !l.next)]
+  ];
+  $('groups').innerHTML = G.map(([h,ls]) => `<div class="group"><h2>${h} <span class="pill">${ls.length}</span></h2>${
+    ls.map(l => { const last = l.log?.[0]; return `<div class="fu"><div><b>${esc(l.biz)}</b> <span class="pill">${esc(l.stage)}</span>${l.next?` <span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}<div class="m">${[l.contact,l.phone,l.email].filter(Boolean).map(esc).join(' · ')}${last?`<br>Last: ${esc(last.t)} (${esc(nice(last.d))})`:''}</div></div><div class="acts"><button class="btn s" data-done="${esc(l.id)}">Contacted, follow up in 3 days</button><button class="btn s" data-open="${esc(l.id)}">Open</button></div></div>`; }).join('') || '<p class="empty">Nothing here.</p>'
+  }</div>`).join('');
+}
+
+function renderProjects() {
+  const f = $('pf').value;
+  const ps = S.projects.filter(p => { const d = p.steps.length && p.steps.every(s=>s.done); return f==='all' || (f==='done') === d; });
+  $('projects').innerHTML = ps.map(p => {
+    const n = p.steps.filter(s=>s.done).length, pct = p.steps.length ? Math.round(n/p.steps.length*100) : 0;
+    const lead = leadById(p.leadId);
+    return `<article class="proj${pct===100?' done':''}" data-p="${esc(p.id)}">
+      <div><h2>${esc(p.name)}</h2><p class="m">${lead?esc(lead.biz)+' · ':''}${p.due?'Launch '+esc(nice(p.due))+(p.due<today()&&pct<100?' (late)':''):'No launch date'}</p></div>
+      <div><div class="prog"><i style="width:${pct}%"></i></div><p class="m" style="margin-top:4px">${n} of ${p.steps.length} done</p></div>
+      <ul class="checks">${p.steps.map((s,i)=>`<li><label><input type="checkbox" data-step="${i}"${s.done?' checked':''}><span>${esc(s.t)}</span></label></li>`).join('')}</ul>
+      <div class="addrow"><input placeholder="Add a step" aria-label="Add a step to ${esc(p.name)}" data-newstep><button class="btn s" data-addstep>Add</button></div>
+      <div style="display:flex;justify-content:flex-end"><button class="btn s x" data-delp>Delete project</button></div>
+    </article>`;
+  }).join('') || `<p class="empty">No ${f==='done'?'finished':f==='active'?'active':''} projects. Win a lead, then start a project from it.</p>`;
+}
+
+function renderPlays() {
+  $('plays').innerHTML = S.plays.map(p => `<article class="play" data-pl="${esc(p.id)}">
+    <input value="${esc(p.t)}" aria-label="Title" data-f="t">
+    <textarea aria-label="${esc(p.t)}" data-f="b">${esc(p.b)}</textarea>
+    <div class="acts"><button class="btn s x" data-delpl>Delete</button><button class="btn s" data-copy>Copy</button></div>
+  </article>`).join('') || '<p class="empty">No entries yet.</p>';
+}
+
+/* ---------- lead dialog ---------- */
+const opt = (arr, sel) => arr.map(x => `<option${x===sel?' selected':''}>${esc(x)}</option>`).join('');
+$('fi').innerHTML = '<option value="">All industries</option>' + opt(INDUSTRIES);
+const F = ['biz','contact','ind','phone','email','site','stage','value','next','src','notes'];
+let logDraft = [];
+
+function openLead(id) {
+  editing = id ? leadById(id) : null;
+  const l = editing || {stage:'New lead', ind:INDUSTRIES[0], src:SOURCES[0], next:addDays(1)};
+  $('l-ind').innerHTML = opt(INDUSTRIES, l.ind);
+  $('l-stage').innerHTML = opt(STAGES, l.stage);
+  $('l-src').innerHTML = opt(SOURCES, l.src);
+  for (const f of F) $('l-'+f).value = l[f] ?? '';
+  logDraft = (l.log || []).slice();
+  drawLog();
+  $('lf-t').textContent = editing ? editing.biz : 'New lead';
+  $('l-del').hidden = !editing;
+  $('l-proj').hidden = !(editing && editing.stage === 'Won' && !S.projects.some(p => p.leadId === editing.id));
+  $('dlg').showModal();
+}
+function drawLog() {
+  $('l-log').innerHTML = logDraft.map(e => `<li><time>${esc(nice(e.d))}</time><span>${esc(e.t)}</span></li>`).join('') || '<li class="empty">No activity yet.</li>';
+}
+$('l-addact').addEventListener('click', () => {
+  const v = $('l-act').value.trim(); if (!v) return;
+  logDraft.unshift({d:today(), t:v}); $('l-act').value = ''; drawLog();
+});
+$('l-act').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('l-addact').click(); } });
+$('lf').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!$('l-biz').value.trim()) { $('l-biz').focus(); return; }
+  const before = snap();
+  const l = editing || {id:uid(), log:[]};
+  const prevStage = editing?.stage;
+  for (const f of F) l[f] = $('l-'+f).value.trim();
+  l.log = logDraft;
+  if (!editing) { l.log.push({d:today(), t:'Lead added'}); S.leads.push(l); }
+  else if (prevStage !== l.stage) l.log.unshift({d:today(), t:'Moved to '+l.stage});
+  $('dlg').close(); commit();
+  toast(editing ? 'Lead saved' : 'Lead added', before);
+});
+$('l-cancel').addEventListener('click', () => $('dlg').close());
+$('l-del').addEventListener('click', () => {
+  const before = snap();
+  S.leads = S.leads.filter(l => l !== editing);
+  $('dlg').close(); commit(); toast('Lead deleted', before);
+});
+$('l-proj').addEventListener('click', () => { const id = editing.id; $('dlg').close(); openProject(id); });
+
+/* ---------- project dialog ---------- */
+function openProject(leadId) {
+  const won = S.leads.filter(l => l.stage === 'Won');
+  $('p-lead').innerHTML = '<option value="">Internal / none</option>' + won.map(l => `<option value="${esc(l.id)}"${l.id===leadId?' selected':''}>${esc(l.biz)}</option>`).join('');
+  const l = leadById(leadId);
+  $('p-name').value = l ? l.biz + ' website rebuild' : '';
+  $('p-due').value = addDays(28);
+  $('p-tpl').value = 'rebuild';
+  $('pdlg').showModal();
+}
+$('pform').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!$('p-name').value.trim()) { $('p-name').focus(); return; }
+  const before = snap();
+  S.projects.unshift({id:uid(), name:$('p-name').value.trim(), leadId:$('p-lead').value, due:$('p-due').value, steps:TPL[$('p-tpl').value].map(t=>({t,done:false}))});
+  $('pdlg').close(); view = 'projects'; $('pf').value = 'active'; location.hash = 'projects'; commit(); toast('Project created', before);
+});
+$('p-cancel').addEventListener('click', () => $('pdlg').close());
+
+/* ---------- events ---------- */
+$('add').addEventListener('click', () => openLead());
+$('add2').addEventListener('click', () => openLead());
+$('addp').addEventListener('click', () => openProject(''));
+$('addpl').addEventListener('click', () => { const before = snap(); S.plays.unshift({id:uid(), t:'New entry', b:''}); commit(); toast('Entry added', before); document.querySelector('.play input')?.select(); });
+$('q').addEventListener('input', renderPipeline);
+$('fi').addEventListener('change', renderPipeline);
+$('pf').addEventListener('change', renderProjects);
+$('vb').addEventListener('click', () => { mode = 'board'; renderPipeline(); });
+$('vl').addEventListener('click', () => { mode = 'list'; renderPipeline(); });
+$('clear-sample').addEventListener('click', () => {
+  const before = snap();
+  S = {sample:false, leads:[], projects:[], plays:S.plays};
+  commit(); toast('Sample data cleared. Playbook kept.', before);
+});
+$('undo').addEventListener('click', () => { if (undoSnap) { S = JSON.parse(undoSnap); commit(); } $('toast').classList.remove('show'); });
+
+$('board').addEventListener('click', e => { const c = e.target.closest('.lead'); if (c) openLead(c.dataset.id); });
+$('list').addEventListener('click', e => { const r = e.target.closest('tr[data-id]'); if (r) openLead(r.dataset.id); });
+$('list').addEventListener('keydown', e => { const r = e.target.closest('tr[data-id]'); if (r && e.key === 'Enter') openLead(r.dataset.id); });
+
+let dragId = null;
+$('board').addEventListener('dragstart', e => { const c = e.target.closest('.lead'); if (!c) return; dragId = c.dataset.id; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); });
+$('board').addEventListener('dragend', () => { dragId = null; document.querySelectorAll('.colm.over,.lead.dragging').forEach(x => x.classList.remove('over','dragging')); });
+$('board').addEventListener('dragover', e => { const c = e.target.closest('.colm'); if (!c || !dragId) return; e.preventDefault(); document.querySelectorAll('.colm.over').forEach(x => x !== c && x.classList.remove('over')); c.classList.add('over'); });
+$('board').addEventListener('drop', e => {
+  const c = e.target.closest('.colm'); if (!c || !dragId) return; e.preventDefault();
+  const l = leadById(dragId), st = c.dataset.stage;
+  if (l && l.stage !== st) {
+    const before = snap();
+    l.stage = st; l.log = l.log || []; l.log.unshift({d:today(), t:'Moved to '+st});
+    commit(); toast(`${l.biz} moved to ${st}`, before);
+  }
+});
+
+$('groups').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'); if (o) return openLead(o.dataset.open);
+  const d = e.target.closest('[data-done]'); if (!d) return;
+  const l = leadById(d.dataset.done), before = snap();
+  l.log = l.log || []; l.log.unshift({d:today(), t:'Contacted'});
+  if (l.stage === 'New lead') l.stage = 'Contacted';
+  l.next = addDays(3);
+  commit(); toast(`${l.biz}: follow-up set for ${nice(l.next)}`, before);
+});
+
+$('projects').addEventListener('change', e => {
+  const cb = e.target.closest('[data-step]'); if (!cb) return;
+  const p = S.projects.find(p => p.id === cb.closest('[data-p]').dataset.p);
+  p.steps[+cb.dataset.step].done = cb.checked; commit();
+});
+function addStep(card) {
+  const inp = card.querySelector('[data-newstep]'), v = inp.value.trim(); if (!v) return;
+  S.projects.find(p => p.id === card.dataset.p).steps.push({t:v, done:false}); commit();
+  document.querySelector(`[data-p="${CSS.escape(card.dataset.p)}"] [data-newstep]`)?.focus();
+}
+$('projects').addEventListener('click', e => {
+  const card = e.target.closest('[data-p]'); if (!card) return;
+  if (e.target.closest('[data-addstep]')) addStep(card);
+  if (e.target.closest('[data-delp]')) { const before = snap(); S.projects = S.projects.filter(p => p.id !== card.dataset.p); commit(); toast('Project deleted', before); }
+});
+$('projects').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-newstep]')) addStep(e.target.closest('[data-p]')); });
+
+$('plays').addEventListener('input', e => {
+  const f = e.target.dataset.f; if (!f) return;
+  S.plays.find(p => p.id === e.target.closest('[data-pl]').dataset.pl)[f] = e.target.value; save();
+});
+$('plays').addEventListener('click', async e => {
+  const card = e.target.closest('[data-pl]'); if (!card) return;
+  if (e.target.closest('[data-delpl]')) { const before = snap(); S.plays = S.plays.filter(p => p.id !== card.dataset.pl); commit(); toast('Entry deleted', before); }
+  if (e.target.closest('[data-copy]')) {
+    try { await navigator.clipboard.writeText(card.querySelector('textarea').value); toast('Copied to clipboard'); }
+    catch (err) { card.querySelector('textarea').select(); toast('Press Ctrl+C / Cmd+C to copy'); }
+  }
+});
+
+$('exp').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(S, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `maxandu-hub-${today()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('Backup downloaded');
+});
+$('imp').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    const d = JSON.parse(await file.text());
+    if (!Array.isArray(d.leads) || !Array.isArray(d.projects) || !Array.isArray(d.plays)) throw 0;
+    const before = snap(); S = d; commit(); toast(`Imported ${d.leads.length} leads`, before);
+  } catch (err) { toast('That file isn’t a Maxandu hub backup'); }
+});
+
+function route() {
+  const h = location.hash.slice(1);
+  view = ['pipeline','followups','projects','playbook'].includes(h) ? h : 'pipeline';
+  render();
+}
+addEventListener('hashchange', route);
+save();
+route();
+}
+</script>
+</body>
+</html>
