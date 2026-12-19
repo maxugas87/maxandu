@@ -290,7 +290,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
       <h2>Get a free check of your current website.</h2>
       <p class="lede">Send us your web address. Within two business days we’ll send a short, plain-English review of what’s working, what’s costing you customers, and what fixing it would cost. There’s no obligation.</p>
       <div class="meta">
-        <div><a href="mailto:hello@elevensixfour.com">hello@elevensixfour.com</a></div>
+        <div><a href="mailto:info@elevensixfour.com">info@elevensixfour.com</a></div>
         <div>Serving local businesses in our area and nearby towns</div>
       </div>
     </div>
@@ -398,7 +398,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
     const thanks = `Thanks, ${first}. We got your request and will reply within two business days.`;
     if (v('f-hp')) { $('f').reset(); return say(thanks); }   // spam trap: bots fill hidden fields
     if (!CFG.supabaseUrl || !CFG.supabaseAnonKey) {
-      return say(`Thanks, ${first}. This form isn’t connected yet, so nothing was sent. Please email hello@elevensixfour.com for now.`, true);
+      return say(`Thanks, ${first}. This form isn’t connected yet, so nothing was sent. Please email info@elevensixfour.com for now.`, true);
     }
     const btn = $('f-send'); btn.disabled = true; say('Sending…');
     try {
@@ -410,7 +410,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
       if (error) throw error;
       $('f').reset(); say(thanks);
     } catch (err) {
-      say('Sorry, something went wrong sending your request. Please email hello@elevensixfour.com instead.', true);
+      say('Sorry, something went wrong sending your request. Please email info@elevensixfour.com instead.', true);
     } finally { btn.disabled = false; }
   });
 
