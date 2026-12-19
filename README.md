@@ -46,6 +46,21 @@ To remove someone, delete their row from `team_members`. They lose access immedi
 
 Every lead has an **Assigned to** field. New leads you create are assigned to you; leads from the website form start unassigned. Use the **All leads / Assigned to me / Unassigned** filter on the Pipeline and Follow-ups pages; the hub remembers your choice. The Follow-ups count in the menu follows the same filter, so with "Assigned to me" it shows only your overdue and due-today follow-ups. Unassigned leads in Follow-ups have an **Assign to me** button.
 
+## Hosting on GitHub Pages at elevensixfour.com
+
+The repo is ready for GitHub Pages: `CNAME` sets the custom domain and `.nojekyll` makes GitHub serve every file as is.
+
+1. **Turn on Pages:** repo **Settings → Pages → Build and deployment → Deploy from a branch**, choose the branch with the site and the `/ (root)` folder, then **Save**.
+2. **Point the domain** at GitHub in your domain registrar's DNS settings:
+   - Four `A` records for `elevensixfour.com` (host `@`): `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+   - Optional `AAAA` records for IPv6: `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`
+   - A `CNAME` record for `www` pointing to `maxugas87.github.io`
+   - Remove any other `A`/`AAAA` records on `@` (for example a registrar's parking page).
+3. **Wait for DNS** (minutes to a few hours), then in **Settings → Pages** tick **Enforce HTTPS** once it's offered.
+4. **Tell Supabase the address:** **Authentication → URL Configuration**: Site URL `https://elevensixfour.com/intranet.html`, and add `https://elevensixfour.com/intranet.html` and `https://www.elevensixfour.com/intranet.html` under Redirect URLs.
+
+GitHub Pages ignores the `_headers` file (it's used by Netlify and Cloudflare Pages). The hub still stays out of search results through its `noindex` meta tag.
+
 ## How access is protected
 
 - The anon key in `config.js` is public by design. Row level security in `schema.sql` is what protects the data.
