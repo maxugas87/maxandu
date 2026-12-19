@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maxandu team hub</title>
-<meta name="claude:search" content="An internal team hub for a small web studio that sells website redesigns to local businesses. Staff track leads in a drag-and-drop sales pipeline, see which follow-ups are overdue or due today, run client projects from a launch checklist, and keep outreach scripts and email templates in a playbook. A lightweight CRM and project tracker like a simple Trello or Pipedrive, in ice blue and deep ink with a pink accent.">
+<meta name="claude:search" content="An internal team hub for a small web studio that sells website redesigns to local businesses. Teammates sign in, track leads in a drag-and-drop sales pipeline, assign each lead to a person, see which follow-ups are overdue or due today, run client projects from a launch checklist, and keep outreach scripts and email templates in a playbook. A lightweight CRM and project tracker like a simple Trello or Pipedrive, in ice blue and deep ink with a pink accent.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -81,6 +81,8 @@ main.wrap{padding-top:28px;padding-bottom:48px}
 .lead .m{font-size:13px;color:var(--soft)}
 .lead .r{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;font-size:13px}
 .due{border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;background:var(--col);color:var(--soft)}
+.rt{display:flex;gap:6px;align-items:center}
+.av{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:inline-grid;place-items:center;font-size:11px;font-weight:700;flex:none}
 .due.late{background:var(--red);color:#fff}
 .due.today{background:var(--pink);color:#fff}
 .empty{color:var(--soft);font-size:14px;padding:8px 4px}
@@ -207,6 +209,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
     <div class="bar">
       <h1>Pipeline</h1>
       <input type="search" id="q" placeholder="Search business, contact, notes" aria-label="Search leads">
+      <select id="fw" aria-label="Filter by who it’s assigned to" data-who></select>
       <select id="fi" aria-label="Filter by industry"></select>
       <div class="seg" role="group" aria-label="View">
         <button id="vb" aria-pressed="true">Board</button><button id="vl" aria-pressed="false">List</button>
@@ -219,7 +222,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
   </section>
 
   <section id="v-followups" hidden>
-    <div class="bar"><h1>Follow-ups</h1><button class="btn p" id="add2">+ Add lead</button></div>
+    <div class="bar"><h1>Follow-ups</h1><select id="fw2" aria-label="Filter by who it’s assigned to" data-who></select><button class="btn p" id="add2">+ Add lead</button></div>
     <div class="groups" id="groups"></div>
   </section>
 
@@ -257,11 +260,12 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
     <label>Industry<select id="l-ind"></select></label>
     <label>Phone<input id="l-phone" type="tel"></label>
     <label>Email<input id="l-email" type="email"></label>
-    <label class="full">Current website<input id="l-site" placeholder="none, or www.example.com"></label>
+    <label>Current website<input id="l-site" placeholder="none, or www.example.com"></label>
+    <label>Source<select id="l-src"></select></label>
     <label>Stage<select id="l-stage"></select></label>
     <label>Estimated value ($)<input id="l-value" type="number" min="0" step="50" inputmode="numeric"></label>
     <label>Next follow-up<input id="l-next" type="date"></label>
-    <label>Source<select id="l-src"></select></label>
+    <label>Assigned to<select id="l-owner"></select></label>
     <label class="full">Notes<textarea id="l-notes" placeholder="What’s wrong with their site, who decides, budget hints…"></textarea></label>
     <div class="full" id="l-logw">
       <label for="l-act">Activity</label>
@@ -344,6 +348,21 @@ const dueLabel = d => !d ? '' : d < today() ? 'Overdue · ' + nice(d) : d === to
 /* ================================================================ state */
 let S = {sample:false, leads:[], projects:[], plays:[]};
 let sb = null, me = '', started = false, channel = null, recovering = false;
+const DEMO_TEAM = [{email:'you@example.com', name:'You'}, {email:'sam@example.com', name:'Sam'}];
+let TEAM = [];
+let who = 'all';
+try { who = localStorage.getItem('maxandu-hub-who') || 'all'; } catch (e) {}
+const label = e => { const m = TEAM.find(t => t.email === e); return m?.name || (e ? e.split('@')[0] : 'Unassigned'); };
+const initials = e => label(e).split(/[\s._-]+/).filter(Boolean).slice(0,2).map(w => w[0].toUpperCase()).join('');
+const myEmail = () => sb ? me.toLowerCase() : (TEAM[0]?.email || '');
+const ownerMatch = l => who === 'all' || (who === 'mine' ? l.owner === myEmail() : who === 'none' ? !l.owner : l.owner === who);
+const av = e => e ? `<span class="av" title="Assigned to ${esc(label(e))}">${esc(initials(e))}</span>` : '';
+function fillWho() {
+  if (who !== 'all' && who !== 'mine' && who !== 'none' && !TEAM.some(t => t.email === who)) who = 'all';
+  const html = `<option value="all">All leads</option><option value="mine">Assigned to me</option><option value="none">Unassigned</option>` +
+    TEAM.map(t => `<option value="${esc(t.email)}">${esc(label(t.email))}</option>`).join('');
+  for (const el of document.querySelectorAll('[data-who]')) { el.innerHTML = html; el.value = who; }
+}
 let view = 'pipeline', mode = 'board', editing = null, toastTimer, undoFn = null, deferred = false;
 const byId = (kind, id) => S[kind].find(x => x.id === id);
 
@@ -360,6 +379,7 @@ function seed() {
     L('Hartley Accounting','Grace H.','Professional services','New lead',2600,addDays(5),'Cold email','hartleycpa.com','Slow site, broken contact form.'),
     L('Green Leaf Landscaping','Tom B.','Trades / contractor','Lost',2200,'','Phone call','greenleafland.com','Went with nephew who “does websites”. Check back in 6 months.')
   ];
+  leads.forEach((l,i) => l.owner = i === 6 ? '' : i % 3 === 1 ? 'sam@example.com' : 'you@example.com');
   return {
     sample:true, leads,
     projects:[
@@ -374,12 +394,12 @@ function seed() {
    Every change goes through put/del. Demo mode saves to localStorage;
    team mode upserts or deletes the single changed row in Supabase.  */
 const toRow = {
-  leads: l => ({id:l.id, biz:l.biz, contact:l.contact||'', ind:l.ind||'', phone:l.phone||'', email:l.email||'', site:l.site||'', stage:STAGES.includes(l.stage)?l.stage:'New lead', value:(l.value===''||l.value==null||isNaN(+l.value))?null:+l.value, next:l.next||null, src:l.src||'', notes:l.notes||'', log:Array.isArray(l.log)?l.log:[]}),
+  leads: l => ({id:l.id, biz:l.biz, contact:l.contact||'', ind:l.ind||'', phone:l.phone||'', email:l.email||'', site:l.site||'', stage:STAGES.includes(l.stage)?l.stage:'New lead', value:(l.value===''||l.value==null||isNaN(+l.value))?null:+l.value, next:l.next||null, src:l.src||'', notes:l.notes||'', owner:l.owner||null, log:Array.isArray(l.log)?l.log:[]}),
   projects: p => ({id:p.id, name:p.name, lead_id:p.leadId||null, due:p.due||null, steps:Array.isArray(p.steps)?p.steps:[]}),
   plays: p => ({id:p.id, t:p.t||'', b:p.b||''})
 };
 const fromRow = {
-  leads: r => ({id:r.id, biz:r.biz, contact:r.contact, ind:r.ind, phone:r.phone, email:r.email, site:r.site, stage:r.stage, value:r.value ?? '', next:r.next || '', src:r.src, notes:r.notes, log:r.log || [], updatedBy:r.updated_by || '', updatedAt:r.updated_at || ''}),
+  leads: r => ({id:r.id, biz:r.biz, contact:r.contact, ind:r.ind, phone:r.phone, email:r.email, site:r.site, stage:r.stage, value:r.value ?? '', next:r.next || '', src:r.src, notes:r.notes, owner:r.owner || '', log:r.log || [], updatedBy:r.updated_by || '', updatedAt:r.updated_at || ''}),
   projects: r => ({id:r.id, name:r.name, leadId:r.lead_id || '', due:r.due || '', steps:r.steps || []}),
   plays: r => ({id:r.id, t:r.t, b:r.b})
 };
@@ -420,6 +440,10 @@ function putPlayDebounced(rec) {
 }
 
 async function loadRemote() {
+  const t = await sb.from('team_members').select('email,name').order('email');
+  if (t.error) throw t.error;
+  TEAM = t.data.map(r => ({email:r.email, name:r.name || ''}));
+  fillWho();
   const res = await Promise.all(KINDS.map(k => sb.from(k).select('*').order('created_at', {ascending: k === 'leads'})));
   const bad = res.find(r => r.error); if (bad) throw bad.error;
   S = {sample:false};
@@ -467,7 +491,7 @@ $('undo').addEventListener('click', () => { const f = undoFn; undoFn = null; $('
 function render() {
   if (!started) return;
   $('sample').hidden = !S.sample;
-  const due = S.leads.filter(l => OPEN.includes(l.stage) && l.next && l.next <= today()).length;
+  const due = S.leads.filter(l => OPEN.includes(l.stage) && l.next && l.next <= today() && ownerMatch(l)).length;
   $('fu-n').hidden = !due; $('fu-n').textContent = due;
   for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.v === view);
   for (const v of ['pipeline','followups','projects','playbook']) $('v-'+v).hidden = v !== view;
@@ -476,7 +500,7 @@ function render() {
 
 function filtered() {
   const q = $('q').value.trim().toLowerCase(), ind = $('fi').value;
-  return S.leads.filter(l => (!ind || l.ind === ind) && (!q || [l.biz,l.contact,l.notes,l.email,l.phone,l.site].join(' ').toLowerCase().includes(q)));
+  return S.leads.filter(l => ownerMatch(l) && (!ind || l.ind === ind) && (!q || [l.biz,l.contact,l.notes,l.email,l.phone,l.site].join(' ').toLowerCase().includes(q)));
 }
 
 function renderPipeline() {
@@ -500,20 +524,20 @@ function renderPipeline() {
       const ls = rows.filter(l => l.stage === st);
       const sum = ls.reduce((s,l)=>s+(+l.value||0),0);
       return `<div class="colm" data-stage="${esc(st)}"><h2>${esc(st)} <small>${ls.length} · ${money(sum)}</small></h2>${
-        ls.map(l => `<button class="lead" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.biz)}</b><span class="m">${esc(l.ind)}${l.contact?' · '+esc(l.contact):''}</span><span class="r"><span>${l.value!==''?money(l.value):''}</span>${l.next && OPEN.includes(l.stage)?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}</span></button>`).join('') || '<p class="empty">Nothing here</p>'
+        ls.map(l => `<button class="lead" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.biz)}</b><span class="m">${esc(l.ind)}${l.contact?' · '+esc(l.contact):''}</span><span class="r"><span>${l.value!==''?money(l.value):''}</span><span class="rt">${l.next && OPEN.includes(l.stage)?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}${av(l.owner)}</span></span></button>`).join('') || '<p class="empty">Nothing here</p>'
       }</div>`;
     }).join('');
   } else {
     const sorted = rows.slice().sort((a,b) => STAGES.indexOf(a.stage)-STAGES.indexOf(b.stage) || (a.next||'9').localeCompare(b.next||'9'));
-    $('list').innerHTML = `<table><thead><tr><th>Business</th><th>Stage</th><th>Industry</th><th>Next follow-up</th><th>Value</th></tr></thead><tbody>${
-      sorted.map(l => `<tr data-id="${esc(l.id)}" tabindex="0"><td><b>${esc(l.biz)}</b><br><span style="color:var(--soft)">${esc(l.contact)}</span></td><td><span class="pill ${l.stage==='Won'?'won':l.stage==='Lost'?'lost':''}">${esc(l.stage)}</span></td><td>${esc(l.ind)}</td><td>${l.next?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}</td><td>${l.value!==''?money(l.value):''}</td></tr>`).join('') || '<tr><td colspan="5">No leads match.</td></tr>'
+    $('list').innerHTML = `<table><thead><tr><th>Business</th><th>Stage</th><th>Assigned to</th><th>Industry</th><th>Next follow-up</th><th>Value</th></tr></thead><tbody>${
+      sorted.map(l => `<tr data-id="${esc(l.id)}" tabindex="0"><td><b>${esc(l.biz)}</b><br><span style="color:var(--soft)">${esc(l.contact)}</span></td><td><span class="pill ${l.stage==='Won'?'won':l.stage==='Lost'?'lost':''}">${esc(l.stage)}</span></td><td>${l.owner?esc(label(l.owner)):'<span style="color:var(--soft)">Unassigned</span>'}</td><td>${esc(l.ind)}</td><td>${l.next?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}</td><td>${l.value!==''?money(l.value):''}</td></tr>`).join('') || '<tr><td colspan="6">No leads match.</td></tr>'
     }</tbody></table>`;
   }
 }
 
 function renderFollowups() {
   const t = today(), wk = addDays(7);
-  const open = S.leads.filter(l => OPEN.includes(l.stage)).sort((a,b)=>(a.next||'').localeCompare(b.next||''));
+  const open = S.leads.filter(l => OPEN.includes(l.stage) && ownerMatch(l)).sort((a,b)=>(a.next||'').localeCompare(b.next||''));
   const G = [
     ['Overdue', open.filter(l => l.next && l.next < t)],
     ['Today', open.filter(l => l.next === t)],
@@ -521,7 +545,7 @@ function renderFollowups() {
     ['No follow-up set', open.filter(l => !l.next)]
   ];
   $('groups').innerHTML = G.map(([h,ls]) => `<div class="group"><h2>${h} <span class="pill">${ls.length}</span></h2>${
-    ls.map(l => { const last = l.log?.[0]; return `<div class="fu"><div><b>${esc(l.biz)}</b> <span class="pill">${esc(l.stage)}</span>${l.next?` <span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}<div class="m">${[l.contact,l.phone,l.email].filter(Boolean).map(esc).join(' · ')}${last?`<br>Last: ${esc(last.t)} (${esc(nice(last.d))})`:''}</div></div><div class="acts"><button class="btn s" data-done="${esc(l.id)}">Contacted, follow up in 3 days</button><button class="btn s" data-open="${esc(l.id)}">Open</button></div></div>`; }).join('') || '<p class="empty">Nothing here.</p>'
+    ls.map(l => { const last = l.log?.[0]; return `<div class="fu"><div><b>${esc(l.biz)}</b> <span class="pill">${esc(l.stage)}</span>${l.next?` <span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}<div class="m">${l.owner?'Assigned to '+esc(label(l.owner)):'Unassigned'}${[l.contact,l.phone,l.email].filter(Boolean).map(x=>' · '+esc(x)).join('')}${last?`<br>Last: ${esc(last.t)} (${esc(nice(last.d))})`:''}</div></div><div class="acts">${l.owner?'':`<button class="btn s" data-claim="${esc(l.id)}">Assign to me</button>`}<button class="btn s" data-done="${esc(l.id)}">Contacted, follow up in 3 days</button><button class="btn s" data-open="${esc(l.id)}">Open</button></div></div>`; }).join('') || '<p class="empty">Nothing here.</p>'
   }</div>`).join('');
 }
 
@@ -553,14 +577,16 @@ function renderPlays() {
 /* ================================================================ lead dialog */
 const opt = (arr, sel) => arr.map(x => `<option${x===sel?' selected':''}>${esc(x)}</option>`).join('');
 $('fi').innerHTML = '<option value="">All industries</option>' + opt(INDUSTRIES);
-const F = ['biz','contact','ind','phone','email','site','stage','value','next','src','notes'];
+const F = ['biz','contact','ind','phone','email','site','stage','value','next','src','owner','notes'];
 let logDraft = [];
 
 function openLead(id) {
   editing = id ? byId('leads', id) : null;
-  const l = editing || {stage:'New lead', ind:INDUSTRIES[0], src:SOURCES[0], next:addDays(1)};
+  const l = editing || {stage:'New lead', ind:INDUSTRIES[0], src:SOURCES[0], next:addDays(1), owner:myEmail()};
   $('l-ind').innerHTML = opt(INDUSTRIES.includes(l.ind) || !l.ind ? INDUSTRIES : [...INDUSTRIES, l.ind], l.ind);
   $('l-stage').innerHTML = opt(STAGES, l.stage);
+  const people = TEAM.map(t => t.email); if (l.owner && !people.includes(l.owner)) people.push(l.owner);
+  $('l-owner').innerHTML = '<option value="">Unassigned</option>' + people.map(e => `<option value="${esc(e)}">${esc(label(e))}</option>`).join('');
   $('l-src').innerHTML = opt(SOURCES.includes(l.src) || !l.src ? SOURCES : [...SOURCES, l.src], l.src);
   for (const f of F) $('l-'+f).value = l[f] ?? '';
   logDraft = clone(l.log || []);
@@ -588,7 +614,10 @@ $('lf').addEventListener('submit', e => {
   for (const f of F) l[f] = $('l-'+f).value.trim();
   l.log = logDraft;
   if (!prev) l.log.push({d:today(), t:'Lead added'});
-  else if (prev.stage !== l.stage) l.log.unshift({d:today(), t:'Moved to '+l.stage});
+  else {
+    if (prev.stage !== l.stage) l.log.unshift({d:today(), t:'Moved to '+l.stage});
+    if ((prev.owner || '') !== l.owner) l.log.unshift({d:today(), t:l.owner ? 'Assigned to '+label(l.owner) : 'Unassigned'});
+  }
   $('dlg').close();
   put('leads', l);
   toast(prev ? 'Lead saved' : 'Lead added', prev ? () => put('leads', prev) : () => del('leads', l.id));
@@ -638,6 +667,11 @@ $('starter').addEventListener('click', () => {
 });
 $('q').addEventListener('input', renderPipeline);
 $('fi').addEventListener('change', renderPipeline);
+for (const el of document.querySelectorAll('[data-who]')) el.addEventListener('change', () => {
+  who = el.value; fillWho();
+  try { localStorage.setItem('maxandu-hub-who', who); } catch (e) {}
+  render();
+});
 $('pf').addEventListener('change', renderProjects);
 $('vb').addEventListener('click', () => { mode = 'board'; renderPipeline(); });
 $('vl').addEventListener('click', () => { mode = 'list'; renderPipeline(); });
@@ -667,6 +701,12 @@ $('board').addEventListener('drop', e => {
 
 $('groups').addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (o) return openLead(o.dataset.open);
+  const c = e.target.closest('[data-claim]');
+  if (c) {
+    const prev = clone(byId('leads', c.dataset.claim)), l = clone(prev);
+    l.owner = myEmail(); l.log = l.log || []; l.log.unshift({d:today(), t:'Assigned to '+label(l.owner)});
+    put('leads', l); return toast(`${l.biz} assigned to you`, () => put('leads', prev));
+  }
   const d = e.target.closest('[data-done]'); if (!d) return;
   const prev = clone(byId('leads', d.dataset.done)), l = clone(prev);
   l.log = l.log || []; l.log.unshift({d:today(), t:'Contacted'});
@@ -723,7 +763,7 @@ $('imp').addEventListener('change', async e => {
   catch (err) { return toast('That file isn’t a Maxandu hub backup'); }
   // Imported records get fresh ids, so importing adds to what's here and never overwrites a teammate's data.
   const map = {};
-  const leads = d.leads.filter(l => l && l.biz).map(l => ({...l, id: map[l.id] = uid(), stage: STAGES.includes(l.stage) ? l.stage : 'New lead', log: Array.isArray(l.log) ? l.log : []}));
+  const leads = d.leads.filter(l => l && l.biz).map(l => ({...l, id: map[l.id] = uid(), stage: STAGES.includes(l.stage) ? l.stage : 'New lead', owner: TEAM.some(t => t.email === l.owner) ? l.owner : '', log: Array.isArray(l.log) ? l.log : []}));
   const projects = d.projects.filter(p => p && p.name).map(p => ({...p, id:uid(), leadId: map[p.leadId] || '', steps: Array.isArray(p.steps) ? p.steps : []}));
   const plays = d.plays.filter(p => p && (p.t || p.b)).map(p => ({id:uid(), t:p.t || '', b:p.b || ''}));
   await putMany('leads', leads); await putMany('projects', projects); await putMany('plays', plays);
@@ -788,7 +828,7 @@ async function bootRemote() {
   recovering = /type=recovery/.test(location.hash);
   sb.auth.onAuthStateChange((ev, session) => setTimeout(() => {
     if (ev === 'PASSWORD_RECOVERY' || (recovering && session)) { recovering = true; current = session; me = session?.user?.email || ''; return gate('setpw'); }
-    if (!session) { current = null; started = false; if (channel) { sb.removeChannel(channel); channel = null; } S = {sample:false, leads:[], projects:[], plays:[]}; $('acct').hidden = true; return gate('login'); }
+    if (!session) { current = null; started = false; if (channel) { sb.removeChannel(channel); channel = null; } S = {sample:false, leads:[], projects:[], plays:[]}; TEAM = []; $('acct').hidden = true; return gate('login'); }
     if (current?.user?.id === session.user.id && ev !== 'SIGNED_IN') return;
     if (current?.user?.id === session.user.id && started) return;
     current = session; start(session);
@@ -853,6 +893,7 @@ else {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   if (!S || !Array.isArray(S.leads)) S = seed();
   S.projects ||= []; S.plays ||= [];
+  TEAM = DEMO_TEAM; fillWho();
   started = true; persistLocal(); route();
 }
 }

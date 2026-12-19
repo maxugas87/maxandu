@@ -22,7 +22,7 @@ With `config.js` left empty, the hub runs without logins and stores data only in
 2. **Create the database.** In the dashboard, open **SQL Editor → New query**, paste the whole of `supabase/schema.sql`, and click **Run**.
 3. **Add yourself to the team list.** In the same editor, run:
    ```sql
-   insert into public.team_members (email) values ('you@yourdomain.com');
+   insert into public.team_members (email, name) values ('you@yourdomain.com', 'Your name');
    ```
 4. **Lock down sign-ups.** Go to **Authentication → Sign In / Providers** and turn **off** "Allow new users to sign up". Only people you invite can then get an account.
 5. **Set your site address.** Under **Authentication → URL Configuration**, set **Site URL** to where the hub is hosted, for example `https://yourdomain.com/intranet.html`. Add the same URL under **Redirect URLs**. Sign-in links and password resets go back to this address.
@@ -32,7 +32,13 @@ With `config.js` left empty, the hub runs without logins and stores data only in
 
 ### Adding a teammate
 
-Run `insert into public.team_members (email) values ('their@email.com');`, then invite them under **Authentication → Users**. To remove someone, delete their row from `team_members` (they lose access immediately) and delete their user.
+Run `insert into public.team_members (email, name) values ('their@email.com', 'Sam');`, then invite them under **Authentication → Users**. The name is what appears in the "Assigned to" menu and on lead cards.
+
+To remove someone, delete their row from `team_members`. They lose access immediately, and any leads assigned to them become **Unassigned**, ready to hand to someone else. Then delete their user under **Authentication → Users**.
+
+## Assigning leads
+
+Every lead has an **Assigned to** field. New leads you create are assigned to you; leads from the website form start unassigned. Use the **All leads / Assigned to me / Unassigned** filter on the Pipeline and Follow-ups pages; the hub remembers your choice. The Follow-ups count in the menu follows the same filter, so with "Assigned to me" it shows only your overdue and due-today follow-ups. Unassigned leads in Follow-ups have an **Assign to me** button.
 
 ## How access is protected
 
@@ -47,4 +53,5 @@ Run `insert into public.team_members (email) values ('their@email.com');`, then 
 - **Two people editing the same lead at the same moment:** the last save wins. The hub shows who last changed a lead, and teammates' changes appear live.
 - **Backups:** Supabase's free tier has no automatic backups you can restore yourself. Use **Export backup** in the hub regularly, or upgrade to a paid plan.
 - **Free-tier pausing:** Supabase pauses free projects after a period of inactivity. Logging in regularly, or a paid plan, avoids this.
+- **Already ran an older `schema.sql`?** Run the new one again. It's safe to re-run and adds the new columns.
 - **Moving demo data over:** in demo mode, click **Export backup**. After you sign in, click **Import backup**. Imports always add records; they never overwrite.

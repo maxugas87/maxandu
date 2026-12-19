@@ -6,7 +6,7 @@
 --   * Only people whose email is in public.team_members can read or change CRM data.
 --   * Visitors to the public site (anon) can only INSERT into public.enquiries.
 --     Each enquiry automatically becomes a "New lead" in the pipeline.
---   * Add a teammate:  insert into public.team_members (email) values ('name@example.com');
+--   * Add a teammate:  insert into public.team_members (email, name) values ('name@example.com', 'Sam');
 --     then invite them under Authentication > Users > Invite user.
 
 create extension if not exists pgcrypto;
@@ -71,8 +71,15 @@ create table if not exists public.plays (
   updated_by text
 );
 
+-- Added later: who a lead is assigned to, and a display name for each teammate.
+-- Removing someone from team_members unassigns their leads automatically.
+alter table public.team_members add column if not exists name text check (length(name) <= 80);
+alter table public.leads add column if not exists owner text
+  references public.team_members(email) on update cascade on delete set null;
+
 create index if not exists leads_stage_idx on public.leads (stage);
 create index if not exists leads_next_idx on public.leads (next);
+create index if not exists leads_owner_idx on public.leads (owner);
 create index if not exists projects_lead_idx on public.projects (lead_id);
 
 -- Stamp who changed a row and when (server-side, so it can't be faked).
@@ -205,4 +212,4 @@ end $$;
 
 -- ---------------------------------------------------------------- first member
 -- Replace with your own email, then run this line:
--- insert into public.team_members (email) values ('you@example.com') on conflict do nothing;
+-- insert into public.team_members (email, name) values ('you@example.com', 'Your name') on conflict do nothing;
