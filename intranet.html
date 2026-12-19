@@ -138,6 +138,16 @@ footer p{flex:1 1 320px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#06222e;color:#fff;border-radius:999px;padding:8px 8px 8px 18px;display:none;gap:12px;align-items:center;z-index:20;box-shadow:0 8px 24px #0005;font-size:14px}
 #toast.show{display:flex}
 #toast button{background:var(--pink);color:#fff;border:0;border-radius:999px;min-height:36px;padding:0 14px;font-weight:600;cursor:pointer}
+.acct{background:transparent;color:#dff1f7;border-color:#4d7383}
+.gate{min-height:calc(100vh - 60px);display:grid;place-items:center;padding:32px 16px}
+.gbox{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:clamp(22px,4vw,36px);display:grid;gap:16px}
+.gbox form{display:grid;gap:14px}
+.gbox label{display:grid;gap:4px;font-size:14px;font-weight:500;color:var(--soft)}
+.gbox .links{display:flex;flex-wrap:wrap;gap:4px 16px}
+.lnk{background:none;border:0;padding:8px 0;color:var(--ink);text-decoration:underline;cursor:pointer;font-size:14px;min-height:36px}
+.gbox .soft,.meta{color:var(--soft);font-size:14px}
+.err{color:var(--red)}
+body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -155,8 +165,37 @@ footer p{flex:1 1 320px}
       <a href="#projects" data-v="projects">Projects</a>
       <a href="#playbook" data-v="playbook">Playbook</a>
     </nav>
+    <button class="btn s acct" id="acct" hidden>Account</button>
   </div>
 </header>
+
+<section id="gate" class="gate" hidden>
+  <div class="gbox">
+    <h1>Team sign in</h1>
+    <form id="g-login" novalidate>
+      <label>Email<input id="g-email" type="email" autocomplete="username" required></label>
+      <label>Password<input id="g-pass" type="password" autocomplete="current-password"></label>
+      <button class="btn p" type="submit">Sign in</button>
+      <div class="links"><button class="lnk" type="button" id="g-link">Email me a sign-in link</button><button class="lnk" type="button" id="g-forgot">Forgot password?</button></div>
+    </form>
+    <form id="g-setpw" novalidate hidden>
+      <p class="soft">Choose a password for your account (8 characters or more).</p>
+      <label>New password<input id="g-p1" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>Repeat password<input id="g-p2" type="password" autocomplete="new-password" required></label>
+      <button class="btn p" type="submit">Save password</button>
+    </form>
+    <div id="g-denied" hidden>
+      <p>You’re signed in as <b id="g-who"></b>, but this account isn’t on the team list yet. Ask whoever runs the Supabase project to add your email to <code>team_members</code>.</p>
+      <p style="margin-top:14px"><button class="btn" type="button" data-signout>Sign out</button></p>
+    </div>
+    <p id="g-wait" class="soft" hidden>Loading your team’s data…</p>
+    <div id="g-err" hidden>
+      <p class="err" id="g-errt"></p>
+      <p style="margin-top:14px"><button class="btn" type="button" id="g-retry">Try again</button> <button class="btn" type="button" data-signout>Sign out</button></p>
+    </div>
+    <p id="g-msg" role="status" class="soft"></p>
+  </div>
+</section>
 
 <main class="wrap">
   <div class="notice" id="sample" hidden>
@@ -194,14 +233,14 @@ footer p{flex:1 1 320px}
   </section>
 
   <section id="v-playbook" hidden>
-    <div class="bar"><h1>Playbook</h1><button class="btn p" id="addpl">+ New entry</button></div>
+    <div class="bar"><h1>Playbook</h1><button class="btn" id="starter" hidden>Add starter templates</button><button class="btn p" id="addpl">+ New entry</button></div>
     <div class="plays" id="plays"></div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <p>Data is saved in this browser only. It isn’t shared with teammates or other devices, so export a backup regularly.</p>
+    <p><span id="note-local">Demo mode: data is saved in this browser only. Add your Supabase keys to <code>config.js</code> to turn on team logins and shared data.</span><span id="note-remote" hidden>Signed in as <b id="who"></b>. Changes save and sync to your team as you make them.</span></p>
     <button class="btn s" id="exp">Export backup</button>
     <label class="btn s" for="imp">Import backup</label>
     <input type="file" id="imp" accept="application/json,.json" hidden>
@@ -212,6 +251,7 @@ footer p{flex:1 1 320px}
 <dialog id="dlg">
   <form id="lf" method="dialog">
     <h2 class="full" id="lf-t">Lead</h2>
+    <p class="full meta" id="l-meta" hidden></p>
     <label class="full">Business name<input id="l-biz" required></label>
     <label>Contact person<input id="l-contact"></label>
     <label>Industry<select id="l-ind"></select></label>
@@ -248,11 +288,28 @@ footer p{flex:1 1 320px}
   </form>
 </dialog>
 
+<dialog id="adlg">
+  <form id="aform" method="dialog" novalidate>
+    <h2 class="full">Account</h2>
+    <p class="full meta">Signed in as <b id="a-who"></b></p>
+    <label>New password<input id="a-p1" type="password" autocomplete="new-password" minlength="8"></label>
+    <label>Repeat new password<input id="a-p2" type="password" autocomplete="new-password"></label>
+    <p class="full meta" id="a-msg" role="status"></p>
+    <div class="foot"><button class="btn s x" type="button" data-signout>Sign out</button><button class="btn s" type="button" id="a-close">Close</button><button class="btn s p" type="submit">Change password</button></div>
+  </form>
+</dialog>
+
 <div id="toast" role="status"><span id="toast-t"></span><button id="undo">Undo</button></div>
 
+<script src="config.js"></script>
 <script>
 {
+/* ================================================================ config */
+const CFG = window.MAXANDU_CONFIG || {};
+const REMOTE = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
+const LIB = 'vendor/supabase-js-2.120.0.js';  // @supabase/supabase-js 2.120.0, UMD build from npm
 const KEY = 'maxandu-hub-v1';
+const KINDS = ['leads','projects','plays'];
 const STAGES = ['New lead','Contacted','Meeting booked','Proposal sent','Won','Lost'];
 const OPEN = STAGES.slice(0,4);
 const INDUSTRIES = ['Restaurant / café','Salon / barber','Trades / contractor','Clinic / dental','Retail shop','Gym / studio','Professional services','Other'];
@@ -262,7 +319,14 @@ const TPL = {
   refresh: ['Kickoff call and goals agreed','Site access received','Mobile layout fixes','Speed and image fixes','Content and photos updated','Google Business Profile tune-up','Client review and sign-off','Invoice sent'],
   none: []
 };
+const STARTER = [
+  ['Cold email: first touch', `Subject: Quick idea for [Business name]’s website\n\nHi [Name],\n\nI was looking up [Business name] on my phone and noticed [one specific issue: the menu is a PDF / the site is hard to read on mobile / hours aren't listed].\n\nWe help local businesses like yours fix exactly that, usually in 2–4 weeks for a fixed price.\n\nWould it help if I sent you a free 1-page review of your site, with what I'd change first? No obligation.\n\nThanks,\n[Your name]\nMaxandu · [phone]`],
+  ['Phone call script', `1. Intro (10 sec): “Hi, this is [name] from Maxandu, a local web studio. Is this the owner or manager?”\n2. Reason: “I noticed [specific issue] on your website and wanted to offer a free review. Do you have 30 seconds?”\n3. Question: “How do most new customers find you right now?”\n4. Offer: “I can send a one-page review by email. No cost, no obligation. What’s the best address?”\n5. Close: Book a 15-minute call or a walk-in visit. Log it and set a follow-up date.\n\nIf “not interested”: thank them, ask if you can check back in 6 months, and set the follow-up.`],
+  ['Walk-in visit checklist', `Before:\n• Check their site on your phone and note 2–3 specific issues\n• Check Google Maps listing: hours, photos, reviews\n• Print the one-page review\n\nAt the visit:\n• Go at a quiet time (mid-afternoon for restaurants)\n• Ask for the owner by name\n• Leave the review and a card even if they're busy\n\nAfter:\n• Log the visit and set a follow-up in 3 days`],
+  ['Follow-up cadence', `Day 0: first email or call\nDay 3: follow-up call\nDay 7: short email with one useful tip\nDay 14: final check-in (“Should I close your file?”)\nThen: move to Lost with a reason, and set a 6-month follow-up`]
+];
 
+/* ================================================================ helpers */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2,'0');
@@ -272,60 +336,136 @@ const addDays = n => { const d = new Date(); d.setDate(d.getDate()+n); return ym
 const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
 const nice = s => s ? parse(s).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '';
 const money = n => '$' + Math.round(+n || 0).toLocaleString();
-const uid = () => Math.random().toString(36).slice(2,10);
+const uid = () => (self.crypto?.randomUUID?.() ?? 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c === 'x' ? r : (r&3|8)).toString(16); }));
+const clone = o => JSON.parse(JSON.stringify(o));
+const dueClass = d => !d ? '' : d < today() ? 'late' : d === today() ? 'today' : '';
+const dueLabel = d => !d ? '' : d < today() ? 'Overdue · ' + nice(d) : d === today() ? 'Today' : nice(d);
+
+/* ================================================================ state */
+let S = {sample:false, leads:[], projects:[], plays:[]};
+let sb = null, me = '', started = false, channel = null, recovering = false;
+let view = 'pipeline', mode = 'board', editing = null, toastTimer, undoFn = null, deferred = false;
+const byId = (kind, id) => S[kind].find(x => x.id === id);
 
 function seed() {
   const L = (biz,contact,ind,stage,value,next,src,site,notes,phone='',email='') => ({id:uid(),biz,contact,ind,stage,value,next,src,site,notes,phone,email,log:[{d:addDays(-6),t:'Lead added'}]});
   const leads = [
-    L('Rosa’s Bakery','Rosa M.','Restaurant / café','Won',3200,'', 'Walk-in','rosasbakery.com','Menu is a PDF. Wants online pickup orders.','(555) 201-4410'),
+    L('Rosa’s Bakery','Rosa M.','Restaurant / café','Won',3200,'','Walk-in','rosasbakery.com','Menu is a PDF. Wants online pickup orders.','(555) 201-4410'),
     L('Northside Plumbing','Dave K.','Trades / contractor','Proposal sent',2800,addDays(-1),'Cold email','northsideplumb.net','Site not mobile-friendly. Gets most jobs from Google Maps.','(555) 318-2290'),
     L('Glow Hair Studio','Priya S.','Salon / barber','Meeting booked',2400,addDays(0),'Referral','none','No website, only Instagram. Wants online booking.','','hello@glowhair.example'),
     L('Iron Works Gym','Marcus T.','Gym / studio','Contacted',3500,addDays(2),'Phone call','ironworksgym.com','Class schedule out of date. Owner busy, call after 2pm.'),
     L('Bright Smile Dental','Dr. Chen','Clinic / dental','Contacted',4800,addDays(-3),'Cold email','brightsmile-dental.com','Office manager Jen handles vendors.'),
     L('Corner Books','Alan W.','Retail shop','New lead',1500,addDays(1),'Walk-in','cornerbooks.net','Site last updated 2016.'),
-    L('Taqueria Sol','Luis R.','Restaurant / café','New lead',2000,'', 'Networking event','none','Met at chamber mixer. Needs menu and hours online.'),
+    L('Taqueria Sol','Luis R.','Restaurant / café','New lead',2000,'','Networking event','none','Met at chamber mixer. Needs menu and hours online.'),
     L('Hartley Accounting','Grace H.','Professional services','New lead',2600,addDays(5),'Cold email','hartleycpa.com','Slow site, broken contact form.'),
-    L('Green Leaf Landscaping','Tom B.','Trades / contractor','Lost',2200,'', 'Phone call','greenleafland.com','Went with nephew who “does websites”. Check back in 6 months.')
+    L('Green Leaf Landscaping','Tom B.','Trades / contractor','Lost',2200,'','Phone call','greenleafland.com','Went with nephew who “does websites”. Check back in 6 months.')
   ];
-  const won = leads[0];
-  const steps = TPL.rebuild.map((t,i) => ({t, done:i<5}));
   return {
     sample:true, leads,
     projects:[
-      {id:uid(), name:'Rosa’s Bakery website rebuild', leadId:won.id, due:addDays(12), steps},
+      {id:uid(), name:'Rosa’s Bakery website rebuild', leadId:leads[0].id, due:addDays(12), steps:TPL.rebuild.map((t,i) => ({t, done:i<5}))},
       {id:uid(), name:'Maxandu portfolio page', leadId:'', due:addDays(20), steps:['Pick 3 best projects','Get client permission','Write short case notes','Publish on website'].map((t,i)=>({t,done:i<1}))}
     ],
-    plays:[
-      {id:uid(), t:'Cold email: first touch', b:`Subject: Quick idea for [Business name]’s website\n\nHi [Name],\n\nI was looking up [Business name] on my phone and noticed [one specific issue: the menu is a PDF / the site is hard to read on mobile / hours aren't listed].\n\nWe help local businesses like yours fix exactly that, usually in 2–4 weeks for a fixed price.\n\nWould it help if I sent you a free 1-page review of your site, with what I'd change first? No obligation.\n\nThanks,\n[Your name]\nMaxandu · [phone]`},
-      {id:uid(), t:'Phone call script', b:`1. Intro (10 sec): “Hi, this is [name] from Maxandu, a local web studio. Is this the owner or manager?”\n2. Reason: “I noticed [specific issue] on your website and wanted to offer a free review. Do you have 30 seconds?”\n3. Question: “How do most new customers find you right now?”\n4. Offer: “I can send a one-page review by email. No cost, no obligation. What’s the best address?”\n5. Close: Book a 15-minute call or a walk-in visit. Log it and set a follow-up date.\n\nIf “not interested”: thank them, ask if you can check back in 6 months, and set the follow-up.`},
-      {id:uid(), t:'Walk-in visit checklist', b:`Before:\n• Check their site on your phone and note 2–3 specific issues\n• Check Google Maps listing: hours, photos, reviews\n• Print the one-page review\n\nAt the visit:\n• Go at a quiet time (mid-afternoon for restaurants)\n• Ask for the owner by name\n• Leave the review and a card even if they're busy\n\nAfter:\n• Log the visit and set a follow-up in 3 days`},
-      {id:uid(), t:'Follow-up cadence', b:`Day 0: first email or call\nDay 3: follow-up call\nDay 7: short email with one useful tip\nDay 14: final check-in (“Should I close your file?”)\nThen: move to Lost with a reason, and set a 6-month follow-up`}
-    ]
+    plays: STARTER.map(([t,b]) => ({id:uid(), t, b}))
   };
 }
 
-let S;
-try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-if (!S || !Array.isArray(S.leads)) S = seed();
-let undoSnap = null, view = 'pipeline', mode = 'board', editing = null, toastTimer;
+/* ================================================================ data layer
+   Every change goes through put/del. Demo mode saves to localStorage;
+   team mode upserts or deletes the single changed row in Supabase.  */
+const toRow = {
+  leads: l => ({id:l.id, biz:l.biz, contact:l.contact||'', ind:l.ind||'', phone:l.phone||'', email:l.email||'', site:l.site||'', stage:STAGES.includes(l.stage)?l.stage:'New lead', value:(l.value===''||l.value==null||isNaN(+l.value))?null:+l.value, next:l.next||null, src:l.src||'', notes:l.notes||'', log:Array.isArray(l.log)?l.log:[]}),
+  projects: p => ({id:p.id, name:p.name, lead_id:p.leadId||null, due:p.due||null, steps:Array.isArray(p.steps)?p.steps:[]}),
+  plays: p => ({id:p.id, t:p.t||'', b:p.b||''})
+};
+const fromRow = {
+  leads: r => ({id:r.id, biz:r.biz, contact:r.contact, ind:r.ind, phone:r.phone, email:r.email, site:r.site, stage:r.stage, value:r.value ?? '', next:r.next || '', src:r.src, notes:r.notes, log:r.log || [], updatedBy:r.updated_by || '', updatedAt:r.updated_at || ''}),
+  projects: r => ({id:r.id, name:r.name, leadId:r.lead_id || '', due:r.due || '', steps:r.steps || []}),
+  plays: r => ({id:r.id, t:r.t, b:r.b})
+};
 
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-function commit() { save(); render(); }
-function toast(msg, snap) {
-  undoSnap = snap || null;
+function persistLocal() { if (!sb) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function upsertLocal(kind, rec, front) {
+  const i = S[kind].findIndex(x => x.id === rec.id);
+  if (i < 0) front ? S[kind].unshift(rec) : S[kind].push(rec); else S[kind][i] = rec;
+}
+async function remote(op) {
+  if (!sb) return true;
+  const {error} = await op;
+  if (error) { toast('Couldn’t save: ' + error.message + '. Reloading the latest data.'); loadRemote().catch(() => {}); return false; }
+  return true;
+}
+function put(kind, rec, front = false) {
+  upsertLocal(kind, rec, front); persistLocal(); render();
+  return remote(sb?.from(kind).upsert(toRow[kind](rec)));
+}
+function putMany(kind, recs) {
+  for (const r of recs) upsertLocal(kind, r); persistLocal(); render();
+  return recs.length ? remote(sb?.from(kind).upsert(recs.map(toRow[kind]))) : true;
+}
+function del(kind, id) {
+  S[kind] = S[kind].filter(x => x.id !== id); persistLocal(); render();
+  return remote(sb?.from(kind).delete().eq('id', id));
+}
+function delMany(kind, ids) {
+  S[kind] = S[kind].filter(x => !ids.includes(x.id)); persistLocal(); render();
+  return ids.length ? remote(sb?.from(kind).delete().in('id', ids)) : true;
+}
+let playTimers = {};
+function putPlayDebounced(rec) {
+  persistLocal();
+  if (!sb) return;
+  clearTimeout(playTimers[rec.id]);
+  playTimers[rec.id] = setTimeout(() => { delete playTimers[rec.id]; remote(sb.from('plays').upsert(toRow.plays(rec))); }, 700);
+}
+
+async function loadRemote() {
+  const res = await Promise.all(KINDS.map(k => sb.from(k).select('*').order('created_at', {ascending: k === 'leads'})));
+  const bad = res.find(r => r.error); if (bad) throw bad.error;
+  S = {sample:false};
+  KINDS.forEach((k,i) => S[k] = res[i].data.map(fromRow[k]));
+  render();
+}
+
+function subscribe() {
+  if (channel) sb.removeChannel(channel);
+  channel = sb.channel('hub');
+  for (const k of KINDS) channel.on('postgres_changes', {event:'*', schema:'public', table:k}, pl => {
+    if (pl.eventType === 'DELETE') { S[k] = S[k].filter(x => x.id !== pl.old.id); }
+    else {
+      const rec = fromRow[k](pl.new);
+      if (k === 'plays' && (playTimers[rec.id] || document.activeElement?.closest(`[data-pl="${CSS.escape(rec.id)}"]`))) return;
+      upsertLocal(k, rec, k !== 'leads');
+    }
+    softRender();
+  });
+  channel.subscribe();
+}
+
+/* Re-render after a teammate's change, but never while someone is typing in the page. */
+function softRender() {
+  const a = document.activeElement;
+  if (a && a.closest('main') && a.matches('input,textarea')) { deferred = true; return; }
+  render();
+}
+document.addEventListener('focusout', () => setTimeout(() => {
+  if (deferred && !document.activeElement?.matches('main input, main textarea')) { deferred = false; render(); }
+}, 0));
+
+/* ================================================================ toast + undo */
+function toast(msg, undo) {
+  undoFn = undo || null;
   $('toast-t').textContent = msg;
-  $('undo').hidden = !snap;
+  $('undo').hidden = !undo;
   $('toast').classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), 6000);
 }
-const snap = () => JSON.stringify(S);
-const leadById = id => S.leads.find(l => l.id === id);
-const dueClass = d => !d ? '' : d < today() ? 'late' : d === today() ? 'today' : '';
-const dueLabel = d => !d ? '' : d < today() ? 'Overdue · ' + nice(d) : d === today() ? 'Today' : nice(d);
+$('undo').addEventListener('click', () => { const f = undoFn; undoFn = null; $('toast').classList.remove('show'); f?.(); });
 
-/* ---------- render ---------- */
+/* ================================================================ render */
 function render() {
+  if (!started) return;
   $('sample').hidden = !S.sample;
   const due = S.leads.filter(l => OPEN.includes(l.stage) && l.next && l.next <= today()).length;
   $('fu-n').hidden = !due; $('fu-n').textContent = due;
@@ -360,13 +500,13 @@ function renderPipeline() {
       const ls = rows.filter(l => l.stage === st);
       const sum = ls.reduce((s,l)=>s+(+l.value||0),0);
       return `<div class="colm" data-stage="${esc(st)}"><h2>${esc(st)} <small>${ls.length} · ${money(sum)}</small></h2>${
-        ls.map(l => `<button class="lead" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.biz)}</b><span class="m">${esc(l.ind)}${l.contact?' · '+esc(l.contact):''}</span><span class="r"><span>${l.value?money(l.value):''}</span>${l.next && OPEN.includes(l.stage)?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}</span></button>`).join('') || '<p class="empty">Nothing here</p>'
+        ls.map(l => `<button class="lead" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.biz)}</b><span class="m">${esc(l.ind)}${l.contact?' · '+esc(l.contact):''}</span><span class="r"><span>${l.value!==''?money(l.value):''}</span>${l.next && OPEN.includes(l.stage)?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}</span></button>`).join('') || '<p class="empty">Nothing here</p>'
       }</div>`;
     }).join('');
   } else {
     const sorted = rows.slice().sort((a,b) => STAGES.indexOf(a.stage)-STAGES.indexOf(b.stage) || (a.next||'9').localeCompare(b.next||'9'));
     $('list').innerHTML = `<table><thead><tr><th>Business</th><th>Stage</th><th>Industry</th><th>Next follow-up</th><th>Value</th></tr></thead><tbody>${
-      sorted.map(l => `<tr data-id="${esc(l.id)}" tabindex="0"><td><b>${esc(l.biz)}</b><br><span style="color:var(--soft)">${esc(l.contact)}</span></td><td><span class="pill ${l.stage==='Won'?'won':l.stage==='Lost'?'lost':''}">${esc(l.stage)}</span></td><td>${esc(l.ind)}</td><td>${l.next?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}</td><td>${l.value?money(l.value):''}</td></tr>`).join('') || '<tr><td colspan="5">No leads match.</td></tr>'
+      sorted.map(l => `<tr data-id="${esc(l.id)}" tabindex="0"><td><b>${esc(l.biz)}</b><br><span style="color:var(--soft)">${esc(l.contact)}</span></td><td><span class="pill ${l.stage==='Won'?'won':l.stage==='Lost'?'lost':''}">${esc(l.stage)}</span></td><td>${esc(l.ind)}</td><td>${l.next?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}</td><td>${l.value!==''?money(l.value):''}</td></tr>`).join('') || '<tr><td colspan="5">No leads match.</td></tr>'
     }</tbody></table>`;
   }
 }
@@ -387,10 +527,10 @@ function renderFollowups() {
 
 function renderProjects() {
   const f = $('pf').value;
-  const ps = S.projects.filter(p => { const d = p.steps.length && p.steps.every(s=>s.done); return f==='all' || (f==='done') === d; });
+  const ps = S.projects.filter(p => { const d = p.steps.length > 0 && p.steps.every(s=>s.done); return f==='all' || (f==='done') === d; });
   $('projects').innerHTML = ps.map(p => {
     const n = p.steps.filter(s=>s.done).length, pct = p.steps.length ? Math.round(n/p.steps.length*100) : 0;
-    const lead = leadById(p.leadId);
+    const lead = byId('leads', p.leadId);
     return `<article class="proj${pct===100?' done':''}" data-p="${esc(p.id)}">
       <div><h2>${esc(p.name)}</h2><p class="m">${lead?esc(lead.biz)+' · ':''}${p.due?'Launch '+esc(nice(p.due))+(p.due<today()&&pct<100?' (late)':''):'No launch date'}</p></div>
       <div><div class="prog"><i style="width:${pct}%"></i></div><p class="m" style="margin-top:4px">${n} of ${p.steps.length} done</p></div>
@@ -402,6 +542,7 @@ function renderProjects() {
 }
 
 function renderPlays() {
+  $('starter').hidden = S.plays.length > 0;
   $('plays').innerHTML = S.plays.map(p => `<article class="play" data-pl="${esc(p.id)}">
     <input value="${esc(p.t)}" aria-label="Title" data-f="t">
     <textarea aria-label="${esc(p.t)}" data-f="b">${esc(p.b)}</textarea>
@@ -409,22 +550,24 @@ function renderPlays() {
   </article>`).join('') || '<p class="empty">No entries yet.</p>';
 }
 
-/* ---------- lead dialog ---------- */
+/* ================================================================ lead dialog */
 const opt = (arr, sel) => arr.map(x => `<option${x===sel?' selected':''}>${esc(x)}</option>`).join('');
 $('fi').innerHTML = '<option value="">All industries</option>' + opt(INDUSTRIES);
 const F = ['biz','contact','ind','phone','email','site','stage','value','next','src','notes'];
 let logDraft = [];
 
 function openLead(id) {
-  editing = id ? leadById(id) : null;
+  editing = id ? byId('leads', id) : null;
   const l = editing || {stage:'New lead', ind:INDUSTRIES[0], src:SOURCES[0], next:addDays(1)};
-  $('l-ind').innerHTML = opt(INDUSTRIES, l.ind);
+  $('l-ind').innerHTML = opt(INDUSTRIES.includes(l.ind) || !l.ind ? INDUSTRIES : [...INDUSTRIES, l.ind], l.ind);
   $('l-stage').innerHTML = opt(STAGES, l.stage);
-  $('l-src').innerHTML = opt(SOURCES, l.src);
+  $('l-src').innerHTML = opt(SOURCES.includes(l.src) || !l.src ? SOURCES : [...SOURCES, l.src], l.src);
   for (const f of F) $('l-'+f).value = l[f] ?? '';
-  logDraft = (l.log || []).slice();
+  logDraft = clone(l.log || []);
   drawLog();
   $('lf-t').textContent = editing ? editing.biz : 'New lead';
+  const meta = editing?.updatedBy ? `Last changed by ${editing.updatedBy}${editing.updatedAt ? ' on ' + new Date(editing.updatedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}` : '';
+  $('l-meta').textContent = meta; $('l-meta').hidden = !meta;
   $('l-del').hidden = !editing;
   $('l-proj').hidden = !(editing && editing.stage === 'Won' && !S.projects.some(p => p.leadId === editing.id));
   $('dlg').showModal();
@@ -440,29 +583,29 @@ $('l-act').addEventListener('keydown', e => { if (e.key === 'Enter') { e.prevent
 $('lf').addEventListener('submit', e => {
   e.preventDefault();
   if (!$('l-biz').value.trim()) { $('l-biz').focus(); return; }
-  const before = snap();
-  const l = editing || {id:uid(), log:[]};
-  const prevStage = editing?.stage;
+  const prev = editing ? clone(editing) : null;
+  const l = editing ? clone(editing) : {id:uid(), log:[]};
   for (const f of F) l[f] = $('l-'+f).value.trim();
   l.log = logDraft;
-  if (!editing) { l.log.push({d:today(), t:'Lead added'}); S.leads.push(l); }
-  else if (prevStage !== l.stage) l.log.unshift({d:today(), t:'Moved to '+l.stage});
-  $('dlg').close(); commit();
-  toast(editing ? 'Lead saved' : 'Lead added', before);
+  if (!prev) l.log.push({d:today(), t:'Lead added'});
+  else if (prev.stage !== l.stage) l.log.unshift({d:today(), t:'Moved to '+l.stage});
+  $('dlg').close();
+  put('leads', l);
+  toast(prev ? 'Lead saved' : 'Lead added', prev ? () => put('leads', prev) : () => del('leads', l.id));
 });
 $('l-cancel').addEventListener('click', () => $('dlg').close());
 $('l-del').addEventListener('click', () => {
-  const before = snap();
-  S.leads = S.leads.filter(l => l !== editing);
-  $('dlg').close(); commit(); toast('Lead deleted', before);
+  const old = clone(editing);
+  $('dlg').close(); del('leads', old.id);
+  toast('Lead deleted', () => put('leads', old));
 });
 $('l-proj').addEventListener('click', () => { const id = editing.id; $('dlg').close(); openProject(id); });
 
-/* ---------- project dialog ---------- */
+/* ================================================================ project dialog */
 function openProject(leadId) {
   const won = S.leads.filter(l => l.stage === 'Won');
   $('p-lead').innerHTML = '<option value="">Internal / none</option>' + won.map(l => `<option value="${esc(l.id)}"${l.id===leadId?' selected':''}>${esc(l.biz)}</option>`).join('');
-  const l = leadById(leadId);
+  const l = byId('leads', leadId);
   $('p-name').value = l ? l.biz + ' website rebuild' : '';
   $('p-due').value = addDays(28);
   $('p-tpl').value = 'rebuild';
@@ -471,28 +614,38 @@ function openProject(leadId) {
 $('pform').addEventListener('submit', e => {
   e.preventDefault();
   if (!$('p-name').value.trim()) { $('p-name').focus(); return; }
-  const before = snap();
-  S.projects.unshift({id:uid(), name:$('p-name').value.trim(), leadId:$('p-lead').value, due:$('p-due').value, steps:TPL[$('p-tpl').value].map(t=>({t,done:false}))});
-  $('pdlg').close(); view = 'projects'; $('pf').value = 'active'; location.hash = 'projects'; commit(); toast('Project created', before);
+  const p = {id:uid(), name:$('p-name').value.trim(), leadId:$('p-lead').value, due:$('p-due').value, steps:TPL[$('p-tpl').value].map(t=>({t,done:false}))};
+  $('pdlg').close(); $('pf').value = 'active';
+  if (location.hash !== '#projects') location.hash = 'projects';
+  view = 'projects';
+  put('projects', p, true);
+  toast('Project created', () => del('projects', p.id));
 });
 $('p-cancel').addEventListener('click', () => $('pdlg').close());
 
-/* ---------- events ---------- */
+/* ================================================================ events */
 $('add').addEventListener('click', () => openLead());
 $('add2').addEventListener('click', () => openLead());
 $('addp').addEventListener('click', () => openProject(''));
-$('addpl').addEventListener('click', () => { const before = snap(); S.plays.unshift({id:uid(), t:'New entry', b:''}); commit(); toast('Entry added', before); document.querySelector('.play input')?.select(); });
+$('addpl').addEventListener('click', () => {
+  const p = {id:uid(), t:'New entry', b:''};
+  put('plays', p, true); toast('Entry added', () => del('plays', p.id));
+  document.querySelector('.play input')?.select();
+});
+$('starter').addEventListener('click', () => {
+  const recs = STARTER.map(([t,b]) => ({id:uid(), t, b}));
+  putMany('plays', recs); toast('Starter templates added', () => delMany('plays', recs.map(r => r.id)));
+});
 $('q').addEventListener('input', renderPipeline);
 $('fi').addEventListener('change', renderPipeline);
 $('pf').addEventListener('change', renderProjects);
 $('vb').addEventListener('click', () => { mode = 'board'; renderPipeline(); });
 $('vl').addEventListener('click', () => { mode = 'list'; renderPipeline(); });
 $('clear-sample').addEventListener('click', () => {
-  const before = snap();
-  S = {sample:false, leads:[], projects:[], plays:S.plays};
-  commit(); toast('Sample data cleared. Playbook kept.', before);
+  const before = clone(S);
+  S = {sample:false, leads:[], projects:[], plays:S.plays}; persistLocal(); render();
+  toast('Sample data cleared. Playbook kept.', () => { S = before; persistLocal(); render(); });
 });
-$('undo').addEventListener('click', () => { if (undoSnap) { S = JSON.parse(undoSnap); commit(); } $('toast').classList.remove('show'); });
 
 $('board').addEventListener('click', e => { const c = e.target.closest('.lead'); if (c) openLead(c.dataset.id); });
 $('list').addEventListener('click', e => { const r = e.target.closest('tr[data-id]'); if (r) openLead(r.dataset.id); });
@@ -504,56 +657,59 @@ $('board').addEventListener('dragend', () => { dragId = null; document.querySele
 $('board').addEventListener('dragover', e => { const c = e.target.closest('.colm'); if (!c || !dragId) return; e.preventDefault(); document.querySelectorAll('.colm.over').forEach(x => x !== c && x.classList.remove('over')); c.classList.add('over'); });
 $('board').addEventListener('drop', e => {
   const c = e.target.closest('.colm'); if (!c || !dragId) return; e.preventDefault();
-  const l = leadById(dragId), st = c.dataset.stage;
-  if (l && l.stage !== st) {
-    const before = snap();
+  const old = byId('leads', dragId), st = c.dataset.stage;
+  if (old && old.stage !== st) {
+    const prev = clone(old), l = clone(old);
     l.stage = st; l.log = l.log || []; l.log.unshift({d:today(), t:'Moved to '+st});
-    commit(); toast(`${l.biz} moved to ${st}`, before);
+    put('leads', l); toast(`${l.biz} moved to ${st}`, () => put('leads', prev));
   }
 });
 
 $('groups').addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (o) return openLead(o.dataset.open);
   const d = e.target.closest('[data-done]'); if (!d) return;
-  const l = leadById(d.dataset.done), before = snap();
+  const prev = clone(byId('leads', d.dataset.done)), l = clone(prev);
   l.log = l.log || []; l.log.unshift({d:today(), t:'Contacted'});
   if (l.stage === 'New lead') l.stage = 'Contacted';
   l.next = addDays(3);
-  commit(); toast(`${l.biz}: follow-up set for ${nice(l.next)}`, before);
+  put('leads', l); toast(`${l.biz}: follow-up set for ${nice(l.next)}`, () => put('leads', prev));
 });
 
 $('projects').addEventListener('change', e => {
   const cb = e.target.closest('[data-step]'); if (!cb) return;
-  const p = S.projects.find(p => p.id === cb.closest('[data-p]').dataset.p);
-  p.steps[+cb.dataset.step].done = cb.checked; commit();
+  const p = clone(byId('projects', cb.closest('[data-p]').dataset.p));
+  p.steps[+cb.dataset.step].done = cb.checked; put('projects', p);
 });
 function addStep(card) {
   const inp = card.querySelector('[data-newstep]'), v = inp.value.trim(); if (!v) return;
-  S.projects.find(p => p.id === card.dataset.p).steps.push({t:v, done:false}); commit();
-  document.querySelector(`[data-p="${CSS.escape(card.dataset.p)}"] [data-newstep]`)?.focus();
+  const p = clone(byId('projects', card.dataset.p)); p.steps.push({t:v, done:false});
+  inp.value = ''; put('projects', p);
+  document.querySelector(`[data-p="${CSS.escape(p.id)}"] [data-newstep]`)?.focus();
 }
 $('projects').addEventListener('click', e => {
   const card = e.target.closest('[data-p]'); if (!card) return;
   if (e.target.closest('[data-addstep]')) addStep(card);
-  if (e.target.closest('[data-delp]')) { const before = snap(); S.projects = S.projects.filter(p => p.id !== card.dataset.p); commit(); toast('Project deleted', before); }
+  if (e.target.closest('[data-delp]')) { const old = clone(byId('projects', card.dataset.p)); del('projects', old.id); toast('Project deleted', () => put('projects', old, true)); }
 });
 $('projects').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-newstep]')) addStep(e.target.closest('[data-p]')); });
 
 $('plays').addEventListener('input', e => {
   const f = e.target.dataset.f; if (!f) return;
-  S.plays.find(p => p.id === e.target.closest('[data-pl]').dataset.pl)[f] = e.target.value; save();
+  const p = byId('plays', e.target.closest('[data-pl]').dataset.pl); p[f] = e.target.value; putPlayDebounced(p);
 });
 $('plays').addEventListener('click', async e => {
   const card = e.target.closest('[data-pl]'); if (!card) return;
-  if (e.target.closest('[data-delpl]')) { const before = snap(); S.plays = S.plays.filter(p => p.id !== card.dataset.pl); commit(); toast('Entry deleted', before); }
+  if (e.target.closest('[data-delpl]')) { const old = clone(byId('plays', card.dataset.pl)); del('plays', old.id); toast('Entry deleted', () => put('plays', old, true)); }
   if (e.target.closest('[data-copy]')) {
     try { await navigator.clipboard.writeText(card.querySelector('textarea').value); toast('Copied to clipboard'); }
     catch (err) { card.querySelector('textarea').select(); toast('Press Ctrl+C / Cmd+C to copy'); }
   }
 });
 
+/* ================================================================ backup */
 $('exp').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(S, null, 2)], {type:'application/json'});
+  const data = {leads:S.leads, projects:S.projects, plays:S.plays};
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `maxandu-hub-${today()}.json`;
   document.body.appendChild(a); a.click(); a.remove();
@@ -562,21 +718,143 @@ $('exp').addEventListener('click', () => {
 });
 $('imp').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
-  try {
-    const d = JSON.parse(await file.text());
-    if (!Array.isArray(d.leads) || !Array.isArray(d.projects) || !Array.isArray(d.plays)) throw 0;
-    const before = snap(); S = d; commit(); toast(`Imported ${d.leads.length} leads`, before);
-  } catch (err) { toast('That file isn’t a Maxandu hub backup'); }
+  let d;
+  try { d = JSON.parse(await file.text()); if (!Array.isArray(d.leads) || !Array.isArray(d.projects) || !Array.isArray(d.plays)) throw 0; }
+  catch (err) { return toast('That file isn’t a Maxandu hub backup'); }
+  // Imported records get fresh ids, so importing adds to what's here and never overwrites a teammate's data.
+  const map = {};
+  const leads = d.leads.filter(l => l && l.biz).map(l => ({...l, id: map[l.id] = uid(), stage: STAGES.includes(l.stage) ? l.stage : 'New lead', log: Array.isArray(l.log) ? l.log : []}));
+  const projects = d.projects.filter(p => p && p.name).map(p => ({...p, id:uid(), leadId: map[p.leadId] || '', steps: Array.isArray(p.steps) ? p.steps : []}));
+  const plays = d.plays.filter(p => p && (p.t || p.b)).map(p => ({id:uid(), t:p.t || '', b:p.b || ''}));
+  await putMany('leads', leads); await putMany('projects', projects); await putMany('plays', plays);
+  toast(`Imported ${leads.length} leads, ${projects.length} projects, ${plays.length} playbook entries`, async () => {
+    await delMany('projects', projects.map(x => x.id)); await delMany('leads', leads.map(x => x.id)); await delMany('plays', plays.map(x => x.id));
+  });
 });
 
+/* ================================================================ routing */
 function route() {
   const h = location.hash.slice(1);
   view = ['pipeline','followups','projects','playbook'].includes(h) ? h : 'pipeline';
   render();
 }
 addEventListener('hashchange', route);
-save();
-route();
+
+/* ================================================================ auth (team mode) */
+const here = () => location.origin + location.pathname;
+function gate(which, text = '') {
+  undoFn = null; $('toast').classList.remove('show'); for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  document.body.classList.add('gated');
+  $('gate').hidden = false;
+  for (const [id, k] of [['g-login','login'],['g-setpw','setpw'],['g-denied','denied'],['g-wait','wait'],['g-err','error']]) $(id).hidden = k !== which;
+  $('g-errt').textContent = which === 'error' ? text : '';
+  $('g-who').textContent = me;
+  gmsg('');
+}
+function ungate() { document.body.classList.remove('gated'); $('gate').hidden = true; }
+function gmsg(t, bad) { $('g-msg').textContent = t; $('g-msg').classList.toggle('err', !!bad); }
+
+function loadLib() {
+  return new Promise((res, rej) => {
+    if (window.supabase) return res();
+    const s = document.createElement('script');
+    s.src = LIB;
+    s.onload = res; s.onerror = () => rej(new Error('Couldn’t load the sign-in library. Check your connection and reload.'));
+    document.head.appendChild(s);
+  });
+}
+
+async function start(session) {
+  started = false; me = session.user.email || '';
+  gate('wait');
+  try {
+    const {data, error} = await sb.from('team_members').select('email').limit(1);
+    if (error) throw error;
+    if (!data.length) return gate('denied');
+    started = true;
+    await loadRemote();
+  } catch (e) { started = false; return gate('error', e.message || String(e)); }
+  ungate();
+  $('acct').hidden = false; $('who').textContent = me; $('a-who').textContent = me;
+  $('note-local').hidden = true; $('note-remote').hidden = false;
+  subscribe(); route();
+}
+
+async function bootRemote() {
+  gate('wait');
+  try { await loadLib(); } catch (e) { return gate('error', e.message); }
+  sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
+  let current = null;
+  recovering = /type=recovery/.test(location.hash);
+  sb.auth.onAuthStateChange((ev, session) => setTimeout(() => {
+    if (ev === 'PASSWORD_RECOVERY' || (recovering && session)) { recovering = true; current = session; me = session?.user?.email || ''; return gate('setpw'); }
+    if (!session) { current = null; started = false; if (channel) { sb.removeChannel(channel); channel = null; } S = {sample:false, leads:[], projects:[], plays:[]}; $('acct').hidden = true; return gate('login'); }
+    if (current?.user?.id === session.user.id && ev !== 'SIGNED_IN') return;
+    if (current?.user?.id === session.user.id && started) return;
+    current = session; start(session);
+  }, 0));
+}
+
+$('g-login').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('g-email').value.trim(), password = $('g-pass').value;
+  if (!email || !password) return gmsg('Enter your email and password, or use a sign-in link.', true);
+  gmsg('Signing in…');
+  const {error} = await sb.auth.signInWithPassword({email, password});
+  if (error) gmsg(error.message, true);
+});
+$('g-link').addEventListener('click', async () => {
+  const email = $('g-email').value.trim();
+  if (!email) return gmsg('Enter your email first.', true);
+  gmsg('Sending…');
+  const {error} = await sb.auth.signInWithOtp({email, options:{shouldCreateUser:false, emailRedirectTo:here()}});
+  gmsg(error ? error.message : 'Check your email for a sign-in link.', !!error);
+});
+$('g-forgot').addEventListener('click', async () => {
+  const email = $('g-email').value.trim();
+  if (!email) return gmsg('Enter your email first.', true);
+  gmsg('Sending…');
+  const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo:here()});
+  gmsg(error ? error.message : 'If that email has an account, a reset link is on its way.', !!error);
+});
+async function setPassword(p1, p2, say) {
+  if (p1.length < 8) return say('Use at least 8 characters.', true), false;
+  if (p1 !== p2) return say('The passwords don’t match.', true), false;
+  say('Saving…');
+  const {error} = await sb.auth.updateUser({password:p1});
+  if (error) return say(error.message, true), false;
+  say('Password saved.'); return true;
+}
+$('g-setpw').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (await setPassword($('g-p1').value, $('g-p2').value, gmsg)) {
+    recovering = false;
+    const {data:{session}} = await sb.auth.getSession();
+    if (session) start(session);
+  }
+});
+$('g-retry').addEventListener('click', async () => {
+  if (!sb) return location.reload();
+  const {data:{session}} = await sb.auth.getSession();
+  session ? start(session) : gate('login');
+});
+for (const b of document.querySelectorAll('[data-signout]')) b.addEventListener('click', () => { $('adlg').close(); sb?.auth.signOut(); });
+$('acct').addEventListener('click', () => { $('a-p1').value = $('a-p2').value = ''; $('a-msg').textContent = ''; $('adlg').showModal(); });
+$('a-close').addEventListener('click', () => $('adlg').close());
+$('aform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const say = (t, bad) => { $('a-msg').textContent = t; $('a-msg').classList.toggle('err', !!bad); };
+  if (await setPassword($('a-p1').value, $('a-p2').value, say)) $('a-p1').value = $('a-p2').value = '';
+});
+
+/* ================================================================ boot */
+if (REMOTE) bootRemote();
+else {
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (!S || !Array.isArray(S.leads)) S = seed();
+  S.projects ||= []; S.plays ||= [];
+  started = true; persistLocal(); route();
+}
 }
 </script>
 </body>

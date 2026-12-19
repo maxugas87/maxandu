@@ -119,6 +119,7 @@ textarea{min-height:120px;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-color:transparent}
 .ok{grid-column:1/-1;font-size:15px;color:#9ff0c7;display:none}
 .ok.show{display:block}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 @media(max-width:560px){form{grid-template-columns:minmax(0,1fr)}}
 
 footer{background:var(--deep);color:#7fa3b0;border-top:1px solid #164556;padding:36px 0;font-size:14px}
@@ -298,9 +299,10 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
       <label>Business name<input id="f-biz" name="business" autocomplete="organization"></label>
       <label>Email<input id="f-email" name="email" type="email" autocomplete="email" required></label>
       <label>Phone<input id="f-phone" name="phone" type="tel" autocomplete="tel"></label>
-      <label class="full">Current website (if you have one)<input id="f-site" name="website" type="url" placeholder="www.yourbusiness.com"></label>
+      <label class="full">Current website (if you have one)<input id="f-site" name="website" inputmode="url" autocomplete="url" placeholder="www.yourbusiness.com"></label>
       <label class="full">What would you like to improve?<textarea id="f-msg" name="message" placeholder="e.g. Our site doesn’t work on phones and customers keep calling to ask for our hours."></textarea></label>
-      <div class="full"><button class="btn p" type="submit">Request my free check</button></div>
+      <label class="hp" aria-hidden="true">Leave this empty<input id="f-hp" name="company_website" tabindex="-1" autocomplete="off"></label>
+      <div class="full"><button class="btn p" type="submit" id="f-send">Request my free check</button></div>
       <p class="ok" id="ok" role="status"></p>
     </form>
   </div>
@@ -314,6 +316,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
   </div>
 </footer>
 
+<script src="config.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -372,19 +375,45 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
   menu.addEventListener('click', () => menu.setAttribute('aria-expanded', links.classList.toggle('open')));
   links.addEventListener('click', e => { if (e.target.tagName === 'A') { links.classList.remove('open'); menu.setAttribute('aria-expanded', false); } });
 
-  $('f').addEventListener('submit', e => {
-    e.preventDefault();
-    const ok = $('ok'), name = $('f-name'), email = $('f-email');
-    ok.classList.add('show');
-    if (!name.value.trim() || !email.value || !email.checkValidity()) {
-      ok.style.color = '#ffb3cf';
-      ok.textContent = 'Please add your name and a valid email.';
-      return;
-    }
-    // TODO: connect to a form backend (e.g. Formspree, Netlify Forms or your own API) before launch.
-    ok.style.color = '';
-    ok.textContent = `Thanks, ${name.value.trim().split(' ')[0]}. This form isn’t connected to a backend yet, so nothing was sent. Please email hello@maxandu.com for now.`;
+  // Contact form: saves to Supabase when config.js has keys; each enquiry becomes a lead in the team hub.
+  const CFG = window.MAXANDU_CONFIG || {};
+  const LIB = 'vendor/supabase-js-2.120.0.js';  // @supabase/supabase-js 2.120.0, UMD build from npm
+  let sb = null;
+  const client = () => sb ? Promise.resolve(sb) : new Promise((res, rej) => {
+    if (window.supabase) return res(sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey));
+    const s = document.createElement('script');
+    s.src = LIB;
+    s.onload = () => res(sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey));
+    s.onerror = rej;
+    document.head.appendChild(s);
   });
+  const say = (t, bad) => { const ok = $('ok'); ok.textContent = t; ok.style.color = bad ? '#ffb3cf' : ''; ok.classList.add('show'); };
+
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = id => $(id).value.trim();
+    const name = v('f-name'), email = $('f-email');
+    if (!name || !email.value || !email.checkValidity()) return say('Please add your name and a valid email.', true);
+    const first = name.split(' ')[0];
+    const thanks = `Thanks, ${first}. We got your request and will reply within two business days.`;
+    if (v('f-hp')) { $('f').reset(); return say(thanks); }   // spam trap: bots fill hidden fields
+    if (!CFG.supabaseUrl || !CFG.supabaseAnonKey) {
+      return say(`Thanks, ${first}. This form isn’t connected yet, so nothing was sent. Please email hello@maxandu.com for now.`, true);
+    }
+    const btn = $('f-send'); btn.disabled = true; say('Sending…');
+    try {
+      const db = await client();
+      const {error} = await db.from('enquiries').insert({
+        name: name.slice(0,120), business: v('f-biz').slice(0,200), email: email.value.trim().slice(0,200),
+        phone: v('f-phone').slice(0,60), website: v('f-site').slice(0,300), message: v('f-msg').slice(0,4000)
+      });
+      if (error) throw error;
+      $('f').reset(); say(thanks);
+    } catch (err) {
+      say('Sorry, something went wrong sending your request. Please email hello@maxandu.com instead.', true);
+    } finally { btn.disabled = false; }
+  });
+
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

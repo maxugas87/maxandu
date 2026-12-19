@@ -1,0 +1,208 @@
+-- Maxandu team hub: database schema for Supabase.
+-- Run this whole file once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
+-- It is safe to run again after changes.
+--
+-- Access model
+--   * Only people whose email is in public.team_members can read or change CRM data.
+--   * Visitors to the public site (anon) can only INSERT into public.enquiries.
+--     Each enquiry automatically becomes a "New lead" in the pipeline.
+--   * Add a teammate:  insert into public.team_members (email) values ('name@example.com');
+--     then invite them under Authentication > Users > Invite user.
+
+create extension if not exists pgcrypto;
+
+-- ---------------------------------------------------------------- team
+
+create table if not exists public.team_members (
+  email    text primary key check (email = lower(email) and email like '%@%'),
+  added_at timestamptz not null default now()
+);
+
+create or replace function public.is_team_member()
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.team_members
+    where email = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );
+$$;
+
+-- ---------------------------------------------------------------- CRM tables
+
+create table if not exists public.leads (
+  id         uuid primary key default gen_random_uuid(),
+  biz        text not null check (length(biz) between 1 and 200),
+  contact    text not null default '' check (length(contact) <= 200),
+  ind        text not null default '' check (length(ind) <= 100),
+  phone      text not null default '' check (length(phone) <= 60),
+  email      text not null default '' check (length(email) <= 200),
+  site       text not null default '' check (length(site) <= 300),
+  stage      text not null default 'New lead'
+             check (stage in ('New lead','Contacted','Meeting booked','Proposal sent','Won','Lost')),
+  value      numeric(12,2) check (value >= 0),
+  next       date,
+  src        text not null default '' check (length(src) <= 100),
+  notes      text not null default '' check (length(notes) <= 20000),
+  log        jsonb not null default '[]'::jsonb check (jsonb_typeof(log) = 'array'),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  updated_by text
+);
+
+create table if not exists public.projects (
+  id         uuid primary key default gen_random_uuid(),
+  name       text not null check (length(name) between 1 and 200),
+  lead_id    uuid references public.leads(id) on delete set null,
+  due        date,
+  steps      jsonb not null default '[]'::jsonb check (jsonb_typeof(steps) = 'array'),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  updated_by text
+);
+
+create table if not exists public.plays (
+  id         uuid primary key default gen_random_uuid(),
+  t          text not null default '' check (length(t) <= 200),
+  b          text not null default '' check (length(b) <= 50000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  updated_by text
+);
+
+create index if not exists leads_stage_idx on public.leads (stage);
+create index if not exists leads_next_idx on public.leads (next);
+create index if not exists projects_lead_idx on public.projects (lead_id);
+
+-- Stamp who changed a row and when (server-side, so it can't be faked).
+create or replace function public.touch()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  new.updated_at := now();
+  new.updated_by := coalesce(lower(auth.jwt() ->> 'email'), new.updated_by);
+  if tg_op = 'INSERT' and new.created_at is null then new.created_at := now(); end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists leads_touch on public.leads;
+create trigger leads_touch before insert or update on public.leads
+  for each row execute function public.touch();
+drop trigger if exists projects_touch on public.projects;
+create trigger projects_touch before insert or update on public.projects
+  for each row execute function public.touch();
+drop trigger if exists plays_touch on public.plays;
+create trigger plays_touch before insert or update on public.plays
+  for each row execute function public.touch();
+
+-- ---------------------------------------------------------------- public enquiries
+
+create table if not exists public.enquiries (
+  id         uuid primary key default gen_random_uuid(),
+  name       text not null check (length(name) between 1 and 120),
+  business   text not null default '' check (length(business) <= 200),
+  email      text not null check (length(email) between 3 and 200 and email like '%@%'),
+  phone      text not null default '' check (length(phone) <= 60),
+  website    text not null default '' check (length(website) <= 300),
+  message    text not null default '' check (length(message) <= 4000),
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.enquiry_to_lead()
+returns trigger
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  insert into public.leads (biz, contact, email, phone, site, notes, src, stage, next, log, updated_by)
+  values (
+    coalesce(nullif(trim(new.business), ''), new.name),
+    new.name, new.email, new.phone, new.website, new.message,
+    'Website form', 'New lead', current_date,
+    jsonb_build_array(jsonb_build_object('d', to_char(current_date, 'YYYY-MM-DD'), 't', 'Website enquiry received')),
+    'website form'
+  );
+  return new;
+end;
+$$;
+
+drop trigger if exists enquiries_to_lead on public.enquiries;
+create trigger enquiries_to_lead after insert on public.enquiries
+  for each row execute function public.enquiry_to_lead();
+
+-- ---------------------------------------------------------------- privileges
+
+grant usage on schema public to anon, authenticated;
+
+revoke all on public.team_members, public.leads, public.projects, public.plays, public.enquiries from anon;
+revoke all on public.team_members, public.leads, public.projects, public.plays, public.enquiries from authenticated;
+
+grant select on public.team_members to authenticated;
+grant select, insert, update, delete on public.leads, public.projects, public.plays to authenticated;
+grant select, delete on public.enquiries to authenticated;
+grant insert on public.enquiries to anon, authenticated;
+
+revoke execute on function public.is_team_member() from public;
+grant execute on function public.is_team_member() to authenticated;
+revoke execute on function public.enquiry_to_lead() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------- row level security
+
+alter table public.team_members enable row level security;
+alter table public.leads        enable row level security;
+alter table public.projects     enable row level security;
+alter table public.plays        enable row level security;
+alter table public.enquiries    enable row level security;
+
+drop policy if exists "team reads team" on public.team_members;
+create policy "team reads team" on public.team_members
+  for select to authenticated using (public.is_team_member());
+
+drop policy if exists "team manages leads" on public.leads;
+create policy "team manages leads" on public.leads
+  for all to authenticated using (public.is_team_member()) with check (public.is_team_member());
+
+drop policy if exists "team manages projects" on public.projects;
+create policy "team manages projects" on public.projects
+  for all to authenticated using (public.is_team_member()) with check (public.is_team_member());
+
+drop policy if exists "team manages plays" on public.plays;
+create policy "team manages plays" on public.plays
+  for all to authenticated using (public.is_team_member()) with check (public.is_team_member());
+
+drop policy if exists "anyone submits enquiries" on public.enquiries;
+create policy "anyone submits enquiries" on public.enquiries
+  for insert to anon, authenticated with check (true);
+
+drop policy if exists "team reads enquiries" on public.enquiries;
+create policy "team reads enquiries" on public.enquiries
+  for select to authenticated using (public.is_team_member());
+
+drop policy if exists "team deletes enquiries" on public.enquiries;
+create policy "team deletes enquiries" on public.enquiries
+  for delete to authenticated using (public.is_team_member());
+
+-- ---------------------------------------------------------------- live updates
+
+do $$
+declare t text;
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    foreach t in array array['leads','projects','plays'] loop
+      if not exists (
+        select 1 from pg_publication_tables
+        where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t
+      ) then
+        execute format('alter publication supabase_realtime add table public.%I', t);
+      end if;
+    end loop;
+  end if;
+end $$;
+
+-- ---------------------------------------------------------------- first member
+-- Replace with your own email, then run this line:
+-- insert into public.team_members (email) values ('you@example.com') on conflict do nothing;
