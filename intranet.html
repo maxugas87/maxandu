@@ -46,13 +46,14 @@ header{background:#06222e;color:#dff1f7;position:sticky;top:0;z-index:5}
 .top{display:flex;align-items:center;gap:16px;height:60px}
 .logo{display:flex;align-items:center;gap:10px;font:700 19px var(--head);margin-right:auto;color:inherit;text-decoration:none}
 .logo svg{flex:none;display:block}
+.logo .sol{font:500 13px var(--head);letter-spacing:.32em;text-transform:uppercase;margin-left:-1px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .logo small{font:500 14px Inter,sans-serif;color:#9fbfcb}
 .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 .tabs a{flex:none;padding:0 16px;min-height:44px;display:flex;align-items:center;gap:8px;color:#9fbfcb;text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
 .tabs a[aria-current]{color:#fff;border-color:var(--pink)}
 .tabs .n{background:var(--pink);color:#fff;border-radius:999px;font-size:12px;padding:1px 7px}
-@media(max-width:760px){.top{height:auto;flex-wrap:wrap;padding:10px 0 0}.tabs{width:100%;order:2}}
+@media(max-width:760px){.top{height:auto;flex-wrap:wrap;padding-top:10px}.tabs{width:100%;order:2}}
 
 main.wrap{padding-top:28px;padding-bottom:48px}
 .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:20px}
@@ -162,7 +163,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
 <header>
   <div class="wrap top">
     <a class="logo" href="#pipeline">
-      <svg class="wm" height="18" width="86" viewBox="0 0 671 140" aria-hidden="true"><g transform="translate(0 0)"><g transform="translate(0 140)"><g transform="translate(-4.4 0)" fill="currentColor"><path d="M4.4 0 45.4 -70.6 4.8 -140H34.8L62.6 -89.4H66.2L94 -140H124L83.4 -70.6L124.4 0H94.4L66.2 -51.8H62.6L34.4 0Z"/><path d="M142 0V-140H168.4V0Z"/></g><circle cx="211" cy="-70" r="13" fill="#ff2e7e"/><g transform="translate(254.4 0)" fill="currentColor"><path d="M39.2 0 3.6 -140H30.8L60.4 -17H63.2L92.8 -140H120L84.4 0Z"/><path d="M136.8 0V-140H163.2V0Z"/></g><circle cx="464.6" cy="-70" r="13" fill="#ff2e7e"/><g transform="translate(498.4 0)" fill="currentColor"><path d="M13.2 0V-140H39.6V0Z"/><path d="M92 0 56.4 -140H83.6L113.2 -17H116L145.6 -140H172.8L137.2 0Z"/></g></g></g></svg><span class="vh">XIVIIV Solutions</span> <small>Team hub</small>
+      <svg class="wm" height="18" width="86" viewBox="0 0 671 140" aria-hidden="true"><g transform="translate(0 0)"><g transform="translate(0 140)"><g transform="translate(-4.4 0)" fill="currentColor"><path d="M4.4 0 45.4 -70.6 4.8 -140H34.8L62.6 -89.4H66.2L94 -140H124L83.4 -70.6L124.4 0H94.4L66.2 -51.8H62.6L34.4 0Z"/><path d="M142 0V-140H168.4V0Z"/></g><circle cx="211" cy="-70" r="13" fill="#ff2e7e"/><g transform="translate(254.4 0)" fill="currentColor"><path d="M39.2 0 3.6 -140H30.8L60.4 -17H63.2L92.8 -140H120L84.4 0Z"/><path d="M136.8 0V-140H163.2V0Z"/></g><circle cx="464.6" cy="-70" r="13" fill="#ff2e7e"/><g transform="translate(498.4 0)" fill="currentColor"><path d="M13.2 0V-140H39.6V0Z"/><path d="M92 0 56.4 -140H83.6L113.2 -17H116L145.6 -140H172.8L137.2 0Z"/></g></g></g></svg><span class="sol"><span class="vh">XIVIIV </span>Solutions</span> <small>Team hub</small>
     </a>
     <nav class="tabs" aria-label="Sections">
       <a href="#pipeline" data-v="pipeline">Pipeline</a>
