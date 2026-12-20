@@ -218,6 +218,31 @@ begin
   end if;
 end $$;
 
+-- ---------------------------------------------------------------- new enquiry email
+-- Each new enquiry asks the notify-enquiry Edge Function (supabase/functions)
+-- to email the team. Deploy that function and set its SMTP_PASS secret first.
+-- Replace the project ref in the URL if you run this on another project.
+create extension if not exists pg_net with schema extensions;
+alter table public.enquiries add column if not exists notified_at timestamptz;
+
+create or replace function private.enquiry_notify()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform net.http_post(
+    url := 'https://bpmkwxeahpgkcozzroon.supabase.co/functions/v1/notify-enquiry',
+    body := jsonb_build_object('id', new.id),
+    headers := '{"Content-Type":"application/json"}'::jsonb,
+    timeout_milliseconds := 10000);
+  return new;
+exception when others then
+  return new;  -- never lose an enquiry because the alert could not be queued
+end $$;
+revoke execute on function private.enquiry_notify() from public, anon, authenticated;
+
+drop trigger if exists enquiry_notify on public.enquiries;
+create trigger enquiry_notify after insert on public.enquiries
+  for each row execute function private.enquiry_notify();
+
 -- ---------------------------------------------------------------- first member
 -- Replace with your own email, then run this line:
 -- insert into public.team_members (email, name) values ('you@example.com', 'Your name') on conflict do nothing;

@@ -88,3 +88,12 @@ The logo files are in `assets/`. They're vector SVGs drawn in Space Grotesk.
 Below about 120px wide, use the one-line wordmark instead of the stacked logo.
 
 The code still uses "maxandu" internally: the `MAXANDU_CONFIG` variable, the browser storage keys, the repo name and the Supabase project name. Visitors never see these. Renaming them would wipe saved demo-mode data and change nothing anyone sees.
+
+## New enquiry email
+
+Each form enquiry emails info@elevensixfour.com with the details, plus a button that opens the pipeline. Hitting Reply answers the person who filled in the form.
+- The `enquiry_notify` trigger (in `supabase/schema.sql`) calls the Edge Function in `supabase/functions/notify-enquiry/`.
+- The function sends through Gmail on port 465.
+- It needs one secret, which you set in Supabase → Edge Functions → Secrets: `SMTP_PASS`, the Gmail App password for info@.
+- Optional settings: `ALERT_TO` (to send to more people, separated by commas) and `HUB_URL`.
+- If an email fails, the enquiry is still saved and still appears in the pipeline.
