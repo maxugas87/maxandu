@@ -163,6 +163,9 @@ dialog .full{grid-column:1/-1}
 dialog label{display:grid;gap:4px;font-size:14px;font-weight:500;color:var(--soft)}
 dialog .foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px}
 dialog .foot .x{margin-right:auto}
+.mailw{background:var(--col);border-radius:14px;padding:14px;display:grid;gap:10px}
+.mailw .mh{display:grid;gap:2px;font-size:14px}.mailw .m{color:var(--soft);font-size:13px}
+.mailb{display:flex;flex-wrap:wrap;gap:8px}
 .log{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:180px;overflow:auto;font-size:14px}
 .log li{display:grid;grid-template-columns:90px minmax(0,1fr);gap:10px}
 .log time{color:var(--soft)}
@@ -270,7 +273,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
   </section>
 
   <section id="v-playbook" hidden>
-    <div class="bar"><h1>Playbook</h1><button class="btn" id="starter" hidden>Add starter templates</button><button class="btn p" id="addpl">+ New entry</button></div>
+    <div class="bar"><h1>Playbook</h1><a class="btn" href="signature.html" target="_blank" rel="noopener">Email signature</a><button class="btn" id="starter" hidden>Add starter templates</button><button class="btn p" id="addpl">+ New entry</button></div>
     <div class="plays" id="plays"></div>
   </section>
 
@@ -312,6 +315,10 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
     <label>Assigned to<select id="l-owner"></select></label>
     <p class="full meta" id="l-sc" hidden></p>
     <label class="full">Notes<textarea id="l-notes" placeholder="What’s wrong with their site, who decides, budget hints…"></textarea></label>
+    <div class="full mailw" id="l-mailw" hidden>
+      <p class="mh"><b>Email <span id="l-mailto"></span></b><span class="m">Opens a Gmail draft from <span id="l-mailfrom"></span>. Check the [brackets] before sending.</span></p>
+      <div class="mailb" id="l-mailb"></div>
+    </div>
     <div class="full" id="l-logw">
       <label for="l-act">Activity</label>
       <div class="addrow" style="margin:6px 0 10px"><input id="l-act" placeholder="e.g. Called, left voicemail"><button class="btn s" type="button" id="l-addact">Log</button></div>
@@ -319,6 +326,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
     </div>
     <div class="foot">
       <button class="btn s x" type="button" id="l-del">Delete</button>
+      <button class="btn s" type="button" id="l-mail" hidden aria-expanded="false" aria-controls="l-mailw">Email ▾</button>
       <button class="btn s" type="button" id="l-check" hidden>Check website</button>
       <button class="btn s" type="button" id="l-proj" hidden>Start project</button>
       <button class="btn s" type="button" id="l-cancel">Cancel</button>
@@ -369,13 +377,19 @@ const TPL = {
   refresh: ['Kickoff call and goals agreed','Site access received','Mobile layout fixes','Speed and image fixes','Content and photos updated','Google Business Profile tune-up','Client review and sign-off','Invoice sent'],
   none: []
 };
-const COLD_RULES = `Not legal advice. Rules depend on where you and the business are, so check before sending in bulk.\n\nEvery cold email must:\n• Come from your real name and a real XIVIIV Solutions address\n• Have an honest subject line (no fake “Re:” or “Invoice”)\n• Include our business mailing address\n• Tell them how to opt out (“reply ‘no thanks’ and I won’t email again”)\n\nOnly email:\n• Addresses the business publishes itself (its website, Google listing, signs), about their business. Never personal addresses\n• Not addresses posted with a note like “no unsolicited email”\n• Canada (CASL): the address must be openly published and your email must relate to their business or role\n\nWhen someone opts out:\n• Stop right away (the legal maximum is 10 business days in the US and Canada)\n• Move the lead to Lost, write “Do not contact” in Notes, clear the follow-up date\n\nNever buy or scrape email lists.`;
+const COLD_RULES = `Not legal advice. Rules depend on where you and the business are, so check before sending in bulk.\n\nEvery cold email must:\n• Come from your real name and a real XIVIIV Solutions address\n• Have an honest subject line (no fake “Re:” or “Invoice”)\n• Include our business mailing address (it’s in the team Gmail signature: make sure yours is set up)\n• Tell them how to opt out (“reply ‘no thanks’ and I won’t email again”)\n\nOnly email:\n• Addresses the business publishes itself (its website, Google listing, signs), about their business. Never personal addresses\n• Not addresses posted with a note like “no unsolicited email”\n• Canada (CASL): the address must be openly published and your email must relate to their business or role\n\nWhen someone opts out:\n• Stop right away (the legal maximum is 10 business days in the US and Canada)\n• Move the lead to Lost, write “Do not contact” in Notes, clear the follow-up date\n\nNever buy or scrape email lists.`;
 const STARTER = [
-  ['Cold email: first touch', `Subject: Quick idea for [Business name]’s website\n\nHi [Name],\n\nI was looking up [Business name] on my phone and noticed [one specific issue: the menu is a PDF / the site is hard to read on mobile / hours aren't listed].\n\nWe help local businesses like yours fix exactly that, usually in 2–4 weeks for a fixed price.\n\nWould it help if I sent you a free 1-page review of your site, with what I'd change first? No obligation.\n\nThanks,\n[Your name]\nXIVIIV Solutions · elevensixfour.com · [phone]\n[Business mailing address]\n\nNot interested? Just reply “no thanks” and I won’t email you again.`],
+  ['Cold email: first touch', `Subject: Quick idea for [Business name]’s website\n\nHi [Name],\n\nI was looking up [Business name] on my phone and noticed [one specific issue: the menu is a PDF / the site is hard to read on mobile / hours aren't listed].\n\nWe help local businesses like yours fix exactly that, usually in 2–4 weeks for a fixed price.\n\nWould it help if I sent you a free 1-page review of your site, with what I'd change first? No obligation.\n\nThanks,\n[Your name]\n\nNot interested? Just reply “no thanks” and I won’t email you again.`],
   ['Phone call script', `1. Intro (10 sec): “Hi, this is [name] from XIVIIV Solutions, a local web studio. Is this the owner or manager?”\n2. Reason: “I noticed [specific issue] on your website and wanted to offer a free review. Do you have 30 seconds?”\n3. Question: “How do most new customers find you right now?”\n4. Offer: “I can send a one-page review by email. No cost, no obligation. What’s the best address?”\n5. Close: Book a 15-minute call or a walk-in visit. Log it and set a follow-up date.\n\nIf “not interested”: thank them, ask if you can check back in 6 months, and set the follow-up.`],
   ['Walk-in visit checklist', `Before:\n• Check their site on your phone and note 2–3 specific issues\n• Check Google Maps listing: hours, photos, reviews\n• Print the one-page review\n\nAt the visit:\n• Go at a quiet time (mid-afternoon for restaurants)\n• Ask for the owner by name\n• Leave the review and a card even if they're busy\n\nAfter:\n• Log the visit and set a follow-up in 3 days`],
   ['Follow-up cadence', `Day 0: first email or call\nDay 3: follow-up call\nDay 7: short email with one useful tip\nDay 14: final check-in (“Should I close your file?”)\nThen: move to Lost with a reason, and set a 6-month follow-up\n\nIf they ask you to stop at any point: stop right away, move them to Lost, write “Do not contact” in Notes and clear the follow-up date.`],
-  ['Cold email rules (read first)', COLD_RULES]
+  ['Cold email rules (read first)', COLD_RULES],
+  ['Email: follow-up', `Subject: Re: Quick idea for [Business name]’s website\n\nHi [Name],\n\nJust bumping this up in case it got buried. I’d be glad to send over a free one-page review of [website] with the two or three changes that would bring in the most customers.\n\nWould that be useful?\n\nThanks,\n[Your name]\n\nNot interested? Just reply “no thanks” and I won’t email you again.`],
+  ['Email: your free website review', `Subject: Your free website review for [Business name]\n\nHi [Name],\n\nAs promised, here’s what I found when I looked at [website] on a phone:\n\n[Site problems]\n\nNone of these are hard to fix, and together they usually make a real difference to calls and bookings.\n\nWould you have 15 minutes this week for a quick call? I can show you what a refreshed version could look like.\n\nThanks,\n[Your name]\n\nNot interested? Just reply “no thanks” and I won’t email you again.`],
+  ['Email: meeting confirmation', `Subject: Confirmed: our chat about [Business name]’s website\n\nHi [Name],\n\nThanks for making time. Confirming we’re meeting on [day and time] [at your place / by phone / on video: link].\n\nIt’ll take about 15–20 minutes. If you can, have a think about:\n• what customers ask you most often\n• anything you wish your website did (bookings, orders, menus)\n\nTalk soon,\n[Your name]`],
+  ['Email: quote follow-up', `Subject: Your website quote from XIVIIV Solutions\n\nHi [Name],\n\nI wanted to check whether you had any questions about the quote I sent for [Business name]’s new website.\n\nHappy to adjust the scope to fit your budget, or walk through it on a quick call. If it helps, we can usually start within two weeks of saying yes.\n\nThanks,\n[Your name]`],
+  ['Email: closing the file', `Subject: Should I close your file?\n\nHi [Name],\n\nI haven’t heard back, so I’m guessing a new website isn’t a priority for [Business name] right now. Completely fine.\n\nI’ll close your file for now. If anything changes, just reply to this email and we’ll pick it up.\n\nAll the best,\n[Your name]`],
+  ['Email: welcome aboard', `Subject: Welcome aboard, [Name]!\n\nHi [Name],\n\nThanks for choosing XIVIIV Solutions for [Business name]’s new website. We’re excited to get started.\n\nNext steps:\n1. We’ll send a short questionnaire about your business and customers\n2. You send over your logo, photos and any text you’d like to keep\n3. We book a kickoff call to agree on the pages and timeline\n\nAny questions, just reply here.\n\n[Your name]`]
 ];
 
 /* ================================================================ helpers */
@@ -615,7 +629,9 @@ function renderProjects() {
 }
 
 function renderPlays() {
-  $('starter').hidden = S.plays.length > 0;
+  const missing = STARTER.filter(([t]) => !S.plays.some(p => p.t === t)).length;
+  $('starter').hidden = !missing;
+  $('starter').textContent = S.plays.length ? `Add ${missing} new starter template${missing > 1 ? 's' : ''}` : 'Add starter templates';
   $('plays').innerHTML = S.plays.map(p => `<article class="play" data-pl="${esc(p.id)}">
     <input value="${esc(p.t)}" aria-label="Title" data-f="t">
     <textarea aria-label="${esc(p.t)}" data-f="b">${esc(p.b)}</textarea>
@@ -648,6 +664,7 @@ function openLead(id) {
   $('l-sc').innerHTML = sc ? `Site check: ${scChip(editing)} ${esc(sc.score)}/100 on ${esc(nice(sc.at.slice(0,10)))}${sc.fails?.length ? ' · Problems: ' + esc(sc.fails.join(', ')) : ''}` : '';
   $('l-sc').hidden = !sc;
   syncCheckBtn();
+  $('l-mail').hidden = !editing; $('l-mailw').hidden = true; $('l-mail').setAttribute('aria-expanded', 'false');
   $('l-proj').hidden = !(editing && editing.stage === 'Won' && !S.projects.some(p => p.leadId === editing.id));
   $('dlg').showModal();
 }
@@ -659,8 +676,8 @@ $('l-addact').addEventListener('click', () => {
   logDraft.unshift({d:today(), t:v}); $('l-act').value = ''; drawLog();
 });
 $('l-act').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('l-addact').click(); } });
-$('lf').addEventListener('submit', e => {
-  e.preventDefault();
+$('lf').addEventListener('submit', e => { e.preventDefault(); saveLead(false); });
+function saveLead(keepOpen) {
   if (!$('l-biz').value.trim()) { $('l-biz').focus(); return; }
   const prev = editing ? clone(editing) : null;
   const l = editing ? clone(editing) : {id:uid(), log:[]};
@@ -671,10 +688,11 @@ $('lf').addEventListener('submit', e => {
     if (prev.stage !== l.stage) l.log.unshift({d:today(), t:'Moved to '+l.stage});
     if ((prev.owner || '') !== l.owner) l.log.unshift({d:today(), t:l.owner ? 'Assigned to '+label(l.owner) : 'Unassigned'});
   }
+  if (keepOpen) { editing = l; logDraft = clone(l.log); drawLog(); put('leads', l); return; }
   $('dlg').close();
   put('leads', l);
   toast(prev ? 'Lead saved' : 'Lead added', prev ? () => put('leads', prev) : () => del('leads', l.id));
-});
+}
 $('l-cancel').addEventListener('click', () => $('dlg').close());
 $('l-del').addEventListener('click', () => {
   const old = clone(editing);
@@ -684,6 +702,60 @@ $('l-del').addEventListener('click', () => {
 $('l-proj').addEventListener('click', () => { const id = editing.id; $('dlg').close(); openProject(id); });
 function syncCheckBtn() { const v = $('l-site').value.trim(); $('l-check').hidden = !(editing && v && !/^(none|n\/a|-)$/i.test(v)); }
 $('l-site').addEventListener('input', syncCheckBtn);
+
+/* ---------------------------------------------------------------- email from a lead
+   Playbook entries that start with "Subject:" are email templates. Picking one
+   fills in the lead's details and opens a Gmail draft from the signed-in
+   address; the branded letterhead comes from each person's Gmail signature. */
+const mailTemplates = () => S.plays.filter(p => /^\s*subject:/i.test(p.b || ''))
+  .sort((a,b) => (/^cold/i.test(b.t) - /^cold/i.test(a.t)) || a.t.localeCompare(b.t));
+const tplName = t => t.replace(/^email:\s*/i, '').replace(/^\w/, c => c.toUpperCase());
+function fillTemplate(text, l) {
+  const sc = l.siteCheck;
+  const problems = sc?.pitches?.length ? sc.pitches.map(x => '• ' + x).join('\n') : sc?.fails?.length ? sc.fails.map(x => '• ' + x).join('\n') : null;
+  const map = {
+    'name': (l.contact || '').trim().split(/\s+/)[0] || null,
+    'business name': l.biz || null,
+    'website': l.site && !/^(none|n\/a|-)$/i.test(l.site) ? l.site.replace(/^https?:\/\//i, '').replace(/\/$/, '') : null,
+    'your name': sb ? label(myEmail()) : null,
+    'business mailing address': CFG.mailingAddress || null,
+    'site problems': problems,
+  };
+  return text.replace(/\[([^\]\n]{1,40})\]/g, (m, k) => map[k.trim().toLowerCase()] ?? m);
+}
+function drawMailMenu() {
+  const ts = mailTemplates();
+  const to = $('l-email').value.trim();
+  $('l-mailto').textContent = to ? 'to ' + to : '';
+  $('l-mailfrom').textContent = sb ? myEmail() : 'your Gmail';
+  $('l-mailb').innerHTML = !to ? '<p class="m">Add their email address above first.</p>'
+    : ts.length ? ts.map(p => `<button class="btn s" type="button" data-tpl="${esc(p.id)}">${esc(tplName(p.t))}</button>`).join('')
+    : '<p class="m">No email templates yet. In the Playbook, any entry whose text starts with “Subject:” becomes one.</p>';
+}
+$('l-mail').addEventListener('click', () => {
+  const open = $('l-mailw').hidden;
+  $('l-mailw').hidden = !open; $('l-mail').setAttribute('aria-expanded', String(open));
+  if (open) drawMailMenu();
+});
+$('l-email').addEventListener('input', () => { if (!$('l-mailw').hidden) drawMailMenu(); });
+$('l-mailb').addEventListener('click', e => {
+  const b = e.target.closest('[data-tpl]'); if (!b) return;
+  const tpl = byId('plays', b.dataset.tpl); if (!tpl) return;
+  // use what's in the form right now, even if not saved yet
+  const draft = {...editing}; for (const f of F) draft[f] = $('l-'+f).value.trim();
+  const text = fillTemplate(tpl.b, draft).replace(/^\s+/, '');
+  const m = text.match(/^subject:\s*(.*)\n?/i);
+  const subject = m ? m[1].trim() : '', body = m ? text.slice(m[0].length).replace(/^\n+/, '') : text;
+  const q = new URLSearchParams({view:'cm', fs:'1', to:draft.email, su:subject, body});
+  if (sb) q.set('authuser', myEmail());
+  window.open('https://mail.google.com/mail/?' + q.toString().replace(/\+/g, '%20'), '_blank', 'noopener');
+  logDraft.unshift({d:today(), t:'Emailed: ' + tplName(tpl.t)});
+  if (!draft.next || draft.next <= today()) $('l-next').value = addDays(3);
+  drawLog();
+  $('l-mailw').hidden = true; $('l-mail').setAttribute('aria-expanded', 'false');
+  saveLead(true);
+  toast(/\[[^\]\n]{1,40}\]/.test(text) ? 'Gmail draft opened. Fill in the [brackets] before sending.' : 'Gmail draft opened. Logged, with a follow-up in 3 days.');
+});
 $('l-check').addEventListener('click', () => { const url = $('l-site').value.trim(), id = editing.id; $('dlg').close(); goCheck(url, id); });
 
 /* ================================================================ project dialog */
@@ -718,7 +790,7 @@ $('addpl').addEventListener('click', () => {
   document.querySelector('.play input')?.select();
 });
 $('starter').addEventListener('click', () => {
-  const recs = STARTER.map(([t,b]) => ({id:uid(), t, b}));
+  const recs = STARTER.filter(([t]) => !S.plays.some(p => p.t === t)).map(([t,b]) => ({id:uid(), t, b}));
   putMany('plays', recs); toast('Starter templates added', () => delMany('plays', recs.map(r => r.id)));
 });
 $('q').addEventListener('input', renderPipeline);
@@ -896,7 +968,7 @@ function saveCheck(leadId) {
   if (!l0 || !r) return;
   const l = clone(l0), prev = clone(l0);
   const g = chk.g ? (({screenshot, ...rest}) => rest)(chk.g) : (l0.siteCheck?.url === r.finalUrl ? l0.siteCheck.google : undefined);
-  l.siteCheck = {at:r.at, url:r.finalUrl, score:r.score, builder:r.builder, fails:r.checks.filter(c => c.ok === false).map(c => c.label), ...(g ? {google:g} : {})};
+  l.siteCheck = {at:r.at, url:r.finalUrl, score:r.score, builder:r.builder, fails:r.checks.filter(c => c.ok === false).map(c => c.label), pitches:r.checks.filter(c => c.ok === false).map(c => c.pitch || c.detail), ...(g ? {google:g} : {})};
   if (!l.site || /^(none|n\/a|-)$/i.test(l.site)) l.site = hostOf(r.finalUrl);
   if (chk.savedTo !== leadId) l.log = [{d:today(), t:`Site check: ${r.score}/100` + (l.siteCheck.fails.length ? ` (${l.siteCheck.fails.length} problems)` : '')}, ...(l.log || [])];
   chk.savedTo = leadId;

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email signature — XIVIIV Solutions</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="assets/xiviiv-favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e4f4f9);--soft:light-dark(#3d5a66,#9fbfcb);--card:light-dark(#ffffff,#0b2f3e);--line:light-dark(#b9dce8,#164556);--pink:#ff2e7e;--head:"Space Grotesk",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Inter,system-ui,sans-serif}
+a{color:inherit;text-decoration-color:var(--pink);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+.wrap{max-width:760px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+header{border-bottom:1px solid var(--line)}
+header .wrap{max-width:1240px;display:flex;align-items:center;height:68px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo svg{display:block}
+.logo .sol{font:500 15px var(--head);letter-spacing:.32em;text-transform:uppercase}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+main.wrap{padding-top:clamp(40px,7vw,80px);padding-bottom:clamp(40px,7vw,80px)}
+h1,h2{font-family:var(--head);line-height:1.15;margin:0}
+h1{font-size:clamp(34px,5vw,48px);margin-bottom:8px}
+h2{font-size:22px;margin:40px 0 10px}
+p,ul{margin:0 0 14px}
+ul{padding-left:22px}
+li{margin-bottom:6px}
+.soft{color:var(--soft)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 22px;margin:28px 0}
+footer{background:#06222e;color:#7fa3b0;padding:32px 0;font-size:14px}
+footer .wrap{max-width:1240px;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+footer a{color:#b6d3dd;text-decoration:none}
+label{display:grid;gap:4px;font-size:14px;font-weight:500;color:var(--soft)}
+input{font:16px Inter,sans-serif;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px;width:100%}
+input:focus{outline:2px solid var(--pink);border-color:transparent}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid .full{grid-column:1/-1}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.prev{background:#fff;color:#06222e;border-radius:14px;padding:24px;border:1px solid var(--line);overflow-x:auto}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:999px;border:0;background:var(--pink);color:#fff;font:600 16px Inter,sans-serif;cursor:pointer}
+ol li{margin-bottom:8px}
+#msg{margin-left:12px;color:var(--soft)}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="./"><svg class="wm" height="22" width="105" viewBox="0 0 671 140" aria-hidden="true"><g transform="translate(0 0)"><g transform="translate(0 140)"><g transform="translate(-4.4 0)" fill="currentColor"><path d="M4.4 0 45.4 -70.6 4.8 -140H34.8L62.6 -89.4H66.2L94 -140H124L83.4 -70.6L124.4 0H94.4L66.2 -51.8H62.6L34.4 0Z"/><path d="M142 0V-140H168.4V0Z"/></g><circle cx="211" cy="-70" r="13" fill="#ff2e7e"/><g transform="translate(254.4 0)" fill="currentColor"><path d="M39.2 0 3.6 -140H30.8L60.4 -17H63.2L92.8 -140H120L84.4 0Z"/><path d="M136.8 0V-140H163.2V0Z"/></g><circle cx="464.6" cy="-70" r="13" fill="#ff2e7e"/><g transform="translate(498.4 0)" fill="currentColor"><path d="M13.2 0V-140H39.6V0Z"/><path d="M92 0 56.4 -140H83.6L113.2 -17H116L145.6 -140H172.8L137.2 0Z"/></g></g></g></svg><span class="sol"><span class="vh">XIVIIV </span>Solutions</span></a></div></header>
+<main class="wrap">
+  <h1>Email signature</h1>
+  <p class="soft">Your letterhead for Gmail. Set it up once and it appears on every email you write, including drafts opened from the team hub.</p>
+
+  <div class="grid" style="margin:28px 0">
+    <label>Your name<input id="n" autocomplete="name" placeholder="Max"></label>
+    <label>Role<input id="r" placeholder="Founder"></label>
+    <label>Phone<input id="p" type="tel" autocomplete="tel" placeholder="(555) 555-0123"></label>
+    <label>Email<input id="e" type="email" value="info@elevensixfour.com"></label>
+    <label class="full">Business mailing address (required on sales emails)<input id="a" placeholder="PO Box 123, City, Province/State, Postal code"></label>
+  </div>
+
+  <h2>Preview</h2>
+  <div class="prev" id="sig"></div>
+  <p style="margin-top:16px"><button class="btn" id="copy" type="button">Copy signature</button><span id="msg" role="status"></span></p>
+
+  <h2>Add it to Gmail</h2>
+  <ol>
+    <li>Click <b>Copy signature</b> above.</li>
+    <li>In Gmail, open <b>Settings</b> (gear icon) → <b>See all settings</b> → <b>General</b> → <b>Signature</b>.</li>
+    <li>Click <b>Create new</b>, name it “XIVIIV”, click in the box and paste.</li>
+    <li>Under <b>Signature defaults</b>, choose it for <b>For new emails use</b> and <b>On reply/forward use</b>.</li>
+    <li>Scroll down and click <b>Save Changes</b>.</li>
+  </ol>
+  <p class="soft">The logo loads from elevensixfour.com, so it only shows once the site is live. Some email apps hide images until the reader allows them; the text still shows.</p>
+</main>
+<footer><div class="wrap"><span>XIVIIV Solutions team tools</span><a href="intranet.html">Back to the team hub</a></div></footer>
+<script src="config.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const KEY = 'xiviiv-signature', F = ['n','r','p','e','a'];
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  if (!saved.a && window.MAXANDU_CONFIG?.mailingAddress) saved.a = window.MAXANDU_CONFIG.mailingAddress;
+  for (const f of F) if (saved[f]) $(f).value = saved[f];
+
+  function html() {
+    const v = Object.fromEntries(F.map(f => [f, $(f).value.trim()]));
+    const tel = v.p.replace(/[^\d+]/g, '');
+    const line = [v.p && `<a href="tel:${esc(tel)}" style="color:#06222e;text-decoration:none">${esc(v.p)}</a>`,
+      v.e && `<a href="mailto:${esc(v.e)}" style="color:#06222e;text-decoration:none">${esc(v.e)}</a>`,
+      `<a href="https://elevensixfour.com" style="color:#e01a66;text-decoration:none">elevensixfour.com</a>`].filter(Boolean).join(' &nbsp;·&nbsp; ');
+    return `<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;color:#06222e;font-size:14px;line-height:1.45;border-collapse:collapse">
+<tr><td style="padding:0 0 10px"><a href="https://elevensixfour.com"><img src="https://elevensixfour.com/assets/xiviiv-email-logo.png" width="237" height="34" alt="XIVIIV Solutions" style="display:block;border:0;width:237px;height:34px"></a></td></tr>
+<tr><td style="border-top:2px solid #ff2e7e;padding:10px 0 0"><b style="font-size:15px">${esc(v.n || 'Your name')}</b>${v.r ? `<br><span style="color:#3d5a66">${esc(v.r)}</span>` : ''}</td></tr>
+<tr><td style="padding:6px 0 0">${line}</td></tr>
+${v.a ? `<tr><td style="padding:6px 0 0;color:#6b8793;font-size:12px">XIVIIV Solutions · ${esc(v.a)}</td></tr>` : ''}
+</table>`;
+  }
+  function draw() {
+    $('sig').innerHTML = html();
+    try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(F.map(f => [f, $(f).value.trim()])))); } catch (e) {}
+    $('msg').textContent = $('a').value.trim() ? '' : 'Add your mailing address before you send sales emails.';
+  }
+  for (const f of F) $(f).addEventListener('input', draw);
+  draw();
+
+  $('copy').addEventListener('click', async () => {
+    const h = html(), text = $('sig').innerText;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([h], {type:'text/html'}), 'text/plain': new Blob([text], {type:'text/plain'})})]);
+    } catch (e) {
+      // older browsers: copy the rendered preview as a selection
+      const r = document.createRange(); r.selectNodeContents($('sig'));
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      document.execCommand('copy'); sel.removeAllRanges();
+    }
+    $('msg').textContent = 'Copied. Now paste it into Gmail’s signature box.';
+  });
+}
+</script>
+</body>
+</html>

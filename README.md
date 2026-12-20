@@ -115,3 +115,9 @@ The **Site check** tab in the hub checks a prospect's website and explains what'
 - **What it promises** (keep to these): you'll stop contacting anyone who asks, answer access and deletion requests within 30 days, and delete enquiries no later than two years after the last contact, unless the person became a client.
 - **Cold email footer:** the hub's cold email template and the Site check **Copy as email** both end with a mailing address and an opt-out line. Put your business mailing address in `config.js` (`mailingAddress`). Until then, the email shows `[Business mailing address]` for you to fill in.
 - **Rules:** the playbook entry "Cold email rules (read first)" lists them. It isn't legal advice.
+
+## Emailing leads
+
+- **From a lead:** open it, click **Email ▾**, and pick a template. The hub fills in the contact's first name, the business, the website, your name, and the problems from the lead's last Site check (`[Site problems]`). It then opens a Gmail draft from your signed-in address, logs "Emailed: …" on the lead, and sets a follow-up in 3 days if none is set. Anything still in `[brackets]` is for you to fill in before sending.
+- **Templates:** any Playbook entry whose text starts with `Subject:` becomes a template. Edit or add them in the Playbook. **Add … new starter templates** adds any that are missing without touching your edits.
+- **Letterhead:** a Gmail draft link can only carry plain text, so the branding lives in each person's Gmail signature. Make it at `signature.html` (Playbook → **Email signature**), then paste it into Gmail → Settings → Signature. It includes the logo (`assets/xiviiv-email-logo.png`) and your mailing address, which sales emails need.
