@@ -125,3 +125,10 @@ The **Site check** tab in the hub checks a prospect's website and explains what'
 ## One-page review
 
 In **Site check**, **One-page review** opens the result as a branded one-page report in a new tab. It shows the score, each problem in plain English with how you'd fix it, what's working, Google's scores if you ran them, and a recommended package (Refresh, Rebuild or Care plan). Click any text to edit it, then use **Print or save as PDF** to attach it to the "Your free website review" email or bring it to a walk-in. Making one is logged on the linked lead. It's sized for US Letter. With more than five problems the list switches to two columns, so it stays on one page.
+
+## Icons
+
+- `favicon.ico` (16, 32 and 48 px) and `assets/xiviiv-favicon.svg` are the browser tab icons.
+- `apple-touch-icon.png` (180 px, solid background, no rounded corners: iOS rounds them itself) is used for iPhone and iPad favorites and the home screen. It sits at the site root because iOS looks there.
+- `site.webmanifest` has 192 and 512 px icons for Android.
+- iOS caches these icons hard. After changing them, bump the `?v=` number on the apple-touch-icon link, then delete the favorite and add it again.
