@@ -5,5 +5,8 @@
 // service_role key here.
 window.MAXANDU_CONFIG = {
   supabaseUrl: 'https://bpmkwxeahpgkcozzroon.supabase.co',
-  supabaseAnonKey: 'sb_publishable_BQAlUfqTtDPZPUHVXhuLgw_fKQ2YZeF'
+  supabaseAnonKey: 'sb_publishable_BQAlUfqTtDPZPUHVXhuLgw_fKQ2YZeF',
+  // Business mailing address for the footer of cold emails copied from Site check
+  // (anti-spam laws require one). A PO box or registered office address works.
+  mailingAddress: ''
 };

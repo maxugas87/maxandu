@@ -108,3 +108,10 @@ The **Site check** tab in the hub checks a prospect's website and explains what'
   1. In Google Cloud Console, create a project, enable the **PageSpeed Insights API**, and create an API key. Restrict it to that API.
   2. In Supabase → Edge Functions → Secrets, add `PAGESPEED_KEY` with the key.
 - **Where the code lives:** the work happens in `supabase/functions/site-check/` (deployed with `verify_jwt` off). The function checks for itself that the caller is a signed-in team member, and it refuses private or internal addresses.
+
+## Privacy and cold email
+
+- **`privacy.html`** is the privacy policy. The contact form and the site footer link to it. If you add analytics, a newsletter or new services, update the page and its date.
+- **What it promises** (keep to these): you'll stop contacting anyone who asks, answer access and deletion requests within 30 days, and delete enquiries no later than two years after the last contact, unless the person became a client.
+- **Cold email footer:** the hub's cold email template and the Site check **Copy as email** both end with a mailing address and an opt-out line. Put your business mailing address in `config.js` (`mailingAddress`). Until then, the email shows `[Business mailing address]` for you to fill in.
+- **Rules:** the playbook entry "Cold email rules (read first)" lists them. It isn't legal advice.

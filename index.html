@@ -123,6 +123,7 @@ textarea{min-height:120px;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-color:transparent}
 .ok{grid-column:1/-1;font-size:15px;color:#9ff0c7;display:none}
 .ok.show{display:block}
+.fine{font-size:14px;color:#9fbfcb}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 @media(max-width:560px){form{grid-template-columns:minmax(0,1fr)}}
 
@@ -306,6 +307,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
       <label class="full">What would you like to improve?<textarea id="f-msg" name="message" placeholder="e.g. Our site doesn’t work on phones and customers keep calling to ask for our hours."></textarea></label>
       <label class="hp" aria-hidden="true">Leave this empty<input id="f-hp" name="company_website" tabindex="-1" autocomplete="off"></label>
       <div class="full"><button class="btn p" type="submit" id="f-send">Request my free check</button></div>
+      <p class="full fine">We only use your details to reply about your website. See our <a href="privacy.html">privacy policy</a>.</p>
       <p class="ok" id="ok" role="status"></p>
     </form>
   </div>
@@ -315,7 +317,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
 <footer>
   <div class="wrap">
     <span>© <span id="yr"></span> XIVIIV Solutions. Websites for local businesses.</span>
-    <ul><li><a href="#services">Services</a></li><li><a href="#process">How it works</a></li><li><a href="#packages">Packages</a></li><li><a href="#contact">Contact</a></li></ul>
+    <ul><li><a href="#services">Services</a></li><li><a href="#process">How it works</a></li><li><a href="#packages">Packages</a></li><li><a href="#contact">Contact</a></li><li><a href="privacy.html">Privacy</a></li></ul>
   </div>
 </footer>
 
