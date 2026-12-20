@@ -97,3 +97,14 @@ Each form enquiry emails info@elevensixfour.com with the details, plus a button 
 - It needs one secret, which you set in Supabase → Edge Functions → Secrets: `SMTP_PASS`, the Gmail App password for info@.
 - Optional settings: `ALERT_TO` (to send to more people, separated by commas) and `HUB_URL`.
 - If an email fails, the enquiry is still saved and still appears in the pipeline.
+
+## Site check
+
+The **Site check** tab in the hub checks a prospect's website and explains what's wrong in plain English, ready for a call or an email.
+- **What it checks:** whether the site loads, HTTPS (including whether typing the plain address sends visitors to the secure version), phone setup, server speed, page title, Google description, copyright year, tap-to-call, PDF menus, outdated technology, link previews and image descriptions. It also names the site builder if it can tell (Wix, Squarespace, WordPress and so on).
+- **Running it:** open a lead with a website and click **Check website**, or type an address on the tab.
+- **Results:** a check linked to a lead is saved on it. You get a score on the pipeline card, a summary in the lead, and an activity entry. **Copy as email** turns the problems into a draft cold email.
+- **Google scores** are optional: speed, SEO, accessibility and best practices, plus a phone screenshot. They run through Google PageSpeed Insights. Google's keyless allowance is shared and usually used up, so add a free key:
+  1. In Google Cloud Console, create a project, enable the **PageSpeed Insights API**, and create an API key. Restrict it to that API.
+  2. In Supabase → Edge Functions → Secrets, add `PAGESPEED_KEY` with the key.
+- **Where the code lives:** the work happens in `supabase/functions/site-check/` (deployed with `verify_jwt` off). The function checks for itself that the caller is a signed-in team member, and it refuses private or internal addresses.

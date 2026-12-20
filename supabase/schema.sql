@@ -51,10 +51,12 @@ create table if not exists public.leads (
   src        text not null default '' check (length(src) <= 100),
   notes      text not null default '' check (length(notes) <= 20000),
   log        jsonb not null default '[]'::jsonb check (jsonb_typeof(log) = 'array'),
+  site_check jsonb,             -- latest Site check result
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   updated_by text
 );
+alter table public.leads add column if not exists site_check jsonb;  -- for databases made before it existed
 
 create table if not exists public.projects (
   id         uuid primary key default gen_random_uuid(),

@@ -127,6 +127,35 @@ tbody tr:hover{background:var(--col)}
 .play textarea{min-height:220px;font-size:15px;line-height:1.55}
 .play .acts{display:flex;gap:8px;justify-content:flex-end}
 
+/* site check */
+:root{--amber:light-dark(#a35a00,#ffc46b)}
+.sc{display:inline-grid;place-items:center;min-width:30px;height:22px;padding:0 6px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;background:var(--red)}
+.sc.ok{background:var(--amber);color:light-dark(#fff,#06222e)}
+.sc.good{background:var(--green)}
+#v-check .bar input[type=url]{flex:1 1 260px;width:auto}
+#v-check .bar select{max-width:240px}
+.chk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){.chk{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:12px;align-content:start}
+.card .m{color:var(--soft);font-size:14px}
+.big{display:flex;gap:16px;align-items:center}
+.ring{--v:0;--c:var(--red);width:84px;height:84px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--v)*1%),var(--col) 0)}
+.ring b{display:grid;place-items:center;width:66px;height:66px;border-radius:50%;background:var(--card);font:700 26px var(--head)}
+.ring.ok{--c:var(--amber)}.ring.good{--c:var(--green)}
+.ring.sm{width:62px;height:62px}.ring.sm b{width:48px;height:48px;font-size:19px}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.rows li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.rows li:first-child{border-top:0}
+.rows i{font-style:normal;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:12px;font-weight:700;color:#fff;background:var(--green)}
+.rows .bad i{background:var(--red)}.rows .na i{background:var(--col);color:var(--soft)}
+.rows span{color:var(--soft)}
+.gs{display:flex;flex-wrap:wrap;gap:16px}
+.gs div{display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--soft)}
+.shot{max-width:200px;border-radius:14px;border:1px solid var(--line)}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+
 dialog{border:0;border-radius:20px;padding:0;width:min(640px,calc(100% - 24px));max-height:calc(100% - 24px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0006}
 dialog::backdrop{background:#06222eb0}
 dialog form{padding:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
@@ -170,6 +199,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
       <a href="#followups" data-v="followups">Follow-ups <span class="n" id="fu-n" hidden></span></a>
       <a href="#projects" data-v="projects">Projects</a>
       <a href="#playbook" data-v="playbook">Playbook</a>
+      <a href="#check" data-v="check">Site check</a>
     </nav>
     <button class="btn s acct" id="acct" hidden>Account</button>
   </div>
@@ -243,6 +273,16 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
     <div class="bar"><h1>Playbook</h1><button class="btn" id="starter" hidden>Add starter templates</button><button class="btn p" id="addpl">+ New entry</button></div>
     <div class="plays" id="plays"></div>
   </section>
+
+  <section id="v-check" hidden>
+    <form class="bar" id="sc-form" novalidate>
+      <h1>Site check</h1>
+      <input type="url" id="sc-url" placeholder="www.theirbusiness.com" aria-label="Website to check" inputmode="url" autocomplete="off">
+      <select id="sc-lead" aria-label="Save the result to a lead"></select>
+      <button class="btn p" id="sc-run" type="submit">Check site</button>
+    </form>
+    <div id="sc-out"></div>
+  </section>
 </main>
 
 <footer>
@@ -270,6 +310,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
     <label>Estimated value ($)<input id="l-value" type="number" min="0" step="50" inputmode="numeric"></label>
     <label>Next follow-up<input id="l-next" type="date"></label>
     <label>Assigned to<select id="l-owner"></select></label>
+    <p class="full meta" id="l-sc" hidden></p>
     <label class="full">Notes<textarea id="l-notes" placeholder="What’s wrong with their site, who decides, budget hints…"></textarea></label>
     <div class="full" id="l-logw">
       <label for="l-act">Activity</label>
@@ -278,6 +319,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
     </div>
     <div class="foot">
       <button class="btn s x" type="button" id="l-del">Delete</button>
+      <button class="btn s" type="button" id="l-check" hidden>Check website</button>
       <button class="btn s" type="button" id="l-proj" hidden>Start project</button>
       <button class="btn s" type="button" id="l-cancel">Cancel</button>
       <button class="btn s p" type="submit">Save</button>
@@ -367,6 +409,7 @@ function fillWho() {
     TEAM.map(t => `<option value="${esc(t.email)}">${esc(label(t.email))}</option>`).join('');
   for (const el of document.querySelectorAll('[data-who]')) { el.innerHTML = html; el.value = who; }
 }
+const VIEWS = ['pipeline','followups','projects','playbook','check'];
 let view = 'pipeline', mode = 'board', editing = null, toastTimer, undoFn = null, deferred = false;
 const byId = (kind, id) => S[kind].find(x => x.id === id);
 
@@ -398,12 +441,12 @@ function seed() {
    Every change goes through put/del. Demo mode saves to localStorage;
    team mode upserts or deletes the single changed row in Supabase.  */
 const toRow = {
-  leads: l => ({id:l.id, biz:l.biz, contact:l.contact||'', ind:l.ind||'', phone:l.phone||'', email:l.email||'', site:l.site||'', stage:STAGES.includes(l.stage)?l.stage:'New lead', value:(l.value===''||l.value==null||isNaN(+l.value))?null:+l.value, next:l.next||null, src:l.src||'', notes:l.notes||'', owner:l.owner||null, log:Array.isArray(l.log)?l.log:[]}),
+  leads: l => ({id:l.id, biz:l.biz, contact:l.contact||'', ind:l.ind||'', phone:l.phone||'', email:l.email||'', site:l.site||'', stage:STAGES.includes(l.stage)?l.stage:'New lead', value:(l.value===''||l.value==null||isNaN(+l.value))?null:+l.value, next:l.next||null, src:l.src||'', notes:l.notes||'', owner:l.owner||null, log:Array.isArray(l.log)?l.log:[], site_check:l.siteCheck||null}),
   projects: p => ({id:p.id, name:p.name, lead_id:p.leadId||null, due:p.due||null, steps:Array.isArray(p.steps)?p.steps:[]}),
   plays: p => ({id:p.id, t:p.t||'', b:p.b||''})
 };
 const fromRow = {
-  leads: r => ({id:r.id, biz:r.biz, contact:r.contact, ind:r.ind, phone:r.phone, email:r.email, site:r.site, stage:r.stage, value:r.value ?? '', next:r.next || '', src:r.src, notes:r.notes, owner:r.owner || '', log:r.log || [], updatedBy:r.updated_by || '', updatedAt:r.updated_at || ''}),
+  leads: r => ({id:r.id, biz:r.biz, contact:r.contact, ind:r.ind, phone:r.phone, email:r.email, site:r.site, stage:r.stage, value:r.value ?? '', next:r.next || '', src:r.src, notes:r.notes, owner:r.owner || '', log:r.log || [], siteCheck:r.site_check || null, updatedBy:r.updated_by || '', updatedAt:r.updated_at || ''}),
   projects: r => ({id:r.id, name:r.name, leadId:r.lead_id || '', due:r.due || '', steps:r.steps || []}),
   plays: r => ({id:r.id, t:r.t, b:r.b})
 };
@@ -498,8 +541,8 @@ function render() {
   const due = S.leads.filter(l => OPEN.includes(l.stage) && l.next && l.next <= today() && ownerMatch(l)).length;
   $('fu-n').hidden = !due; $('fu-n').textContent = due;
   for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.v === view);
-  for (const v of ['pipeline','followups','projects','playbook']) $('v-'+v).hidden = v !== view;
-  ({pipeline:renderPipeline, followups:renderFollowups, projects:renderProjects, playbook:renderPlays})[view]();
+  for (const v of VIEWS) $('v-'+v).hidden = v !== view;
+  ({pipeline:renderPipeline, followups:renderFollowups, projects:renderProjects, playbook:renderPlays, check:renderCheck})[view]();
 }
 
 function filtered() {
@@ -528,7 +571,7 @@ function renderPipeline() {
       const ls = rows.filter(l => l.stage === st);
       const sum = ls.reduce((s,l)=>s+(+l.value||0),0);
       return `<div class="colm" data-stage="${esc(st)}"><h2>${esc(st)} <small>${ls.length} · ${money(sum)}</small></h2>${
-        ls.map(l => `<button class="lead" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.biz)}</b><span class="m">${esc(l.ind)}${l.contact?' · '+esc(l.contact):''}</span><span class="r"><span>${l.value!==''?money(l.value):''}</span><span class="rt">${l.next && OPEN.includes(l.stage)?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}${av(l.owner)}</span></span></button>`).join('') || '<p class="empty">Nothing here</p>'
+        ls.map(l => `<button class="lead" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.biz)}</b><span class="m">${esc(l.ind)}${l.contact?' · '+esc(l.contact):''}</span><span class="r"><span>${l.value!==''?money(l.value):''}</span><span class="rt">${scChip(l)}${l.next && OPEN.includes(l.stage)?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}${av(l.owner)}</span></span></button>`).join('') || '<p class="empty">Nothing here</p>'
       }</div>`;
     }).join('');
   } else {
@@ -599,6 +642,10 @@ function openLead(id) {
   const meta = editing?.updatedBy ? `Last changed by ${editing.updatedBy}${editing.updatedAt ? ' on ' + new Date(editing.updatedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}` : '';
   $('l-meta').textContent = meta; $('l-meta').hidden = !meta;
   $('l-del').hidden = !editing;
+  const sc = editing?.siteCheck;
+  $('l-sc').innerHTML = sc ? `Site check: ${scChip(editing)} ${esc(sc.score)}/100 on ${esc(nice(sc.at.slice(0,10)))}${sc.fails?.length ? ' · Problems: ' + esc(sc.fails.join(', ')) : ''}` : '';
+  $('l-sc').hidden = !sc;
+  syncCheckBtn();
   $('l-proj').hidden = !(editing && editing.stage === 'Won' && !S.projects.some(p => p.leadId === editing.id));
   $('dlg').showModal();
 }
@@ -633,6 +680,9 @@ $('l-del').addEventListener('click', () => {
   toast('Lead deleted', () => put('leads', old));
 });
 $('l-proj').addEventListener('click', () => { const id = editing.id; $('dlg').close(); openProject(id); });
+function syncCheckBtn() { const v = $('l-site').value.trim(); $('l-check').hidden = !(editing && v && !/^(none|n\/a|-)$/i.test(v)); }
+$('l-site').addEventListener('input', syncCheckBtn);
+$('l-check').addEventListener('click', () => { const url = $('l-site').value.trim(), id = editing.id; $('dlg').close(); goCheck(url, id); });
 
 /* ================================================================ project dialog */
 function openProject(leadId) {
@@ -776,10 +826,141 @@ $('imp').addEventListener('change', async e => {
   });
 });
 
+/* ================================================================ site check
+   Runs the site-check Edge Function (team mode only). The quick check is ours
+   and takes seconds; Google scores are optional and slower. Results linked to
+   a lead are saved on it (leads.site_check) and logged in its activity. */
+let chk = {busy:false, res:null, err:'', g:null, gBusy:false, gErr:'', savedTo:''};
+const scClass = n => n >= 80 ? 'good' : n >= 50 ? 'ok' : '';
+const scChip = l => l?.siteCheck ? `<span class="sc ${scClass(l.siteCheck.score)}" title="Site check score">${esc(l.siteCheck.score)}</span>` : '';
+const ring = (n, sm) => `<span class="ring ${sm?'sm ':''}${scClass(n)}" style="--v:${+n||0}"><b>${n ?? '–'}</b></span>`;
+const hostOf = u => { try { return new URL(/^https?:/i.test(u) ? u : 'https://' + u).hostname.replace(/^www\./, ''); } catch { return u; } };
+
+async function callCheck(body) {
+  const {data, error} = await sb.functions.invoke('site-check', {body});
+  if (error) {
+    let msg = error.message;
+    try { msg = (await error.context.json()).error || msg; } catch {}
+    throw new Error(msg);
+  }
+  if (data?.error && !body.google) throw new Error(data.error);
+  return data;
+}
+
+function renderCheck() {
+  const sel = $('sc-lead').value;
+  const ls = S.leads.slice().sort((a,b) => a.biz.localeCompare(b.biz));
+  $('sc-lead').innerHTML = '<option value="">Don’t save to a lead</option>' + ls.map(l => `<option value="${esc(l.id)}">${esc(l.biz)}</option>`).join('');
+  if (ls.some(l => l.id === sel)) $('sc-lead').value = sel;
+  $('sc-run').disabled = chk.busy || !sb;
+  $('sc-run').innerHTML = chk.busy ? '<span class="spin"></span> Checking…' : 'Check site';
+  const o = $('sc-out');
+  if (!sb) { o.innerHTML = '<p class="empty">Site check needs team mode: it runs on your Supabase project. Sign in to the live hub to use it.</p>'; return; }
+  if (chk.err) { o.innerHTML = `<div class="card"><h2>Couldn’t check that site</h2><p>${esc(chk.err)}</p></div>`; return; }
+  const r = chk.res;
+  if (!r) { o.innerHTML = '<p class="empty">Enter a prospect’s website to see what’s wrong with it, in words you can use on the phone or in an email. Pick their lead to save the result to it.</p>'; return; }
+  const bad = r.checks.filter(c => c.ok === false), lead = byId('leads', $('sc-lead').value);
+  const g = chk.g;
+  o.innerHTML = `<div class="chk">
+    <div class="card">
+      <div class="big">${ring(r.score)}<div><h2>${esc(hostOf(r.finalUrl))}</h2><p class="m">${esc(r.title || 'No page title')}${r.builder ? ' · Built with ' + esc(r.builder) : ''}</p><p class="m">${bad.length ? bad.length + ' problem' + (bad.length>1?'s':'') + ' found' : 'No major problems found'} · checked ${esc(new Date(r.at).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}))}</p></div></div>
+      <ul class="rows">${r.checks.map(c => `<li class="${c.ok === false ? 'bad' : c.ok == null ? 'na' : ''}"><i aria-hidden="true">${c.ok === false ? '✕' : c.ok == null ? '–' : '✓'}</i><div><b>${esc(c.label)}</b> <span class="vh">${c.ok === false ? 'problem' : c.ok == null ? 'not scored' : 'fine'}</span><br><span>${esc(c.detail)}</span></div></li>`).join('')}</ul>
+    </div>
+    <div style="display:grid;gap:16px">
+      <div class="card">
+        <h2>What to tell them</h2>
+        ${bad.length ? `<ul class="rows">${bad.map(c => `<li class="bad"><i aria-hidden="true">!</i><div>${esc(c.pitch || c.detail)}</div></li>`).join('')}</ul>` : '<p class="m">This site is in decent shape. Lead with a design refresh or online booking instead of fixes.</p>'}
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button class="btn s" id="sc-copy" type="button"${bad.length ? '' : ' disabled'}>Copy as email</button>
+          ${lead ? (chk.savedTo === lead.id ? `<span class="m" style="align-self:center">Saved to ${esc(lead.biz)}</span>` : `<button class="btn s" id="sc-save" type="button">Save to ${esc(lead.biz)}</button>`) : ''}
+        </div>
+      </div>
+      <div class="card">
+        <h2>Google scores <span class="m" style="font:400 14px Inter,sans-serif">(phone)</span></h2>
+        ${chk.gBusy ? '<p class="m"><span class="spin"></span> Google is loading the site on a simulated phone. This takes 20–60 seconds…</p>'
+        : chk.gErr ? `<p>${esc(chk.gErr)}</p>${chk.gNeedsKey ? '<p class="m">An admin can add a free Google API key as the <code>PAGESPEED_KEY</code> secret in Supabase (Edge Functions → Secrets).</p>' : ''}<div><button class="btn s" id="sc-g" type="button">Try again</button></div>`
+        : g ? `<div class="gs">${[['performance','Speed'],['seo','SEO'],['accessibility','Accessibility'],['bestPractices','Best practices']].map(([k,t]) => `<div>${ring(g[k], true)}${t}</div>`).join('')}</div>
+            <p class="m">Main content appears after <b>${esc(g.lcp || '?')}</b> · first paint ${esc(g.fcp || '?')} · layout shift ${esc(g.cls || '?')}</p>
+            ${g.opportunities?.length ? `<ul class="rows">${g.opportunities.map(x => `<li class="na"><i aria-hidden="true">↯</i><div>${esc(x.title)} <span>(could save ${esc(x.saves)})</span></div></li>`).join('')}</ul>` : ''}
+            ${g.screenshot ? `<img class="shot" src="${esc(g.screenshot)}" alt="How ${esc(hostOf(r.finalUrl))} looks on a phone">` : ''}`
+        : '<p class="m">The same speed and SEO scores Google uses. Slower, so run it when you want numbers for a proposal.</p><div><button class="btn s" id="sc-g" type="button">Get Google scores</button></div>'}
+      </div>
+    </div>
+  </div>`;
+}
+
+function saveCheck(leadId) {
+  const l0 = byId('leads', leadId), r = chk.res;
+  if (!l0 || !r) return;
+  const l = clone(l0), prev = clone(l0);
+  const g = chk.g ? (({screenshot, ...rest}) => rest)(chk.g) : (l0.siteCheck?.url === r.finalUrl ? l0.siteCheck.google : undefined);
+  l.siteCheck = {at:r.at, url:r.finalUrl, score:r.score, builder:r.builder, fails:r.checks.filter(c => c.ok === false).map(c => c.label), ...(g ? {google:g} : {})};
+  if (!l.site || /^(none|n\/a|-)$/i.test(l.site)) l.site = hostOf(r.finalUrl);
+  if (chk.savedTo !== leadId) l.log = [{d:today(), t:`Site check: ${r.score}/100` + (l.siteCheck.fails.length ? ` (${l.siteCheck.fails.length} problems)` : '')}, ...(l.log || [])];
+  chk.savedTo = leadId;
+  put('leads', l);
+  return prev;
+}
+
+async function runCheck() {
+  const url = $('sc-url').value.trim();
+  if (!url) { $('sc-url').focus(); return; }
+  if (chk.busy) return;
+  chk = {busy:true, res:null, err:'', g:null, gBusy:false, gErr:'', savedTo:''};
+  renderCheck();
+  try { chk.res = await callCheck({url}); }
+  catch (e) { chk.err = e.message || 'Something went wrong.'; }
+  chk.busy = false;
+  const leadId = $('sc-lead').value;
+  if (chk.res && leadId) { saveCheck(leadId); toast('Saved to ' + byId('leads', leadId)?.biz); }
+  if (view === 'check') renderCheck();
+}
+
+async function runGoogle() {
+  if (!chk.res || chk.gBusy) return;
+  const forUrl = chk.res.finalUrl;
+  Object.assign(chk, {gBusy:true, gErr:'', g:null, gNeedsKey:false}); renderCheck();
+  try {
+    const d = await callCheck({url:forUrl, google:true});
+    if (chk.res?.finalUrl !== forUrl) return;           // a new check started meanwhile
+    if (d.error) { chk.gErr = d.error; chk.gNeedsKey = !!d.needsKey; } else chk.g = d;
+  } catch (e) { chk.gErr = e.message || 'Google didn’t answer.'; }
+  chk.gBusy = false;
+  const leadId = chk.savedTo;
+  if (chk.g && leadId) saveCheck(leadId);
+  if (view === 'check') renderCheck();
+}
+
+function emailText() {
+  const r = chk.res, lead = byId('leads', $('sc-lead').value);
+  const bad = r.checks.filter(c => c.ok === false);
+  return `Subject: A few quick fixes for ${hostOf(r.finalUrl)}\n\nHi ${lead?.contact?.split(' ')[0] || '[Name]'},\n\nI took a quick look at ${hostOf(r.finalUrl)} and noticed a few things that are probably costing you customers:\n\n${bad.map(c => '• ' + (c.pitch || c.detail)).join('\n')}\n\nThese are all things we fix for local businesses${lead?.ind ? ' like yours' : ''}, usually in a couple of weeks. Happy to show you what your site could look like, no obligation.\n\n[Your name]\nXIVIIV Solutions · elevensixfour.com`;
+}
+
+function goCheck(url, leadId) {
+  $('sc-url').value = url;
+  if (location.hash !== '#check') location.hash = 'check';
+  view = 'check'; render();
+  $('sc-lead').value = leadId || '';
+  runCheck();
+}
+
+$('sc-form').addEventListener('submit', e => { e.preventDefault(); runCheck(); });
+$('sc-out').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'sc-g') runGoogle();
+  if (b.id === 'sc-save') { const id = $('sc-lead').value, prev = saveCheck(id); renderCheck(); toast('Saved to ' + byId('leads', id)?.biz, () => put('leads', prev)); }
+  if (b.id === 'sc-copy') {
+    try { await navigator.clipboard.writeText(emailText()); toast('Email copied. Paste it into a new message.'); }
+    catch { toast('Couldn’t copy. Your browser blocked it.'); }
+  }
+});
+$('sc-lead').addEventListener('change', () => { if (chk.res) renderCheck(); });
+
 /* ================================================================ routing */
 function route() {
   const h = location.hash.slice(1);
-  view = ['pipeline','followups','projects','playbook'].includes(h) ? h : 'pipeline';
+  view = VIEWS.includes(h) ? h : 'pipeline';
   render();
 }
 addEventListener('hashchange', route);
