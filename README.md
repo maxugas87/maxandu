@@ -1,6 +1,6 @@
-# Maxandu
+# XIVIIV Solutions
 
-Website and internal team hub for Maxandu, a small studio that rebuilds websites for local businesses.
+Website and internal team hub for XIVIIV Solutions (elevensixfour), a small studio that rebuilds websites for local businesses.
 
 | File | What it is |
 |---|---|
@@ -76,3 +76,15 @@ GitHub Pages ignores the `_headers` file (it's used by Netlify and Cloudflare Pa
 - **Free-tier pausing:** Supabase pauses free projects after a period of inactivity. Logging in regularly, or a paid plan, avoids this.
 - **Already ran an older `schema.sql`?** Run the new one again. It's safe to re-run and adds the new columns.
 - **Moving demo data over:** in demo mode, click **Export backup**. After you sign in, click **Import backup**. Imports always add records; they never overwrite.
+
+## Logo
+
+The logo files are in `assets/`. They're vector SVGs drawn in Space Grotesk.
+- `xiviiv-logo.svg`, `-white`, `-on-ink`: the stacked logo with "SOLUTIONS" underneath. For print, signage and the social banner.
+- `xiviiv-wordmark.svg` and `-white`: one line. The site header uses an inline copy of this.
+- `xiviiv-icon.svg`: the square app or social icon.
+- `xiviiv-favicon.svg` and `apple-touch-icon.png`: the browser tab and phone home-screen icons.
+
+Below about 120px wide, use the one-line wordmark instead of the stacked logo.
+
+The code still uses "maxandu" internally: the `MAXANDU_CONFIG` variable, the browser storage keys, the repo name and the Supabase project name. Visitors never see these. Renaming them would wipe saved demo-mode data and change nothing anyone sees.

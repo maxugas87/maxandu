@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Maxandu team hub</title>
+<title>XIVIIV Solutions team hub</title>
 <meta name="claude:search" content="An internal team hub for a small web studio that sells website redesigns to local businesses. Teammates sign in, track leads in a drag-and-drop sales pipeline, assign each lead to a person, see which follow-ups are overdue or due today, run client projects from a launch checklist, and keep outreach scripts and email templates in a playbook. A lightweight CRM and project tracker like a simple Trello or Pipedrive, in ice blue and deep ink with a pink accent.">
 <meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="assets/xiviiv-favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -43,6 +45,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pink);border-col
 header{background:#06222e;color:#dff1f7;position:sticky;top:0;z-index:5}
 .top{display:flex;align-items:center;gap:16px;height:60px}
 .logo{display:flex;align-items:center;gap:10px;font:700 19px var(--head);margin-right:auto;color:inherit;text-decoration:none}
+.logo svg{flex:none;display:block}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .logo small{font:500 14px Inter,sans-serif;color:#9fbfcb}
 .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 .tabs a{flex:none;padding:0 16px;min-height:44px;display:flex;align-items:center;gap:8px;color:#9fbfcb;text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
@@ -158,8 +162,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
 <header>
   <div class="wrap top">
     <a class="logo" href="#pipeline">
-      <svg width="26" height="26" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="12" height="12" rx="3" fill="#dff1f7"/><rect x="17" y="1" width="12" height="12" rx="6" fill="#ff2e7e"/><rect x="1" y="17" width="12" height="12" rx="6" fill="#ff2e7e" opacity=".55"/><rect x="17" y="17" width="12" height="12" rx="3" fill="#dff1f7"/></svg>
-      Maxandu <small>Team hub</small>
+      <svg class="wm" height="18" width="86" viewBox="0 0 671 140" aria-hidden="true"><g transform="translate(0 0)"><g transform="translate(0 140)"><g transform="translate(-4.4 0)" fill="currentColor"><path d="M4.4 0 45.4 -70.6 4.8 -140H34.8L62.6 -89.4H66.2L94 -140H124L83.4 -70.6L124.4 0H94.4L66.2 -51.8H62.6L34.4 0Z"/><path d="M142 0V-140H168.4V0Z"/></g><circle cx="211" cy="-70" r="13" fill="#ff2e7e"/><g transform="translate(254.4 0)" fill="currentColor"><path d="M39.2 0 3.6 -140H30.8L60.4 -17H63.2L92.8 -140H120L84.4 0Z"/><path d="M136.8 0V-140H163.2V0Z"/></g><circle cx="464.6" cy="-70" r="13" fill="#ff2e7e"/><g transform="translate(498.4 0)" fill="currentColor"><path d="M13.2 0V-140H39.6V0Z"/><path d="M92 0 56.4 -140H83.6L113.2 -17H116L145.6 -140H172.8L137.2 0Z"/></g></g></g></svg><span class="vh">XIVIIV Solutions</span> <small>Team hub</small>
     </a>
     <nav class="tabs" aria-label="Sections">
       <a href="#pipeline" data-v="pipeline">Pipeline</a>
@@ -324,8 +327,8 @@ const TPL = {
   none: []
 };
 const STARTER = [
-  ['Cold email: first touch', `Subject: Quick idea for [Business name]’s website\n\nHi [Name],\n\nI was looking up [Business name] on my phone and noticed [one specific issue: the menu is a PDF / the site is hard to read on mobile / hours aren't listed].\n\nWe help local businesses like yours fix exactly that, usually in 2–4 weeks for a fixed price.\n\nWould it help if I sent you a free 1-page review of your site, with what I'd change first? No obligation.\n\nThanks,\n[Your name]\nMaxandu · [phone]`],
-  ['Phone call script', `1. Intro (10 sec): “Hi, this is [name] from Maxandu, a local web studio. Is this the owner or manager?”\n2. Reason: “I noticed [specific issue] on your website and wanted to offer a free review. Do you have 30 seconds?”\n3. Question: “How do most new customers find you right now?”\n4. Offer: “I can send a one-page review by email. No cost, no obligation. What’s the best address?”\n5. Close: Book a 15-minute call or a walk-in visit. Log it and set a follow-up date.\n\nIf “not interested”: thank them, ask if you can check back in 6 months, and set the follow-up.`],
+  ['Cold email: first touch', `Subject: Quick idea for [Business name]’s website\n\nHi [Name],\n\nI was looking up [Business name] on my phone and noticed [one specific issue: the menu is a PDF / the site is hard to read on mobile / hours aren't listed].\n\nWe help local businesses like yours fix exactly that, usually in 2–4 weeks for a fixed price.\n\nWould it help if I sent you a free 1-page review of your site, with what I'd change first? No obligation.\n\nThanks,\n[Your name]\nXIVIIV Solutions · [phone]`],
+  ['Phone call script', `1. Intro (10 sec): “Hi, this is [name] from XIVIIV Solutions, a local web studio. Is this the owner or manager?”\n2. Reason: “I noticed [specific issue] on your website and wanted to offer a free review. Do you have 30 seconds?”\n3. Question: “How do most new customers find you right now?”\n4. Offer: “I can send a one-page review by email. No cost, no obligation. What’s the best address?”\n5. Close: Book a 15-minute call or a walk-in visit. Log it and set a follow-up date.\n\nIf “not interested”: thank them, ask if you can check back in 6 months, and set the follow-up.`],
   ['Walk-in visit checklist', `Before:\n• Check their site on your phone and note 2–3 specific issues\n• Check Google Maps listing: hours, photos, reviews\n• Print the one-page review\n\nAt the visit:\n• Go at a quiet time (mid-afternoon for restaurants)\n• Ask for the owner by name\n• Leave the review and a card even if they're busy\n\nAfter:\n• Log the visit and set a follow-up in 3 days`],
   ['Follow-up cadence', `Day 0: first email or call\nDay 3: follow-up call\nDay 7: short email with one useful tip\nDay 14: final check-in (“Should I close your file?”)\nThen: move to Lost with a reason, and set a 6-month follow-up`]
 ];
@@ -384,7 +387,7 @@ function seed() {
     sample:true, leads,
     projects:[
       {id:uid(), name:'Rosa’s Bakery website rebuild', leadId:leads[0].id, due:addDays(12), steps:TPL.rebuild.map((t,i) => ({t, done:i<5}))},
-      {id:uid(), name:'Maxandu portfolio page', leadId:'', due:addDays(20), steps:['Pick 3 best projects','Get client permission','Write short case notes','Publish on website'].map((t,i)=>({t,done:i<1}))}
+      {id:uid(), name:'XIVIIV portfolio page', leadId:'', due:addDays(20), steps:['Pick 3 best projects','Get client permission','Write short case notes','Publish on website'].map((t,i)=>({t,done:i<1}))}
     ],
     plays: STARTER.map(([t,b]) => ({id:uid(), t, b}))
   };
@@ -751,7 +754,7 @@ $('exp').addEventListener('click', () => {
   const data = {leads:S.leads, projects:S.projects, plays:S.plays};
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = `maxandu-hub-${today()}.json`;
+  a.href = URL.createObjectURL(blob); a.download = `xiviiv-hub-${today()}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   toast('Backup downloaded');
@@ -760,7 +763,7 @@ $('imp').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   let d;
   try { d = JSON.parse(await file.text()); if (!Array.isArray(d.leads) || !Array.isArray(d.projects) || !Array.isArray(d.plays)) throw 0; }
-  catch (err) { return toast('That file isn’t a Maxandu hub backup'); }
+  catch (err) { return toast('That file isn’t a team hub backup'); }
   // Imported records get fresh ids, so importing adds to what's here and never overwrites a teammate's data.
   const map = {};
   const leads = d.leads.filter(l => l && l.biz).map(l => ({...l, id: map[l.id] = uid(), stage: STAGES.includes(l.stage) ? l.stage : 'New lead', owner: TEAM.some(t => t.email === l.owner) ? l.owner : '', log: Array.isArray(l.log) ? l.log : []}));
