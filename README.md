@@ -48,7 +48,7 @@ Every lead has an **Assigned to** field. New leads you create are assigned to yo
 
 ## Hosting on GitHub Pages at elevensixfour.com
 
-The site is currently served at `https://maxugas87.github.io/maxandu/`. `.nojekyll` makes GitHub serve every file as is. To switch to the custom domain once its DNS records are in place, add a file named `CNAME` containing `elevensixfour.com` (or enter it under Settings → Pages → Custom domain), then update the Supabase URLs in step 4.
+The site is served at `https://elevensixfour.com` (the `CNAME` file sets this; `www` and the old `maxugas87.github.io/maxandu/` address redirect there). `.nojekyll` makes GitHub serve every file as is. The DNS records below are set in Squarespace (account.squarespace.com → Domains → elevensixfour.com → DNS → Custom records). Leave the Google Workspace records (MX, SPF, DKIM and the cal/docs/mail CNAMEs) alone.
 
 1. **Turn on Pages:** repo **Settings → Pages → Build and deployment → Deploy from a branch**, choose the branch with the site and the `/ (root)` folder, then **Save**.
 2. **Point the domain** at GitHub in your domain registrar's DNS settings:
