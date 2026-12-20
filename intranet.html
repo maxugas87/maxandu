@@ -945,6 +945,7 @@ function renderCheck() {
         <h2>What to tell them</h2>
         ${bad.length ? `<ul class="rows">${bad.map(c => `<li class="bad"><i aria-hidden="true">!</i><div>${esc(c.pitch || c.detail)}</div></li>`).join('')}</ul>` : '<p class="m">This site is in decent shape. Lead with a design refresh or online booking instead of fixes.</p>'}
         <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button class="btn s p" id="sc-review" type="button">One-page review</button>
           <button class="btn s" id="sc-copy" type="button"${bad.length ? '' : ' disabled'}>Copy as email</button>
           ${lead ? (chk.savedTo === lead.id ? `<span class="m" style="align-self:center">Saved to ${esc(lead.biz)}</span>` : `<button class="btn s" id="sc-save" type="button">Save to ${esc(lead.biz)}</button>`) : ''}
         </div>
@@ -1011,6 +1012,96 @@ function emailText() {
   return `Subject: A few quick fixes for ${hostOf(r.finalUrl)}\n\nHi ${lead?.contact?.split(' ')[0] || '[Name]'},\n\nI took a quick look at ${hostOf(r.finalUrl)} and noticed a few things that are probably costing you customers:\n\n${bad.map(c => '• ' + (c.pitch || c.detail)).join('\n')}\n\nThese are all things we fix for local businesses${lead?.ind ? ' like yours' : ''}, usually in a couple of weeks. Happy to show you what your site could look like, no obligation.\n\n[Your name]\nXIVIIV Solutions · elevensixfour.com\n${CFG.mailingAddress || '[Business mailing address]'}\n\nNot interested? Just reply “no thanks” and I won’t email you again.`;
 }
 
+/* One-page review: a branded, printable summary of the check for the
+   prospect. Opens in a new tab; every text block is editable before
+   printing or saving as PDF. */
+const FIXES = {
+  status: 'Get the site back online and set up monitoring, so you hear about outages before customers do.',
+  https: 'Install a free security certificate and send every visitor to the secure version of the site.',
+  mobile: 'Rebuild the layout so it fits any phone screen, with big buttons and easy-to-read text.',
+  speed: 'Move to faster hosting and compress images, so pages open in under two seconds.',
+  title: 'Write a page title with your business name, what you do and your town.',
+  desc: 'Write a two-line description that makes people want to click your result on Google.',
+  year: 'Refresh the content and keep it current, starting with hours, prices and photos.',
+  tel: 'Turn your phone number into a tap-to-call button on every page.',
+  pdf: 'Turn the PDF into a real web page that loads fast and shows up in Google.',
+  old: 'Replace the outdated parts with a modern build that works on every device.',
+  share: 'Add a preview image so your link looks good when people share it.',
+  alt: 'Add short descriptions to images for accessibility and Google image search.',
+};
+function openReview() {
+  const r = chk.res; if (!r) return;
+  const lead = byId('leads', $('sc-lead').value), g = chk.g;
+  const bad = r.checks.filter(c => c.ok === false), good = r.checks.filter(c => c.ok === true);
+  const host = hostOf(r.finalUrl), who = lead?.biz || host;
+  const rebuild = r.score < 50 || bad.some(c => ['mobile','old','status'].includes(c.id));
+  const plan = !bad.length ? ['Care plan', 'Your site is in good shape. A care plan keeps it that way: updates, backups and small changes handled for you.']
+    : rebuild ? ['Rebuild', 'A brand-new, phone-first website fixes all of the issues above at once, and you’ll be able to update it yourself.']
+    : ['Refresh', 'Keep your current site and fix what’s holding it back. Most refreshes take one to two weeks.'];
+  const verdict = r.score >= 80 ? 'In good shape' : r.score >= 50 ? 'Needs some work' : 'Needs attention';
+  const date = new Date().toLocaleDateString(undefined, {year:'numeric', month:'long', day:'numeric'});
+  const me = sb ? label(myEmail()) : '[Your name]', meMail = sb ? myEmail() : 'info@elevensixfour.com';
+  const col = r.score >= 80 ? '#137a4b' : r.score >= 50 ? '#a35a00' : '#c4262e';
+  const logo = document.querySelector('header .logo .wm').outerHTML.replace('height="18" width="86"', 'height="26" width="125"');
+  const gs = g ? [['Speed', g.performance], ['SEO', g.seo], ['Accessibility', g.accessibility], ['Best practices', g.bestPractices]] : [];
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Website review: ${esc(who)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+@page{size:letter;margin:12mm}
+*{box-sizing:border-box}
+body{margin:0;background:#dff1f7;color:#06222e;font:12.5px/1.5 Inter,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.tools{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center;padding:12px;background:#06222e;color:#dff1f7;font-size:14px;z-index:1}
+.tools button{font:600 14px Inter,sans-serif;background:#ff2e7e;color:#fff;border:0;border-radius:999px;padding:10px 18px;cursor:pointer}
+.page{width:8.5in;min-height:11in;margin:20px auto;background:#fff;padding:.55in .6in;box-shadow:0 10px 40px #06222e22}
+[contenteditable]:hover{outline:1px dashed #b9dce8}[contenteditable]:focus{outline:2px solid #ff2e7e}
+h1,h2{font-family:"Space Grotesk",Arial,sans-serif;margin:0;line-height:1.15}
+h1{font-size:28px}h2{font-size:15px;margin:18px 0 8px;text-transform:uppercase;letter-spacing:.08em;color:#3d5a66}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #ff2e7e;padding-bottom:12px;margin-bottom:18px}
+.top .sol{font:500 11px "Space Grotesk",Arial,sans-serif;letter-spacing:.32em;margin-left:8px}
+.top .d{color:#3d5a66;font-size:12px;text-align:right}
+.hero{display:flex;gap:22px;align-items:center}
+.ring{width:96px;height:96px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(${col} ${r.score}%,#dff1f7 0)}
+.ring b{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:#fff;font:700 30px "Space Grotesk",Arial,sans-serif}
+.sub{color:#3d5a66;margin:4px 0 0}
+.v{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;background:${col};color:#fff;font-weight:600;font-size:12px}
+.issue{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:8px 0;border-top:1px solid #e3eef2;break-inside:avoid}
+.issue:first-child{border-top:0}
+.issues.many{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}.issues.many .issue:nth-child(2){border-top:0}
+.issue i{font-style:normal;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#c4262e;color:#fff;font-weight:700;font-size:11px;margin-top:1px}
+.issue p{margin:0}.issue .fix{color:#137a4b;margin-top:2px}
+.ok{display:flex;flex-wrap:wrap;gap:6px}.ok span{background:#e5f5ee;color:#137a4b;border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:600}
+.cols{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:start}
+.gs{display:flex;gap:16px}.gs div{text-align:center;font-size:11px;color:#3d5a66}.gs b{display:block;font:700 22px "Space Grotesk",Arial,sans-serif;color:#06222e}
+.shot{width:120px;border-radius:10px;border:1px solid #e3eef2}
+.plan{background:#06222e;color:#dff1f7;border-radius:14px;padding:16px 18px;margin-top:18px;break-inside:avoid}
+.plan h2{color:#ff9cc2;margin:0 0 4px}.plan b{font:700 18px "Space Grotesk",Arial,sans-serif;color:#fff}
+.foot{margin-top:18px;padding-top:12px;border-top:1px solid #e3eef2;display:flex;justify-content:space-between;gap:16px;color:#3d5a66;font-size:11.5px}
+@media print{body{background:#fff;font-size:11.5px}h2{margin:12px 0 6px}.hero .ring{width:84px;height:84px}.hero .ring b{width:66px;height:66px;font-size:26px}.issue{padding:6px 0}.plan{margin-top:12px;padding:12px 16px}.foot{margin-top:12px;padding-top:8px}.tools{display:none}.page{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}[contenteditable]:hover,[contenteditable]:focus{outline:0}}
+@media screen and (max-width:8.7in){.page{width:auto;margin:0;padding:24px}.issues.many{grid-template-columns:1fr}.issues.many .issue:nth-child(2){border-top:1px solid #e3eef2}}
+</style></head><body>
+<div class="tools"><span>Click any text to edit it. Then print, or choose “Save as PDF” to attach it to an email.</span><button onclick="print()">Print or save as PDF</button></div>
+<div class="page">
+  <div class="top"><div style="display:flex;align-items:center">${logo}<span class="sol">SOLUTIONS</span></div><div class="d">Website review<br>${esc(date)}</div></div>
+  <div class="hero">
+    <div class="ring"><b>${r.score}</b></div>
+    <div><h1 contenteditable>${esc(who)}</h1><p class="sub">${esc(host)}${r.builder ? ' · built with ' + esc(r.builder) : ''}</p><span class="v">${verdict} · ${r.score}/100</span></div>
+  </div>
+  <p contenteditable style="margin:14px 0 0">${bad.length ? `We looked at your website the way your customers do, on a phone. We found ${bad.length} thing${bad.length > 1 ? 's' : ''} that ${bad.length > 1 ? 'are' : 'is'} likely costing you calls, bookings or visits, and each one has a straightforward fix.` : 'We looked at your website the way your customers do, on a phone. It’s in good shape: here’s what’s working and how to keep it that way.'}</p>
+  ${bad.length ? `<h2>What we found</h2><div class="issues${bad.length > 5 ? ' many' : ''}">${bad.map(c => `<div class="issue"><i>!</i><div><p contenteditable><b>${esc(c.label)}.</b> ${esc(c.pitch || c.detail)}</p><p class="fix" contenteditable>Fix: ${esc(FIXES[c.id] || '')}</p></div></div>`).join('')}</div>` : ''}
+  ${good.length ? `<h2>What’s working</h2><div class="ok">${good.map(c => `<span>✓ ${esc(c.label)}</span>`).join('')}</div>` : ''}
+  ${g ? `<h2>Google’s scores on a phone</h2><div class="cols"><div><div class="gs">${gs.map(([t,n]) => `<div><b>${n ?? '–'}</b>${t}</div>`).join('')}</div><p class="sub" style="margin-top:8px">Out of 100. Your main content appears after ${esc(g.lcp || '?')}. Google recommends under 2.5 seconds.</p></div>${g.screenshot ? `<img class="shot" src="${esc(g.screenshot)}" alt="Your site on a phone">` : ''}</div>` : ''}
+  <div class="plan"><h2>What we’d recommend</h2><b contenteditable>${plan[0]}</b><p contenteditable style="margin:4px 0 0">${esc(plan[1])} Get in touch and we’ll show you what it could look like. No obligation.</p></div>
+  <div class="foot"><div contenteditable>Prepared by ${esc(me)} · ${esc(meMail)} · elevensixfour.com${CFG.mailingAddress ? '<br>XIVIIV Solutions · ' + esc(CFG.mailingAddress) : ''}</div><div style="text-align:right">This review is free.<br>Checked ${esc(date)}.</div></div>
+</div></body></html>`;
+  const w = window.open('', '_blank');
+  if (!w) return toast('Your browser blocked the new tab. Allow pop-ups for the hub and try again.');
+  w.document.open(); w.document.write(html); w.document.close();
+  if (lead && chk.savedTo === lead.id && !(lead.log?.[0]?.t === 'Made a one-page review' && lead.log[0].d === today())) {
+    const l = clone(lead); l.log = [{d:today(), t:'Made a one-page review'}, ...(l.log || [])]; put('leads', l);
+  }
+}
+
 function goCheck(url, leadId) {
   $('sc-url').value = url;
   if (location.hash !== '#check') location.hash = 'check';
@@ -1023,6 +1114,7 @@ $('sc-form').addEventListener('submit', e => { e.preventDefault(); runCheck(); }
 $('sc-out').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'sc-g') runGoogle();
+  if (b.id === 'sc-review') openReview();
   if (b.id === 'sc-save') { const id = $('sc-lead').value, prev = saveCheck(id); renderCheck(); toast('Saved to ' + byId('leads', id)?.biz, () => put('leads', prev)); }
   if (b.id === 'sc-copy') {
     try { await navigator.clipboard.writeText(emailText()); toast('Email copied. Paste it into a new message.'); }
