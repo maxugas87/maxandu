@@ -443,6 +443,7 @@ const LASTPH = PHASES.length - 1;
 TPL.full = PHASES.flatMap((ph,i) => ph.k.map(([t,n,c]) => ({t, ph:i, ...(n?{n}:{}), ...(c?{c:1}:{})})));
 const COLD_RULES = `Not legal advice. Rules depend on where you and the business are, so check before sending in bulk.\n\nEvery cold email must:\n• Come from your real name and a real XIVIIV Solutions address\n• Have an honest subject line (no fake “Re:” or “Invoice”)\n• Include our business mailing address (it’s in the team Gmail signature: make sure yours is set up)\n• Tell them how to opt out (“reply ‘no thanks’ and I won’t email again”)\n\nOnly email:\n• Addresses the business publishes itself (its website, Google listing, signs), about their business. Never personal addresses\n• Not addresses posted with a note like “no unsolicited email”\n• Canada (CASL): the address must be openly published and your email must relate to their business or role\n\nWhen someone opts out:\n• Stop right away (the legal maximum is 10 business days in the US and Canada)\n• Move the lead to Lost, write “Do not contact” in Notes, clear the follow-up date\n\nNever buy or scrape email lists.`;
 const STARTER = [
+  ['How we work: new client, start to finish', `1. LEAD\n• Add the lead with their business name, contact person and email.\n• Set "Language for emails" to Español for Spanish-speaking clients. Every template and the upload email follow it.\n• Run Site check on their current website and save it to the lead.\n\n2. OUTREACH\n• Lead window › Email ▾ › pick a template. Gmail opens with everything filled in.\n• Fill in any [brackets] left in the draft before sending.\n• Log every call or visit under Activity, and always set a Next follow-up date.\n\n3. WON\n• Drag the lead to Won. The New project window opens: keep "Full build tracker" and set the launch date.\n• From now on, clicking the client on the pipeline opens their build tracker.\n\n4. GET THEIR FILES\n• Build tracker › Email it to [name]. Follow the popup: Open Gmail, click in the message, paste (Ctrl+V or Cmd+V).\n• Always send this email or the Copy link button. Never send the plain form link: the tracker's link fills in their business name so their files land in the right Drive folder.\n• You get an email when they upload. Their files are in Drive › XIVIIV Clients › their business name.\n\n5. BUILD\n• Tick tasks as you go. "Client" tags show what we're waiting on. Chase those first.\n• Red "Behind" or "Overdue" means the launch date is at risk. Tell the client early.\n\n6. LAUNCH\n• Final invoice paid and logins handed over before the project counts as Launched.\n• 30 days later: check-in call and ask for a review.\n\nNever: put passwords in the upload form, email anyone who asked us to stop, or send a draft with [brackets] still in it.`],
   ['Cold email: first touch', `Subject: Quick idea for [Business name]’s website\n\nHi [Name],\n\nI was looking up [Business name] on my phone and noticed [one specific issue: the menu is a PDF / the site is hard to read on mobile / hours aren't listed].\n\nWe help local businesses like yours fix exactly that, usually in 2–4 weeks for a fixed price.\n\nWould it help if I sent you a free 1-page review of your site, with what I'd change first? No obligation.\n\nThanks,\n[Your name]\n\nNot interested? Just reply “no thanks” and I won’t email you again.`],
   ['Phone call script', `1. Intro (10 sec): “Hi, this is [name] from XIVIIV Solutions, a local web studio. Is this the owner or manager?”\n2. Reason: “I noticed [specific issue] on your website and wanted to offer a free review. Do you have 30 seconds?”\n3. Question: “How do most new customers find you right now?”\n4. Offer: “I can send a one-page review by email. No cost, no obligation. What’s the best address?”\n5. Close: Book a 15-minute call or a walk-in visit. Log it and set a follow-up date.\n\nIf “not interested”: thank them, ask if you can check back in 6 months, and set the follow-up.`],
   ['Walk-in visit checklist', `Before:\n• Check their site on your phone and note 2–3 specific issues\n• Check Google Maps listing: hours, photos, reviews\n• Print the one-page review\n\nAt the visit:\n• Go at a quiet time (mid-afternoon for restaurants)\n• Ask for the owner by name\n• Leave the review and a card even if they're busy\n\nAfter:\n• Log the visit and set a follow-up in 3 days`],
@@ -894,9 +895,28 @@ const isES = t => /español|\(es\)/i.test(t || '');
 const mailTemplates = (lang = 'en') => S.plays.filter(p => /^\s*subject:/i.test(p.b || '') && isES(p.t) === (lang === 'es'))
   .sort((a,b) => (/^cold/i.test(b.t) - /^cold/i.test(a.t)) || a.t.localeCompare(b.t));
 const tplName = t => t.replace(/^email\s*(\(español\))?:\s*/i, '').replace(/\s*\(español\)/i, '').replace(/^\w/, c => c.toUpperCase());
+/* Site check writes its findings in English. For Spanish leads each known finding is swapped
+   for its Spanish version; anything not recognised stays in English so nothing is lost. */
+const ES_PITCH = [
+  [/error page/i, () => 'Su página web muestra una página de error en este momento, así que los clientes que la buscan no pueden ver nada.'],
+  [/not secure/i, () => 'Los navegadores marcan su sitio como “No seguro”, lo que ahuyenta a los clientes y lo baja en Google.'],
+  [/pinch and zoom/i, () => 'En un teléfono, su sitio se ve como una página de computadora diminuta que hay que ampliar con los dedos. La mayoría de sus visitantes usan el teléfono.'],
+  [/takes (.+?) just to start loading/i, m => `Su sitio tarda ${m[1]} solo en empezar a cargar. Cerca de la mitad de los visitantes en teléfono se van después de 3 segundos.`],
+  [/title Google shows/i, () => 'El título que Google muestra para su sitio no dice quién es usted ni qué hace, así que pierde clics en los resultados de búsqueda.'],
+  [/no description for Google/i, () => 'No hay una descripción para Google, así que muestra texto al azar de su página debajo de su nombre.'],
+  [/footer still says © ?(\d{4})/i, m => `El pie de página todavía dice © ${m[1]}, lo que les dice a los visitantes que el sitio (y quizás el negocio) no se mantiene al día.`],
+  [/tap to call/i, () => 'Los clientes en su teléfono no pueden tocar para llamarle. Tienen que copiar el número, y muchos no se molestan.'],
+  [/menu is a PDF/i, () => 'Su menú es un PDF, que es lento y difícil de leer en un teléfono, y Google no lo puede mostrar en las búsquedas.'],
+  [/technology that phones/i, () => 'El sitio está hecho con tecnología que los teléfonos y navegadores modernos ya no manejan bien.'],
+  [/bare address with no picture/i, () => 'Cuando alguien envía o publica su enlace, aparece solo como una dirección, sin imagen.'],
+  [/no text description/i, () => 'La mayoría de las imágenes no tienen descripción de texto, lo que afecta la accesibilidad y la búsqueda de imágenes de Google.'],
+];
+const toES = t => { for (const [re, f] of ES_PITCH) { const m = String(t).match(re); if (m) return f(m); } return t; };
 function fillTemplate(text, l) {
   const sc = l.siteCheck;
-  const problems = sc?.pitches?.length ? sc.pitches.map(x => '• ' + x).join('\n') : sc?.fails?.length ? sc.fails.map(x => '• ' + x).join('\n') : null;
+  let items = sc?.pitches?.length ? sc.pitches : sc?.fails?.length ? sc.fails : null;
+  if (items && l.lang === 'es') items = items.map(toES);
+  const problems = items ? items.map(x => '• ' + x).join('\n') : null;
   const map = {
     'name': (l.contact || '').trim().split(/\s+/)[0] || null,
     'business name': l.biz || null,
