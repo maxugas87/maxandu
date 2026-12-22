@@ -1306,7 +1306,7 @@ function renderCheck() {
       </div>
       <div class="card">
         <h2>Google scores <span class="m" style="font:400 14px Inter,sans-serif">(phone)</span></h2>
-        ${chk.gBusy ? '<p class="m"><span class="spin"></span> Google is loading the site on a simulated phone. This takes 20–60 seconds…</p>'
+        ${chk.gBusy ? `<p class="m"><span class="spin"></span> Google is loading the site on a simulated phone. This usually takes 20–60 seconds, longer for slow sites… <span id="g-el"></span></p>`
         : chk.gErr ? `<p>${esc(chk.gErr)}</p>${chk.gNeedsKey ? '<p class="m">An admin can add a free Google API key as the <code>PAGESPEED_KEY</code> secret in Supabase (Edge Functions → Secrets).</p>' : ''}<div><button class="btn s" id="sc-g" type="button">Try again</button></div>`
         : g ? `<div class="gs">${[['performance','Speed'],['seo','SEO'],['accessibility','Accessibility'],['bestPractices','Best practices']].map(([k,t]) => `<div>${ring(g[k], true)}${t}</div>`).join('')}</div>
             <p class="m">Main content appears after <b>${esc(g.lcp || '?')}</b> · first paint ${esc(g.fcp || '?')} · layout shift ${esc(g.cls || '?')}</p>
@@ -1351,10 +1351,10 @@ async function runCheck() {
 async function googleDirect(url) {
   const q = new URLSearchParams({url, strategy:'mobile', key:CFG.pagespeedKey});
   for (const c of ['performance','seo','accessibility','best-practices']) q.append('category', c);
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 180000);
   let r, d;
   try { r = await fetch('https://www.googleapis.com/pagespeedonline/v5/runPagespeed?' + q, {signal:ctl.signal}); d = await r.json().catch(() => ({})); }
-  catch (e) { return {error: e.name === 'AbortError' ? 'Google took too long. Try again.' : 'Couldn’t reach Google.'}; }
+  catch (e) { return {error: e.name === 'AbortError' ? 'Google took more than 3 minutes on this site, so the hub stopped waiting. Very slow or very heavy sites can do this. Try once more; if it happens again, the site itself is the problem, which is worth telling the client.' : 'Couldn’t reach Google.'}; }
   finally { clearTimeout(t); }
   if (!r.ok) {
     const msg = d?.error?.message || `Google returned ${r.status}`;
@@ -1375,12 +1375,13 @@ async function runGoogle() {
   if (!chk.res || chk.gBusy) return;
   const forUrl = chk.res.finalUrl;
   Object.assign(chk, {gBusy:true, gErr:'', g:null, gNeedsKey:false}); renderCheck();
+  const t0 = Date.now(), tick = setInterval(() => { const el = $('g-el'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000) + ' s'; }, 1000);
   try {
     const d = CFG.pagespeedKey ? await googleDirect(forUrl) : await callCheck({url:forUrl, google:true});
-    if (chk.res?.finalUrl !== forUrl) return;           // a new check started meanwhile
+    if (chk.res?.finalUrl !== forUrl) { clearInterval(tick); return; }  // a new check started meanwhile
     if (d.error) { chk.gErr = d.error; chk.gNeedsKey = !!d.needsKey; } else chk.g = d;
   } catch (e) { chk.gErr = e.message || 'Google didn’t answer.'; }
-  chk.gBusy = false;
+  clearInterval(tick); chk.gBusy = false;
   const leadId = chk.savedTo;
   if (chk.g && leadId) saveCheck(leadId);
   if (view === 'check') renderCheck();
