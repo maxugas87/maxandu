@@ -154,6 +154,30 @@ drop trigger if exists enquiries_to_lead on public.enquiries;
 create trigger enquiries_to_lead after insert on public.enquiries
   for each row execute function public.enquiry_to_lead();
 
+-- ---------------------------------------------------------------- client form answers
+-- The client upload form's Apps Script adds each submission here (with the public key),
+-- so the build tracker's Site kit can use it. The public can only add rows, never read them.
+create table if not exists public.client_answers (
+  id           uuid primary key default gen_random_uuid(),
+  business     text not null check (length(business) between 1 and 200),
+  answers      jsonb not null default '{}'::jsonb check (jsonb_typeof(answers) = 'object' and length(answers::text) <= 30000),
+  files        jsonb not null default '{}'::jsonb check (jsonb_typeof(files) = 'object' and length(files::text) <= 5000),
+  folder_url   text not null default '' check (length(folder_url) <= 300),
+  submitted_at timestamptz,
+  created_at   timestamptz not null default now()
+);
+create index if not exists client_answers_business_idx on public.client_answers (lower(business));
+revoke all on public.client_answers from anon, authenticated;
+grant insert on public.client_answers to anon, authenticated;
+grant select, delete on public.client_answers to authenticated;
+alter table public.client_answers enable row level security;
+drop policy if exists "form script inserts answers" on public.client_answers;
+create policy "form script inserts answers" on public.client_answers for insert to anon, authenticated with check (true);
+drop policy if exists "team reads answers" on public.client_answers;
+create policy "team reads answers" on public.client_answers for select to authenticated using (private.is_team_member());
+drop policy if exists "team deletes answers" on public.client_answers;
+create policy "team deletes answers" on public.client_answers for delete to authenticated using (private.is_team_member());
+
 -- ---------------------------------------------------------------- privileges
 
 grant usage on schema public to anon, authenticated;
