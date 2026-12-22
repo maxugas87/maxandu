@@ -779,7 +779,7 @@ $('pd').addEventListener('click', async e => {
     const text = fillTemplate(tpl.b, lead).replace(/^\s+/, '');
     const copied = gmailDraft(lead.email, text, uploadLink(lead.biz || ''));
     const l = clone(lead); l.log = l.log || []; l.log.unshift({d:today(), t:'Emailed: Send us your files'}); put('leads', l);
-    toast(copied ? 'Email copied. Paste it into the Gmail draft (Ctrl+V or Cmd+V, or tap and hold › Paste).' : 'Gmail draft opened and logged on the lead.');
+    toast(copied ? 'Email copied. In Gmail, triple-click the note and press Ctrl+V (Cmd+V on a Mac).' : 'Gmail draft opened and logged on the lead.');
     return;
   }
   if (b.hasAttribute('data-copyul')) { try { await navigator.clipboard.writeText($('pd-ul').textContent); toast('Upload link copied'); } catch { toast('Couldn’t copy. Select the link and copy it.'); } return; }
@@ -901,6 +901,7 @@ $('l-email').addEventListener('input', () => { if (!$('l-mailw').hidden) drawMai
 /* Opens a Gmail draft. If the email holds the client's upload link, the body is copied as
    formatted text with a "Click here to upload your files" button-link, ready to paste,
    because a Gmail draft opened from a link can only carry plain text. Returns true if copied. */
+const PASTE_NOTE = '[XIVIIV team: the client email is copied and ready. Triple-click this note to select it, then press Ctrl+V (Cmd+V on a Mac). On a phone, select this whole note and tap Paste. The email with its upload button replaces this note, and your signature stays. Don’t send this note.]';
 function gmailDraft(to, text, link) {
   const m = text.match(/^subject:\s*(.*)\n?/i);
   const subject = m ? m[1].trim() : '';
@@ -912,7 +913,7 @@ function gmailDraft(to, text, link) {
     try {
       navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([html], {type:'text/html'}), 'text/plain': new Blob([plain], {type:'text/plain'})})])
         .catch(() => toast('Couldn’t copy the email. Use Copy link and paste the link into the draft.'));
-      body = ''; copied = true;
+      body = PASTE_NOTE; copied = true;
     } catch (e) {}
   }
   const q = new URLSearchParams({view:'cm', fs:'1', to, su:subject, body});
@@ -932,7 +933,7 @@ $('l-mailb').addEventListener('click', e => {
   drawLog();
   $('l-mailw').hidden = true; $('l-mail').setAttribute('aria-expanded', 'false');
   saveLead(true);
-  toast(copied ? 'Email copied. Paste it into the Gmail draft (Ctrl+V or Cmd+V, or tap and hold › Paste).' : /\[[^\]\n]{1,40}\]/.test(text) ? 'Gmail draft opened. Fill in the [brackets] before sending.' : 'Gmail draft opened. Logged, with a follow-up in 3 days.');
+  toast(copied ? 'Email copied. In Gmail, triple-click the note and press Ctrl+V (Cmd+V on a Mac).' : /\[[^\]\n]{1,40}\]/.test(text) ? 'Gmail draft opened. Fill in the [brackets] before sending.' : 'Gmail draft opened. Logged, with a follow-up in 3 days.');
 });
 $('l-check').addEventListener('click', () => { const url = $('l-site').value.trim(), id = editing.id; $('dlg').close(); goCheck(url, id); });
 
