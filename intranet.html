@@ -777,9 +777,9 @@ $('pd').addEventListener('click', async e => {
     if (!lead.email) { toast('Add their email address, then press Email again.'); return openLead(lead.id); }
     const tpl = S.plays.find(x => /send us your files/i.test(x.t)) || {t:'Email: send us your files', b: STARTER.find(x => /send us your files/i.test(x[0]))[1]};
     const text = fillTemplate(tpl.b, lead).replace(/^\s+/, '');
-    gmailDraft(lead.email, text);
+    const copied = gmailDraft(lead.email, text, uploadLink(lead.biz || ''));
     const l = clone(lead); l.log = l.log || []; l.log.unshift({d:today(), t:'Emailed: Send us your files'}); put('leads', l);
-    toast(/\[[^\]\n]{1,40}\]/.test(text) ? 'Gmail draft opened. Fill in the [brackets] before sending.' : 'Gmail draft opened and logged on the lead.');
+    toast(copied ? 'Email copied. Paste it into the Gmail draft (Ctrl+V or Cmd+V, or tap and hold › Paste).' : 'Gmail draft opened and logged on the lead.');
     return;
   }
   if (b.hasAttribute('data-copyul')) { try { await navigator.clipboard.writeText($('pd-ul').textContent); toast('Upload link copied'); } catch { toast('Couldn’t copy. Select the link and copy it.'); } return; }
@@ -898,12 +898,27 @@ $('l-mail').addEventListener('click', () => {
   if (open) drawMailMenu();
 });
 $('l-email').addEventListener('input', () => { if (!$('l-mailw').hidden) drawMailMenu(); });
-function gmailDraft(to, text) {
+/* Opens a Gmail draft. If the email holds the client's upload link, the body is copied as
+   formatted text with a "Click here to upload your files" button-link, ready to paste,
+   because a Gmail draft opened from a link can only carry plain text. Returns true if copied. */
+function gmailDraft(to, text, link) {
   const m = text.match(/^subject:\s*(.*)\n?/i);
-  const subject = m ? m[1].trim() : '', body = m ? text.slice(m[0].length).replace(/^\n+/, '') : text;
+  const subject = m ? m[1].trim() : '';
+  let body = m ? text.slice(m[0].length).replace(/^\n+/, '') : text, copied = false;
+  if (link && body.includes(link) && window.ClipboardItem && navigator.clipboard?.write) {
+    const a = `<a href="${esc(link)}" style="display:inline-block;background:#ff2e7e;color:#06222e;font-weight:600;text-decoration:none;padding:10px 18px;border-radius:999px">Click here to upload your files</a>`;
+    const html = '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5">' + esc(body).split(esc(link)).join(a).replace(/\n/g, '<br>') + '</div>';
+    const plain = body.split(link).join('Upload your files: ' + link);
+    try {
+      navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([html], {type:'text/html'}), 'text/plain': new Blob([plain], {type:'text/plain'})})])
+        .catch(() => toast('Couldn’t copy the email. Use Copy link and paste the link into the draft.'));
+      body = ''; copied = true;
+    } catch (e) {}
+  }
   const q = new URLSearchParams({view:'cm', fs:'1', to, su:subject, body});
   if (sb) q.set('authuser', myEmail());
   window.open('https://mail.google.com/mail/?' + q.toString().replace(/\+/g, '%20'), '_blank', 'noopener');
+  return copied;
 }
 $('l-mailb').addEventListener('click', e => {
   const b = e.target.closest('[data-tpl]'); if (!b) return;
@@ -911,17 +926,13 @@ $('l-mailb').addEventListener('click', e => {
   // use what's in the form right now, even if not saved yet
   const draft = {...editing}; for (const f of F) draft[f] = $('l-'+f).value.trim();
   const text = fillTemplate(tpl.b, draft).replace(/^\s+/, '');
-  const m = text.match(/^subject:\s*(.*)\n?/i);
-  const subject = m ? m[1].trim() : '', body = m ? text.slice(m[0].length).replace(/^\n+/, '') : text;
-  const q = new URLSearchParams({view:'cm', fs:'1', to:draft.email, su:subject, body});
-  if (sb) q.set('authuser', myEmail());
-  window.open('https://mail.google.com/mail/?' + q.toString().replace(/\+/g, '%20'), '_blank', 'noopener');
+  const copied = gmailDraft(draft.email, text, uploadLink(draft.biz || ''));
   logDraft.unshift({d:today(), t:'Emailed: ' + tplName(tpl.t)});
   if (!draft.next || draft.next <= today()) $('l-next').value = addDays(3);
   drawLog();
   $('l-mailw').hidden = true; $('l-mail').setAttribute('aria-expanded', 'false');
   saveLead(true);
-  toast(/\[[^\]\n]{1,40}\]/.test(text) ? 'Gmail draft opened. Fill in the [brackets] before sending.' : 'Gmail draft opened. Logged, with a follow-up in 3 days.');
+  toast(copied ? 'Email copied. Paste it into the Gmail draft (Ctrl+V or Cmd+V, or tap and hold › Paste).' : /\[[^\]\n]{1,40}\]/.test(text) ? 'Gmail draft opened. Fill in the [brackets] before sending.' : 'Gmail draft opened. Logged, with a follow-up in 3 days.');
 });
 $('l-check').addEventListener('click', () => { const url = $('l-site').value.trim(), id = editing.id; $('dlg').close(); goCheck(url, id); });
 
