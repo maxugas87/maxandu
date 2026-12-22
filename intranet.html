@@ -1345,12 +1345,38 @@ async function runCheck() {
   if (view === 'check') renderCheck();
 }
 
+/* Google PageSpeed straight from the browser, used when config.js has pagespeedKey.
+   That key is public by design: restrict it in Google Cloud to the PageSpeed Insights API
+   and to the elevensixfour.com website, so it is useless anywhere else. */
+async function googleDirect(url) {
+  const q = new URLSearchParams({url, strategy:'mobile', key:CFG.pagespeedKey});
+  for (const c of ['performance','seo','accessibility','best-practices']) q.append('category', c);
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
+  let r, d;
+  try { r = await fetch('https://www.googleapis.com/pagespeedonline/v5/runPagespeed?' + q, {signal:ctl.signal}); d = await r.json().catch(() => ({})); }
+  catch (e) { return {error: e.name === 'AbortError' ? 'Google took too long. Try again.' : 'Couldn’t reach Google.'}; }
+  finally { clearTimeout(t); }
+  if (!r.ok) {
+    const msg = d?.error?.message || `Google returned ${r.status}`;
+    return {error: r.status === 429 ? 'Google’s daily limit for this key is used up. Try again tomorrow.'
+      : /referer|referrer|API key not valid|blocked/i.test(msg) ? 'Google refused the key. Check its restrictions in Google Cloud: PageSpeed Insights API, and websites elevensixfour.com/*.' : msg.slice(0, 200)};
+  }
+  const L = d.lighthouseResult, A = L.audits, C = L.categories;
+  const pct = c => c?.score == null ? null : Math.round(c.score * 100);
+  const opps = Object.values(A).filter(a => a.details?.type === 'opportunity' && (a.details.overallSavingsMs ?? 0) > 300)
+    .sort((a, b) => b.details.overallSavingsMs - a.details.overallSavingsMs).slice(0, 5)
+    .map(a => ({title:a.title, saves:(a.details.overallSavingsMs / 1000).toFixed(1) + ' s'}));
+  return {performance:pct(C.performance), seo:pct(C.seo), accessibility:pct(C.accessibility), bestPractices:pct(C['best-practices']),
+    lcp:A['largest-contentful-paint']?.displayValue, fcp:A['first-contentful-paint']?.displayValue,
+    cls:A['cumulative-layout-shift']?.displayValue, tbt:A['total-blocking-time']?.displayValue,
+    screenshot:A['final-screenshot']?.details?.data ?? null, opportunities:opps};
+}
 async function runGoogle() {
   if (!chk.res || chk.gBusy) return;
   const forUrl = chk.res.finalUrl;
   Object.assign(chk, {gBusy:true, gErr:'', g:null, gNeedsKey:false}); renderCheck();
   try {
-    const d = await callCheck({url:forUrl, google:true});
+    const d = CFG.pagespeedKey ? await googleDirect(forUrl) : await callCheck({url:forUrl, google:true});
     if (chk.res?.finalUrl !== forUrl) return;           // a new check started meanwhile
     if (d.error) { chk.gErr = d.error; chk.gNeedsKey = !!d.needsKey; } else chk.g = d;
   } catch (e) { chk.gErr = e.message || 'Google didn’t answer.'; }

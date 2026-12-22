@@ -11,5 +11,8 @@ window.MAXANDU_CONFIG = {
   mailingAddress: '',
   // Client upload form (Google Form prefilled link). Put CLIENTNAME where the business name goes;
   // the build tracker swaps in each client's name. Leave empty to hide the link.
+  // Google PageSpeed API key for Site check's Google scores. Restrict it in Google Cloud to the
+  // PageSpeed Insights API and to the website elevensixfour.com/* before putting it here.
+  pagespeedKey: '',
   uploadFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScWAmcWwe4bcrwPlP4JdpFrEOWwcPpjkaqbO3-Bx-A6K2UGaA/viewform?usp=pp_url&entry.35622493=CLIENTNAME'
 };
