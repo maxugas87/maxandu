@@ -8,5 +8,8 @@ window.MAXANDU_CONFIG = {
   supabaseAnonKey: 'sb_publishable_BQAlUfqTtDPZPUHVXhuLgw_fKQ2YZeF',
   // Business mailing address for the footer of cold emails copied from Site check
   // (anti-spam laws require one). A PO box or registered office address works.
-  mailingAddress: ''
+  mailingAddress: '',
+  // Client upload form (Google Form prefilled link). Put CLIENTNAME where the business name goes;
+  // the build tracker swaps in each client's name. Leave empty to hide the link.
+  uploadFormUrl: ''
 };

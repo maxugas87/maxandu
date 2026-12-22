@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>XIVIIV Solutions team hub</title>
-<meta name="claude:search" content="An internal team hub for a small web studio that sells website redesigns to local businesses. Teammates sign in, track leads in a drag-and-drop sales pipeline, assign each lead to a person, see which follow-ups are overdue or due today, run client projects from a launch checklist, and keep outreach scripts and email templates in a playbook. A lightweight CRM and project tracker like a simple Trello or Pipedrive, in ice blue and deep ink with a pink accent.">
+<meta name="claude:search" content="An internal team hub for a small web studio that sells website redesigns to local businesses. Teammates sign in, track leads in a drag-and-drop sales pipeline, assign each lead to a person, see which follow-ups are overdue or due today, open each won client straight into an 11-phase build tracker that flags tasks waiting on the client, and keep outreach scripts and email templates in a playbook. A lightweight CRM and project tracker like a simple Trello or Pipedrive, in ice blue and deep ink with a pink accent.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="assets/xiviiv-favicon.svg" type="image/svg+xml">
@@ -124,6 +124,32 @@ tbody tr:hover{background:var(--col)}
 .checks input{width:20px;height:20px;min-height:0;accent-color:var(--pink);flex:none}
 .checks input:checked+span{text-decoration:line-through;color:var(--soft)}
 .addrow{display:flex;gap:8px}
+a.proj{color:inherit;text-decoration:none;cursor:pointer}a.proj:hover{border-color:var(--pink)}
+.tag{display:inline-block;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:600;background:var(--col);white-space:nowrap}
+.tag.late{background:var(--pink);color:#fff}.tag.ok{background:var(--green);color:#fff}
+.waitn{color:var(--pinkd);font-size:13px;font-weight:600}
+.lead .pp{display:block;margin-top:6px;font-size:12px;font-weight:600;color:var(--pinkd)}
+.pd-top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0 14px}
+.pd-name{font:700 clamp(26px,4vw,38px)/1.1 var(--head);border:0;border-bottom:2px solid var(--line);background:transparent;border-radius:0;padding:2px 0;width:100%}
+.pd-name:focus{border-color:var(--pink);outline:0}
+.pd-status{font-size:17px;margin:10px 0 14px}.pd-status b{color:var(--pinkd)}
+.pd-dates{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}.pd-dates label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--soft)}
+.pd-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin-bottom:16px}
+.pd-box.wait{border-left:6px solid var(--pink)}.pd-box ul{margin:6px 0 0;padding-left:20px}
+.pd-link{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.pd-link code{flex:1 1 260px;background:var(--col);border-radius:8px;padding:9px 12px;font-size:13px;overflow-wrap:anywhere;user-select:all}
+.pbars{display:grid;gap:4px;margin:6px 0 22px}
+.pbar{display:grid;grid-template-columns:11em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px;background:none;border:0;padding:3px 0;color:inherit;text-align:left;cursor:pointer}
+@media(max-width:520px){.pbar{grid-template-columns:8.5em minmax(0,1fr) 3em;font-size:13px}}
+.phase{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:12px;overflow:hidden}
+.phase.now{border-color:var(--pink);box-shadow:0 0 0 2px var(--pink)}
+.phh{display:flex;gap:12px;align-items:center;padding:14px 18px;width:100%;background:none;border:0;color:inherit;text-align:left;cursor:pointer}
+.phn{flex:none;width:36px;height:36px;border-radius:999px;display:grid;place-items:center;background:var(--col);font:700 15px var(--head)}
+.phase.done .phn{background:var(--pink);color:#fff}
+.phh h3{font:600 18px var(--head);margin:0}.phh .m{font-size:13px;color:var(--soft)}.phh .tag{margin-left:auto}
+.phase .checks{padding:0 18px 12px}.phase.closed .checks{display:none}
+.checks small{display:block;color:var(--soft);font-size:13px}
+.cl{display:inline-block;font-size:11px;font-weight:600;color:var(--pinkd);border:1px solid currentColor;border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:1px}
 
 .plays{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:16px}
 .play{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:10px}
@@ -277,6 +303,8 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
     <div class="projects" id="projects"></div>
   </section>
 
+  <section id="v-project" hidden><div id="pd"></div></section>
+
   <section id="v-playbook" hidden>
     <div class="bar"><h1>Playbook</h1><a class="btn" href="signature.html" target="_blank" rel="noopener">Email signature</a><button class="btn" id="starter" hidden>Add starter templates</button><button class="btn p" id="addpl">+ New entry</button></div>
     <div class="plays" id="plays"></div>
@@ -345,8 +373,9 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
     <h2 class="full">New project</h2>
     <label class="full">Project name<input id="p-name" required placeholder="e.g. Rosa’s Bakery website rebuild"></label>
     <label>Client (won lead)<select id="p-lead"></select></label>
+    <label>Start<input id="p-start" type="date"></label>
     <label>Target launch<input id="p-due" type="date"></label>
-    <label class="full">Checklist<select id="p-tpl"><option value="rebuild">Website rebuild</option><option value="refresh">Refresh</option><option value="none">Empty</option></select></label>
+    <label class="full">Checklist<select id="p-tpl"><option value="full">Full build tracker (11 phases, client tasks flagged)</option><option value="rebuild">Website rebuild (short list)</option><option value="refresh">Refresh</option><option value="none">Empty</option></select></label>
     <div class="foot"><button class="btn s" type="button" id="p-cancel">Cancel</button><button class="btn s p" type="submit">Create</button></div>
   </form>
 </dialog>
@@ -382,6 +411,22 @@ const TPL = {
   refresh: ['Kickoff call and goals agreed','Site access received','Mobile layout fixes','Speed and image fixes','Content and photos updated','Google Business Profile tune-up','Client review and sign-off','Invoice sent'],
   none: []
 };
+/* The build tracker: 11 phases. c = the client has to do or send it. w = share of the start→launch window. */
+const PHASES = [
+  {t:'Sign & kickoff', w:[0,.06], k:[['Send proposal and quote'],['Contract signed','',1],['Deposit received','',1],['Hold kickoff call','Agree goals, scope, launch date and who approves'],['Shared folder set up for their files']]},
+  {t:'Discovery & goals', w:[.04,.12], k:[['Get their one-sentence offer','What their customers pay them for',1],['Pick the site’s one main job','Calls, bookings, quote requests or sales'],['Define their ideal customer'],['Collect 3 to 5 sites they like','',1]]},
+  {t:'Brand & assets', w:[.1,.24], k:[['Logo files received','SVG plus PNG if they have them',1],['Lock colors and fonts'],['Photos received','Real work, team and storefront beat stock',1],['Reviews and proof received','Real ones only',1],['Contact details and hours confirmed','',1]]},
+  {t:'Domain & hosting', w:[.12,.26], k:[['Domain access received or domain bought','Registrar login or transfer, arranged outside the upload form',1],['Choose the platform'],['Hosting and SSL set up'],['Email on their domain set up']]},
+  {t:'Content', w:[.22,.42], k:[['Draft the sitemap'],['Write homepage copy'],['Write services pages'],['Write about and contact pages'],['Add privacy policy'],['Client approves the copy','',1]]},
+  {t:'Design', w:[.38,.56], k:[['Wireframe key pages'],['Design homepage, mobile first'],['Design inner pages'],['Client signs off the design','No build until this is ticked',1]]},
+  {t:'Build', w:[.52,.78], k:[['Build all pages'],['Form sends to the client’s inbox','Send a test lead and confirm they got it'],['Favicon and phone home-screen icon','Check on an iPhone'],['Install analytics'],['Link Google Business Profile and socials']]},
+  {t:'SEO & speed', w:[.72,.86], k:[['Page titles and meta descriptions'],['Alt text on images'],['Compress images, test page speed'],['Search Console and sitemap.xml']]},
+  {t:'Test & review', w:[.82,.95], k:[['Test on phone, tablet and desktop'],['Test in Safari, Chrome and Edge'],['Check every link and button'],['Proofread every page'],['Client review round done','',1]]},
+  {t:'Launch & handoff', w:[.93,1], k:[['Point the domain to the live site'],['Confirm SSL and redirects'],['Submit to Google'],['Back up the site'],['Hand over logins and a short how-to'],['Final invoice paid','',1]]},
+  {t:'After launch', w:[1,1.6], k:[['30-day check-in call'],['Ask for a review or testimonial','',1],['Offer a monthly care plan']]}
+];
+const LASTPH = PHASES.length - 1;
+TPL.full = PHASES.flatMap((ph,i) => ph.k.map(([t,n,c]) => ({t, ph:i, ...(n?{n}:{}), ...(c?{c:1}:{})})));
 const COLD_RULES = `Not legal advice. Rules depend on where you and the business are, so check before sending in bulk.\n\nEvery cold email must:\n• Come from your real name and a real XIVIIV Solutions address\n• Have an honest subject line (no fake “Re:” or “Invoice”)\n• Include our business mailing address (it’s in the team Gmail signature: make sure yours is set up)\n• Tell them how to opt out (“reply ‘no thanks’ and I won’t email again”)\n\nOnly email:\n• Addresses the business publishes itself (its website, Google listing, signs), about their business. Never personal addresses\n• Not addresses posted with a note like “no unsolicited email”\n• Canada (CASL): the address must be openly published and your email must relate to their business or role\n\nWhen someone opts out:\n• Stop right away (the legal maximum is 10 business days in the US and Canada)\n• Move the lead to Lost, write “Do not contact” in Notes, clear the follow-up date\n\nNever buy or scrape email lists.`;
 const STARTER = [
   ['Cold email: first touch', `Subject: Quick idea for [Business name]’s website\n\nHi [Name],\n\nI was looking up [Business name] on my phone and noticed [one specific issue: the menu is a PDF / the site is hard to read on mobile / hours aren't listed].\n\nWe help local businesses like yours fix exactly that, usually in 2–4 weeks for a fixed price.\n\nWould it help if I sent you a free 1-page review of your site, with what I'd change first? No obligation.\n\nThanks,\n[Your name]\n\nNot interested? Just reply “no thanks” and I won’t email you again.`],
@@ -430,7 +475,8 @@ function fillWho() {
     TEAM.map(t => `<option value="${esc(t.email)}">${esc(label(t.email))}</option>`).join('');
   for (const el of document.querySelectorAll('[data-who]')) { el.innerHTML = html; el.value = who; }
 }
-const VIEWS = ['pipeline','followups','projects','playbook','check'];
+const VIEWS = ['pipeline','followups','projects','project','playbook','check'];
+let projSel = '', openPh = new Set();
 let view = 'pipeline', mode = 'board', editing = null, toastTimer, undoFn = null, deferred = false;
 const byId = (kind, id) => S[kind].find(x => x.id === id);
 
@@ -451,7 +497,7 @@ function seed() {
   return {
     sample:true, leads,
     projects:[
-      {id:uid(), name:'Rosa’s Bakery website rebuild', leadId:leads[0].id, due:addDays(12), steps:TPL.rebuild.map((t,i) => ({t, done:i<5}))},
+      {id:uid(), name:'Rosa’s Bakery website rebuild', leadId:leads[0].id, start:addDays(-30), due:addDays(12), steps:TPL.full.map((t,i) => ({...t, done:i<24 && i!==9}))},
       {id:uid(), name:'XIVIIV portfolio page', leadId:'', due:addDays(20), steps:['Pick 3 best projects','Get client permission','Write short case notes','Publish on website'].map((t,i)=>({t,done:i<1}))}
     ],
     plays: STARTER.map(([t,b]) => ({id:uid(), t, b}))
@@ -463,12 +509,12 @@ function seed() {
    team mode upserts or deletes the single changed row in Supabase.  */
 const toRow = {
   leads: l => ({id:l.id, biz:l.biz, contact:l.contact||'', ind:l.ind||'', phone:l.phone||'', email:l.email||'', site:l.site||'', stage:STAGES.includes(l.stage)?l.stage:'New lead', value:(l.value===''||l.value==null||isNaN(+l.value))?null:+l.value, next:l.next||null, src:l.src||'', notes:l.notes||'', owner:l.owner||null, log:Array.isArray(l.log)?l.log:[], site_check:l.siteCheck||null}),
-  projects: p => ({id:p.id, name:p.name, lead_id:p.leadId||null, due:p.due||null, steps:Array.isArray(p.steps)?p.steps:[]}),
+  projects: p => ({id:p.id, name:p.name, lead_id:p.leadId||null, start:p.start||null, due:p.due||null, steps:Array.isArray(p.steps)?p.steps:[]}),
   plays: p => ({id:p.id, t:p.t||'', b:p.b||''})
 };
 const fromRow = {
   leads: r => ({id:r.id, biz:r.biz, contact:r.contact, ind:r.ind, phone:r.phone, email:r.email, site:r.site, stage:r.stage, value:r.value ?? '', next:r.next || '', src:r.src, notes:r.notes, owner:r.owner || '', log:r.log || [], siteCheck:r.site_check || null, updatedBy:r.updated_by || '', updatedAt:r.updated_at || ''}),
-  projects: r => ({id:r.id, name:r.name, leadId:r.lead_id || '', due:r.due || '', steps:r.steps || []}),
+  projects: r => ({id:r.id, name:r.name, leadId:r.lead_id || '', start:r.start || (r.created_at||'').slice(0,10), due:r.due || '', steps:r.steps || []}),
   plays: r => ({id:r.id, t:r.t, b:r.b})
 };
 
@@ -561,9 +607,9 @@ function render() {
   $('sample').hidden = !S.sample;
   const due = S.leads.filter(l => OPEN.includes(l.stage) && l.next && l.next <= today() && ownerMatch(l)).length;
   $('fu-n').hidden = !due; $('fu-n').textContent = due;
-  for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.v === view);
+  for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.v === (view === 'project' ? 'projects' : view));
   for (const v of VIEWS) $('v-'+v).hidden = v !== view;
-  ({pipeline:renderPipeline, followups:renderFollowups, projects:renderProjects, playbook:renderPlays, check:renderCheck})[view]();
+  ({pipeline:renderPipeline, followups:renderFollowups, projects:renderProjects, project:renderProject, playbook:renderPlays, check:renderCheck})[view]();
 }
 
 function filtered() {
@@ -592,7 +638,7 @@ function renderPipeline() {
       const ls = rows.filter(l => l.stage === st);
       const sum = ls.reduce((s,l)=>s+(+l.value||0),0);
       return `<div class="colm" data-stage="${esc(st)}"><h2>${esc(st)} <small>${ls.length} · ${money(sum)}</small></h2>${
-        ls.map(l => `<button class="lead" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.biz)}</b><span class="m">${esc(l.ind)}${l.contact?' · '+esc(l.contact):''}</span><span class="r"><span>${l.value!==''?money(l.value):''}</span><span class="rt">${scChip(l)}${l.next && OPEN.includes(l.stage)?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}${av(l.owner)}</span></span></button>`).join('') || '<p class="empty">Nothing here</p>'
+        ls.map(l => `<button class="lead" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.biz)}</b>${prodChip(l)}<span class="m">${esc(l.ind)}${l.contact?' · '+esc(l.contact):''}</span><span class="r"><span>${l.value!==''?money(l.value):''}</span><span class="rt">${scChip(l)}${l.next && OPEN.includes(l.stage)?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}${av(l.owner)}</span></span></button>`).join('') || '<p class="empty">Nothing here</p>'
       }</div>`;
     }).join('');
   } else {
@@ -617,21 +663,116 @@ function renderFollowups() {
   }</div>`).join('');
 }
 
+/* ---------------------------------------------------------------- build tracker */
+function pwin(p, i) {
+  if (!p.start || !p.due || p.due <= p.start) return null;
+  const a = parse(p.start), L = parse(p.due) - a, w = PHASES[i].w;
+  return [new Date(+a + L*w[0]), new Date(+a + L*w[1])];
+}
+function pinfo(p) {
+  const st = p.steps, phased = st.some(s => s.ph != null), now = parse(today());
+  const n = st.filter(s => s.done).length, pct = st.length ? Math.round(n/st.length*100) : 0;
+  const pre = st.filter(s => s.ph != null && s.ph < LASTPH), preDone = pre.filter(s => s.done).length;
+  let exp = null;
+  if (phased && pwin(p, 0)) exp = pre.filter(s => pwin(p, s.ph)[1] <= now).length;
+  const cur = phased ? PHASES.findIndex((_, i) => st.some(s => s.ph === i && !s.done)) : -1;
+  let dueNow = phased && pwin(p, 0) ? PHASES.findIndex((_, i) => i < LASTPH && pwin(p, i)[1] > now) : -1;
+  if (phased && pwin(p, 0) && dueNow < 0) dueNow = LASTPH;
+  const reach = Math.max(cur, dueNow);
+  const wait = st.filter(s => s.c && !s.done && s.ph <= (reach < 0 ? LASTPH : reach));
+  const left = p.due ? Math.round((parse(p.due) - now) / 864e5) : null;
+  let label = 'On track', cls = '';
+  const launched = phased ? pre.length && preDone === pre.length : st.length && n === st.length;
+  if (launched) { label = n === st.length ? 'Complete' : 'Launched'; cls = 'ok'; }
+  else if (left != null && left < 0) { label = 'Past launch date'; cls = 'late'; }
+  else if (exp != null && exp - preDone > 0) { label = 'Behind by ' + (exp - preDone); cls = 'late'; }
+  else if (!p.due) label = 'No launch date';
+  return {n, pct, cur, wait, left, label, cls, phased, done: st.length > 0 && n === st.length};
+}
+function prodChip(l) {
+  if (l.stage !== 'Won') return '';
+  const p = projOf(l); if (!p) return '<span class="pp">Won · start the project</span>';
+  const i = pinfo(p);
+  return `<span class="pp">In production · ${i.pct}% · ${esc(i.label)}${i.wait.length ? ' · ' + i.wait.length + ' waiting on client' : ''}</span>`;
+}
+const uploadLink = name => { const u = CFG.uploadFormUrl || ''; return /^https:\/\//.test(u) ? u.replace('CLIENTNAME', encodeURIComponent(name)) : ''; };
+
 function renderProjects() {
   const f = $('pf').value;
-  const ps = S.projects.filter(p => { const d = p.steps.length > 0 && p.steps.every(s=>s.done); return f==='all' || (f==='done') === d; });
-  $('projects').innerHTML = ps.map(p => {
-    const n = p.steps.filter(s=>s.done).length, pct = p.steps.length ? Math.round(n/p.steps.length*100) : 0;
+  const ps = S.projects.map(p => ({p, i: pinfo(p)})).filter(({i}) => f === 'all' || (f === 'done') === i.done)
+    .sort((a, b) => (b.i.cls === 'late') - (a.i.cls === 'late') || (a.p.due || '9').localeCompare(b.p.due || '9'));
+  $('projects').innerHTML = ps.map(({p, i}) => {
     const lead = byId('leads', p.leadId);
-    return `<article class="proj${pct===100?' done':''}" data-p="${esc(p.id)}">
-      <div><h2>${esc(p.name)}</h2><p class="m">${lead?esc(lead.biz)+' · ':''}${p.due?'Launch '+esc(nice(p.due))+(p.due<today()&&pct<100?' (late)':''):'No launch date'}</p></div>
-      <div><div class="prog"><i style="width:${pct}%"></i></div><p class="m" style="margin-top:4px">${n} of ${p.steps.length} done</p></div>
-      <ul class="checks">${p.steps.map((s,i)=>`<li><label><input type="checkbox" data-step="${i}"${s.done?' checked':''}><span>${esc(s.t)}</span></label></li>`).join('')}</ul>
-      <div class="addrow"><input placeholder="Add a step" aria-label="Add a step to ${esc(p.name)}" data-newstep><button class="btn s" data-addstep>Add</button></div>
-      <div style="display:flex;justify-content:flex-end"><button class="btn s x" data-delp>Delete project</button></div>
-    </article>`;
+    return `<a class="proj${i.done ? ' done' : ''}" href="#project-${esc(p.id)}">
+      <div style="display:flex;gap:10px;justify-content:space-between;align-items:start"><h2>${esc(p.name)}</h2><span class="tag ${i.cls}">${esc(i.label)}</span></div>
+      <p class="m">${lead ? esc(lead.biz) + ' · ' : ''}${p.due ? 'Launch ' + esc(nice(p.due)) : 'No launch date'}${i.left > 0 && !i.done ? ' · ' + i.left + ' days left' : ''}</p>
+      <div><div class="prog"><i style="width:${i.pct}%"></i></div><p class="m" style="margin-top:4px">${i.pct}% · ${i.cur >= 0 ? esc(PHASES[i.cur].t) : i.n + ' of ' + p.steps.length + ' done'}</p></div>
+      ${i.wait.length ? `<span class="waitn">${i.wait.length} waiting on client</span>` : ''}
+    </a>`;
   }).join('') || `<p class="empty">No ${f==='done'?'finished':f==='active'?'active':''} projects. Win a lead, then start a project from it.</p>`;
 }
+
+function renderProject() {
+  const p = byId('projects', projSel);
+  if (!p) { $('pd').innerHTML = '<p class="empty">This project isn’t here any more. <a href="#projects">Back to projects</a></p>'; return; }
+  const i = pinfo(p), lead = byId('leads', p.leadId), now = parse(today());
+  if (!openPh.size) openPh.add(i.cur >= 0 ? i.cur : -1);
+  const groups = i.phased
+    ? PHASES.map((ph, j) => ({t: ph.t, j, idx: p.steps.map((s, k) => s.ph === j ? k : -1).filter(k => k >= 0)}))
+    : [];
+  const extra = p.steps.map((s, k) => s.ph == null ? k : -1).filter(k => k >= 0);
+  if (extra.length || !i.phased) groups.push({t: i.phased ? 'Extra steps' : 'Checklist', j: -1, idx: extra});
+  let st = `<b>${esc(i.label)}.</b> ${i.n} of ${p.steps.length} tasks done.`;
+  if (i.left != null && !i.done) st += i.left > 0 ? ` ${i.left} days to launch.` : i.left === 0 ? ' Launch is today.' : ` Launch date passed ${-i.left} days ago.`;
+  const name = lead?.biz || p.name, link = uploadLink(name);
+  const box = (g) => {
+    const d = g.idx.filter(k => p.steps[k].done).length, all = g.idx.length && d === g.idx.length, W = g.j >= 0 && pwin(p, g.j);
+    let tag = all ? 'Done' : d ? 'In progress' : 'Not started', cls = all ? 'ok' : '';
+    if (!all && W && g.j < LASTPH && W[1] < now) { tag = 'Overdue'; cls = 'late'; }
+    const meta = d + ' of ' + g.idx.length + ' done' + (W ? ' · ' + nice(ymd(W[0])) + (g.j < LASTPH ? ' – ' + nice(ymd(W[1])) : ' onward') : '');
+    const open = openPh.has(g.j);
+    return `<section class="phase${all ? ' done' : ''}${g.j === i.cur ? ' now' : ''}${open ? '' : ' closed'}" id="ph${g.j}">
+      <button class="phh" data-ph="${g.j}" aria-expanded="${open}"><span class="phn">${all ? '✓' : g.j >= 0 ? g.j + 1 : '+'}</span><span><h3>${esc(g.t)}</h3><span class="m">${esc(meta)}</span></span><span class="tag ${cls}">${tag}</span></button>
+      <ul class="checks">${g.idx.map(k => { const s = p.steps[k]; return `<li><label><input type="checkbox" data-pstep="${k}"${s.done ? ' checked' : ''}><span>${esc(s.t)}${s.c ? '<span class="cl">Client</span>' : ''}${s.n ? `<small>${esc(s.n)}</small>` : ''}</span></label></li>`; }).join('')}</ul>
+    </section>`;
+  };
+  $('pd').innerHTML = `
+    <div class="pd-top"><a class="btn s" href="#projects">← Projects</a>${lead ? `<button class="btn s" data-lead="${esc(lead.id)}">Lead details</button><a class="btn s" href="#pipeline">Pipeline</a>` : ''}</div>
+    <label class="vh" for="pd-name">Project name</label><input id="pd-name" class="pd-name" value="${esc(p.name)}" autocomplete="off">
+    <p class="pd-status">${st}</p>
+    <div class="pd-dates"><label>Start<input type="date" id="pd-start" value="${esc(p.start)}"></label><label>Target launch<input type="date" id="pd-due" value="${esc(p.due)}"></label></div>
+    <div class="pd-box"><b>Client upload link</b>${link
+      ? `<div class="pd-link"><code id="pd-ul">${esc(link)}</code><button class="btn s p" data-copyul>Copy link</button></div>`
+      : `<p class="m" style="color:var(--soft);margin:4px 0 0">Add your upload form link to <code>uploadFormUrl</code> in config.js (with CLIENTNAME where the business name goes) and each client gets their own link here.</p>`}</div>
+    ${i.wait.length ? `<div class="pd-box wait"><b>Waiting on ${esc(name)} (${i.wait.length})</b><ul>${i.wait.map(s => `<li>${esc(s.t)}</li>`).join('')}</ul></div>` : ''}
+    ${i.phased ? `<div class="pbars">${PHASES.map((ph, j) => { const ks = p.steps.filter(s => s.ph === j), pc = ks.length ? Math.round(ks.filter(s => s.done).length / ks.length * 100) : 0; return `<button class="pbar" data-goph="${j}"><span>${esc(ph.t)}</span><span class="prog"><i style="width:${pc}%"></i></span><span>${pc}%</span></button>`; }).join('')}</div>` : ''}
+    ${groups.map(box).join('')}
+    <div class="addrow" style="margin:16px 0"><input id="pd-new" placeholder="Add an extra step" aria-label="Add an extra step"><button class="btn s" data-addps>Add</button></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn s" data-allph>Open all phases</button><button class="btn s x" data-delp>Delete project</button></div>`;
+}
+
+$('pd').addEventListener('change', e => {
+  const p0 = byId('projects', projSel); if (!p0) return;
+  const t = e.target, p = clone(p0);
+  if (t.dataset.pstep != null) { p.steps[+t.dataset.pstep].done = t.checked; put('projects', p); $('pd').querySelector(`[data-pstep="${t.dataset.pstep}"]`)?.focus(); return; }
+  if (t.id === 'pd-start' || t.id === 'pd-due') { p[t.id === 'pd-start' ? 'start' : 'due'] = t.value; put('projects', p); $(t.id)?.focus(); }
+  if (t.id === 'pd-name' && t.value.trim()) { p.name = t.value.trim(); put('projects', p); }
+});
+function addPStep() {
+  const v = $('pd-new').value.trim(), p0 = byId('projects', projSel); if (!v || !p0) return;
+  const p = clone(p0); p.steps.push({t: v, done: false}); openPh.add(-1); put('projects', p); $('pd-new')?.focus();
+}
+$('pd').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pd-new') addPStep(); });
+$('pd').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.ph != null) { const j = +b.dataset.ph; openPh.has(j) ? openPh.delete(j) : openPh.add(j); renderProject(); return; }
+  if (b.dataset.goph != null) { const j = +b.dataset.goph; openPh.add(j); renderProject(); $('ph' + j)?.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
+  if (b.dataset.lead) return openLead(b.dataset.lead);
+  if (b.hasAttribute('data-addps')) return addPStep();
+  if (b.hasAttribute('data-allph')) { const all = openPh.size >= PHASES.length; openPh = all ? new Set([-2]) : new Set([...PHASES.keys(), -1]); renderProject(); return; }
+  if (b.hasAttribute('data-copyul')) { try { await navigator.clipboard.writeText($('pd-ul').textContent); toast('Upload link copied'); } catch { toast('Couldn’t copy. Select the link and copy it.'); } return; }
+  if (b.hasAttribute('data-delp')) { const old = clone(byId('projects', projSel)); location.hash = 'projects'; del('projects', old.id); toast('Project deleted', () => put('projects', old, true)); }
+});
 
 function renderPlays() {
   const missing = STARTER.filter(([t]) => !S.plays.some(p => p.t === t)).length;
@@ -670,7 +811,8 @@ function openLead(id) {
   $('l-sc').hidden = !sc;
   syncCheckBtn();
   $('l-mail').hidden = !editing; $('l-mailw').hidden = true; $('l-mail').setAttribute('aria-expanded', 'false');
-  $('l-proj').hidden = !(editing && editing.stage === 'Won' && !S.projects.some(p => p.leadId === editing.id));
+  $('l-proj').hidden = !(editing && editing.stage === 'Won');
+  $('l-proj').textContent = projOf(editing) ? 'Open build tracker' : 'Start project';
   $('dlg').showModal();
 }
 function drawLog() {
@@ -704,7 +846,7 @@ $('l-del').addEventListener('click', () => {
   $('dlg').close(); del('leads', old.id);
   toast('Lead deleted', () => put('leads', old));
 });
-$('l-proj').addEventListener('click', () => { const id = editing.id; $('dlg').close(); openProject(id); });
+$('l-proj').addEventListener('click', () => { const id = editing.id, p = projOf(editing); $('dlg').close(); if (p) location.hash = 'project-' + p.id; else openProject(id); });
 function syncCheckBtn() { const v = $('l-site').value.trim(); $('l-check').hidden = !(editing && v && !/^(none|n\/a|-)$/i.test(v)); }
 $('l-site').addEventListener('input', syncCheckBtn);
 
@@ -769,18 +911,18 @@ function openProject(leadId) {
   $('p-lead').innerHTML = '<option value="">Internal / none</option>' + won.map(l => `<option value="${esc(l.id)}"${l.id===leadId?' selected':''}>${esc(l.biz)}</option>`).join('');
   const l = byId('leads', leadId);
   $('p-name').value = l ? l.biz + ' website rebuild' : '';
-  $('p-due').value = addDays(28);
-  $('p-tpl').value = 'rebuild';
+  $('p-start').value = today();
+  $('p-due').value = addDays(42);
+  $('p-tpl').value = 'full';
   $('pdlg').showModal();
 }
 $('pform').addEventListener('submit', e => {
   e.preventDefault();
   if (!$('p-name').value.trim()) { $('p-name').focus(); return; }
-  const p = {id:uid(), name:$('p-name').value.trim(), leadId:$('p-lead').value, due:$('p-due').value, steps:TPL[$('p-tpl').value].map(t=>({t,done:false}))};
+  const p = {id:uid(), name:$('p-name').value.trim(), leadId:$('p-lead').value, start:$('p-start').value, due:$('p-due').value, steps:TPL[$('p-tpl').value].map(t => typeof t === 'string' ? {t, done:false} : {...t, done:false})};
   $('pdlg').close(); $('pf').value = 'active';
-  if (location.hash !== '#projects') location.hash = 'projects';
-  view = 'projects';
   put('projects', p, true);
+  location.hash = 'project-' + p.id;
   toast('Project created', () => del('projects', p.id));
 });
 $('p-cancel').addEventListener('click', () => $('pdlg').close());
@@ -814,9 +956,11 @@ $('clear-sample').addEventListener('click', () => {
   toast('Sample data cleared. Playbook kept.', () => { S = before; persistLocal(); render(); });
 });
 
-$('board').addEventListener('click', e => { const c = e.target.closest('.lead'); if (c) openLead(c.dataset.id); });
-$('list').addEventListener('click', e => { const r = e.target.closest('tr[data-id]'); if (r) openLead(r.dataset.id); });
-$('list').addEventListener('keydown', e => { const r = e.target.closest('tr[data-id]'); if (r && e.key === 'Enter') openLead(r.dataset.id); });
+const projOf = l => l && S.projects.find(p => p.leadId === l.id);
+function openClient(id) { const l = byId('leads', id), p = l?.stage === 'Won' && projOf(l); if (p) location.hash = 'project-' + p.id; else openLead(id); }
+$('board').addEventListener('click', e => { const c = e.target.closest('.lead'); if (c) openClient(c.dataset.id); });
+$('list').addEventListener('click', e => { const r = e.target.closest('tr[data-id]'); if (r) openClient(r.dataset.id); });
+$('list').addEventListener('keydown', e => { const r = e.target.closest('tr[data-id]'); if (r && e.key === 'Enter') openClient(r.dataset.id); });
 
 let dragId = null;
 $('board').addEventListener('dragstart', e => { const c = e.target.closest('.lead'); if (!c) return; dragId = c.dataset.id; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); });
@@ -829,6 +973,7 @@ $('board').addEventListener('drop', e => {
     const prev = clone(old), l = clone(old);
     l.stage = st; l.log = l.log || []; l.log.unshift({d:today(), t:'Moved to '+st});
     put('leads', l); toast(`${l.biz} moved to ${st}`, () => put('leads', prev));
+    if (st === 'Won' && !projOf(l)) openProject(l.id);
   }
 });
 
@@ -847,24 +992,6 @@ $('groups').addEventListener('click', e => {
   l.next = addDays(3);
   put('leads', l); toast(`${l.biz}: follow-up set for ${nice(l.next)}`, () => put('leads', prev));
 });
-
-$('projects').addEventListener('change', e => {
-  const cb = e.target.closest('[data-step]'); if (!cb) return;
-  const p = clone(byId('projects', cb.closest('[data-p]').dataset.p));
-  p.steps[+cb.dataset.step].done = cb.checked; put('projects', p);
-});
-function addStep(card) {
-  const inp = card.querySelector('[data-newstep]'), v = inp.value.trim(); if (!v) return;
-  const p = clone(byId('projects', card.dataset.p)); p.steps.push({t:v, done:false});
-  inp.value = ''; put('projects', p);
-  document.querySelector(`[data-p="${CSS.escape(p.id)}"] [data-newstep]`)?.focus();
-}
-$('projects').addEventListener('click', e => {
-  const card = e.target.closest('[data-p]'); if (!card) return;
-  if (e.target.closest('[data-addstep]')) addStep(card);
-  if (e.target.closest('[data-delp]')) { const old = clone(byId('projects', card.dataset.p)); del('projects', old.id); toast('Project deleted', () => put('projects', old, true)); }
-});
-$('projects').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-newstep]')) addStep(e.target.closest('[data-p]')); });
 
 $('plays').addEventListener('input', e => {
   const f = e.target.dataset.f; if (!f) return;
@@ -1131,7 +1258,8 @@ $('sc-lead').addEventListener('change', () => { if (chk.res) renderCheck(); });
 /* ================================================================ routing */
 function route() {
   const h = location.hash.slice(1);
-  view = VIEWS.includes(h) ? h : 'pipeline';
+  if (h.startsWith('project-')) { const id = h.slice(8); if (id !== projSel) openPh = new Set(); projSel = id; view = 'project'; }
+  else view = VIEWS.includes(h) && h !== 'project' ? h : 'pipeline';
   render();
 }
 addEventListener('hashchange', route);

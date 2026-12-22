@@ -57,6 +57,8 @@ create table if not exists public.leads (
   updated_by text
 );
 alter table public.leads add column if not exists site_check jsonb;  -- for databases made before it existed
+-- Added later: a project's start date, used to pace the build tracker's phases.
+
 
 create table if not exists public.projects (
   id         uuid primary key default gen_random_uuid(),
@@ -68,6 +70,8 @@ create table if not exists public.projects (
   updated_at timestamptz not null default now(),
   updated_by text
 );
+
+alter table public.projects add column if not exists start date;
 
 create table if not exists public.plays (
   id         uuid primary key default gen_random_uuid(),
