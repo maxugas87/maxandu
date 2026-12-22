@@ -979,7 +979,7 @@ $('l-mailb').addEventListener('click', e => {
   // use what's in the form right now, even if not saved yet
   const draft = {...editing}; for (const f of F) draft[f] = $('l-'+f).value.trim();
   const text = fillTemplate(tpl.b, draft).replace(/^\s+/, '');
-  const copied = gmailDraft(draft.email, text, uploadLink(draft.biz || ''), draft.lang);
+  const copied = gmailDraft(draft.email, text, uploadLink(draft.biz || ''), isES(tpl.t) ? 'es' : 'en');
   logDraft.unshift({d:today(), t:'Emailed: ' + tplName(tpl.t)});
   if (!draft.next || draft.next <= today()) $('l-next').value = addDays(3);
   drawLog();
