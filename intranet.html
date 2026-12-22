@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>XIVIIV Solutions team hub</title>
-<meta name="claude:search" content="An internal team hub for a small web studio that sells website redesigns to local businesses. Teammates sign in, track leads in a drag-and-drop sales pipeline, assign each lead to a person, see which follow-ups are overdue or due today, open each won client straight into an 11-phase build tracker that flags tasks waiting on the client, and keep outreach scripts and email templates in a playbook. A lightweight CRM and project tracker like a simple Trello or Pipedrive, in ice blue and deep ink with a pink accent.">
+<meta name="claude:search" content="An internal team hub for a small web studio that sells website redesigns to local businesses. Teammates sign in, track leads in a drag-and-drop sales pipeline, assign each lead to a person, see which follow-ups are overdue or due today, open each won client straight into an 11-phase build tracker that flags tasks waiting on the client and builds a site kit for Wix or Squarespace, and keep outreach scripts and email templates in a playbook. A lightweight CRM and project tracker like a simple Trello or Pipedrive, in ice blue and deep ink with a pink accent.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="assets/xiviiv-favicon.svg" type="image/svg+xml">
@@ -762,7 +762,7 @@ function renderProject() {
     </section>`;
   };
   $('pd').innerHTML = `
-    <div class="pd-top"><a class="btn s" href="#projects">← Projects</a>${lead ? `<button class="btn s" data-lead="${esc(lead.id)}">Lead details</button><a class="btn s" href="#pipeline">Pipeline</a>` : ''}</div>
+    <div class="pd-top"><a class="btn s" href="#projects">← Projects</a><button class="btn s p" data-kit>Site kit</button>${lead ? `<button class="btn s" data-lead="${esc(lead.id)}">Lead details</button><a class="btn s" href="#pipeline">Pipeline</a>` : ''}</div>
     <label class="vh" for="pd-name">Project name</label><input id="pd-name" class="pd-name" value="${esc(p.name)}" autocomplete="off">
     <p class="pd-status">${st}</p>
     <div class="pd-dates"><label>Start<input type="date" id="pd-start" value="${esc(p.start)}"></label><label>Target launch<input type="date" id="pd-due" value="${esc(p.due)}"></label></div>
@@ -793,6 +793,7 @@ $('pd').addEventListener('click', async e => {
   if (b.dataset.ph != null) { const j = +b.dataset.ph; openPh.has(j) ? openPh.delete(j) : openPh.add(j); renderProject(); return; }
   if (b.dataset.goph != null) { const j = +b.dataset.goph; openPh.add(j); renderProject(); $('ph' + j)?.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if (b.dataset.lead) return openLead(b.dataset.lead);
+  if (b.hasAttribute('data-kit')) return openKit(byId('projects', projSel));
   if (b.hasAttribute('data-addps')) return addPStep();
   if (b.hasAttribute('data-allph')) { const all = openPh.size >= PHASES.length; openPh = all ? new Set([-2]) : new Set([...PHASES.keys(), -1]); renderProject(); return; }
   if (b.hasAttribute('data-mailul')) {
@@ -989,6 +990,142 @@ $('l-mailb').addEventListener('click', e => {
   if (!copied) toast(/\[[^\]\n]{1,40}\]/.test(text) ? 'Gmail draft opened. Fill in the [brackets] before sending.' : 'Gmail draft opened. Logged, with a follow-up in 3 days.');
 });
 $('l-check').addEventListener('click', () => { const url = $('l-site').value.trim(), id = editing.id; $('dlg').close(); goCheck(url, id); });
+
+/* ---------------------------------------------------------------- site kit
+   Everything a teammate needs to build the client's site in Wix or Squarespace:
+   their details and form answers, a sitemap for their industry, draft copy in the
+   client's language, SEO titles, a photo checklist and a launch checklist.
+   Opens in a new tab; every block is editable and has its own Copy button. */
+const KIT_PAGES = {
+  'Restaurant / café': [['Home','Inicio'],['Menu','Menú'],['Order or reserve','Pedidos o reservas'],['About','Nosotros'],['Contact','Contacto']],
+  'Salon / barber': [['Home','Inicio'],['Services and prices','Servicios y precios'],['Book online','Reservar cita'],['Gallery','Galería'],['About','Nosotros'],['Contact','Contacto']],
+  'Trades / contractor': [['Home','Inicio'],['Services','Servicios'],['Service area','Zona de servicio'],['Reviews','Reseñas'],['About','Nosotros'],['Get a quote','Pida un presupuesto']],
+  'Clinic / dental': [['Home','Inicio'],['Services','Servicios'],['Our team','Nuestro equipo'],['New patients','Pacientes nuevos'],['Insurance','Seguros'],['Contact','Contacto']],
+  'Retail shop': [['Home','Inicio'],['Products','Productos'],['Visit us','Visítenos'],['About','Nosotros'],['Contact','Contacto']],
+  'Gym / studio': [['Home','Inicio'],['Classes and schedule','Clases y horarios'],['Pricing','Precios'],['Coaches','Entrenadores'],['Contact','Contacto']],
+  'Professional services': [['Home','Inicio'],['Services','Servicios'],['About','Nosotros'],['Reviews','Reseñas'],['Book a call','Agende una llamada']],
+  'Other': [['Home','Inicio'],['Services','Servicios'],['About','Nosotros'],['Reviews','Reseñas'],['Contact','Contacto']]
+};
+const KIT_CTA = {
+  'Restaurant / café': ['Order online','Ordene en línea'], 'Salon / barber': ['Book now','Reserve su cita'],
+  'Trades / contractor': ['Get a free quote','Pida un presupuesto gratis'], 'Clinic / dental': ['Book an appointment','Pida una cita'],
+  'Retail shop': ['Visit us today','Visítenos hoy'], 'Gym / studio': ['Try a free class','Pruebe una clase gratis'],
+  'Professional services': ['Book a free call','Agende una llamada gratis'], 'Other': ['Call us today','Llámenos hoy']
+};
+const KIT_PHOTOS = {
+  'Restaurant / café': ['Storefront from the street','Dining room, bright and tidy','5 to 10 best dishes, close up, daylight','Team or chef at work','Menu as text (not a PDF)'],
+  'Salon / barber': ['Storefront and sign','Stations, clean and bright','6 to 12 before-and-after or finished looks','Team photos','Price list as text'],
+  'Trades / contractor': ['Van or truck with logo','6 to 12 finished jobs (before and after if possible)','Team on the job','Licenses or certifications','List of towns served'],
+  'Clinic / dental': ['Building and entrance','Reception and treatment rooms','Each doctor or provider, head and shoulders','Team photo','Insurance plans accepted, as text'],
+  'Retail shop': ['Storefront and sign','Inside the shop, wide shot','Best-selling products','Owner or team','Opening hours and address'],
+  'Gym / studio': ['Outside and entrance','Main floor or studio, wide shot','Classes in action (with permission)','Each coach','Class schedule and prices as text'],
+  'Professional services': ['Office or meeting space','Each person, head and shoulders','Team photo','Logos of clients they may show, with permission','Services and prices as text'],
+  'Other': ['Storefront or workplace','Their work or products, 6 to 12 photos','Owner and team','Anything that shows the business at its best']
+};
+const KA = (a, k) => (a[k] || '').trim();
+function mergeAnswers(rows) {
+  const out = {answers:{}, files:{}, folder:'', count:rows.length, last:''};
+  rows.slice().sort((x,y) => (x.submitted_at || x.created_at).localeCompare(y.submitted_at || y.created_at)).forEach(r => {
+    for (const [k,v] of Object.entries(r.answers || {})) if (String(v).trim()) out.answers[k] = String(v);
+    for (const [k,v] of Object.entries(r.files || {})) out.files[k] = (out.files[k] || 0) + (+v || 0);
+    if (r.folder_url) out.folder = r.folder_url;
+    out.last = r.submitted_at || r.created_at;
+  });
+  return out;
+}
+async function openKit(p) {
+  const w = window.open('', '_blank');  // open now, while the click still counts, then fill it in
+  if (!w) return toast('Your browser blocked the new tab. Allow pop-ups for the hub and try again.');
+  w.document.write('<p style="font:16px sans-serif;padding:24px">Building the site kit…</p>');
+  const lead = byId('leads', p.leadId), name = lead?.biz || p.name;
+  let got = {answers:{}, files:{}, folder:'', count:0, last:''}, note = '';
+  if (sb) {
+    const {data, error} = await sb.from('client_answers').select('*').ilike('business', name.replace(/[\\%_]/g, c => '\\' + c));
+    if (error) note = 'Couldn’t load the client’s form answers: ' + error.message;
+    else got = mergeAnswers(data || []);
+  } else note = 'Demo mode: client form answers only load in the live hub.';
+  w.document.open(); w.document.write(kitHTML(p, lead, name, got, note)); w.document.close();
+  if (lead) { const l = clone(lead); l.log = l.log || []; if (!(l.log[0]?.t === 'Made a site kit' && l.log[0].d === today())) { l.log.unshift({d:today(), t:'Made a site kit'}); put('leads', l); } }
+}
+function kitHTML(p, lead, name, got, note) {
+  const a = got.answers, es = lead?.lang === 'es', L = (en, sp) => es ? sp : en;
+  const ind = KIT_PAGES[lead?.ind] ? lead.ind : 'Other';
+  const pages = KIT_PAGES[ind].map(x => L(x[0], x[1])), cta = L(...KIT_CTA[ind]);
+  const offer = KA(a, 'In one sentence, what do customers pay you for?'), ideal = KA(a, 'Who is your ideal customer?');
+  const addr = KA(a, 'Business address and opening hours'), reach = KA(a, 'Best phone and email for your website');
+  const liked = KA(a, '3 to 5 websites you like, and what you like about each'), registrar = KA(a, 'Where is your domain registered?');
+  const extra = KA(a, 'Anything else we should know?'), contact = KA(a, 'Your name') || lead?.contact || '';
+  const phone = lead?.phone || (reach.match(/\+?\(?\d[\d\s().-]{7,}\d/) || [''])[0].trim(), email = lead?.email || (reach.match(/[^\s@·,;]+@[^\s@·,;]+\.[a-z]{2,}/i) || [''])[0];
+  const town = (addr.match(/,\s*([A-Za-zÀ-ÿ .'-]+),?\s*(?:FL|Florida)\b/i) || [])[1]?.trim() || '[Town]';
+  const what = offer || L('[What they do, in one sentence]', '[Lo que hacen, en una frase]');
+  const indWord = ind === 'Other' ? L('local business', 'negocio local') : ({ 'Restaurant / café':L('restaurant','restaurante'), 'Salon / barber':L('salon','salón'), 'Trades / contractor':L('contractor','contratista'), 'Clinic / dental':L('clinic','clínica'), 'Retail shop':L('shop','tienda'), 'Gym / studio':L('gym','gimnasio'), 'Professional services':L('professional services','servicios profesionales') })[ind];
+  const date = new Date().toLocaleDateString(undefined, {year:'numeric', month:'long', day:'numeric'});
+  const cut = (s, n) => s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s;
+  const block = (title, body, hint = '') => `<section class="b"><div class="bh"><h2>${title}</h2><button class="cp" type="button">Copy</button></div>${hint ? `<p class="hint">${hint}</p>` : ''}<div class="bb" contenteditable>${body}</div></section>`;
+  const row = (k, v) => `<tr><th>${esc(k)}</th><td>${v ? esc(v).replace(/\n/g, '<br>') : '<span class="miss">Missing: ask the client</span>'}</td></tr>`;
+  const filesList = Object.entries(got.files).map(([k,v]) => `${esc(k.trim())}: ${v} file${v === 1 ? '' : 's'}`).join('<br>');
+  const lang = es ? 'Spanish' : 'English';
+
+  const basics = `<table>${row('Business', name)}${row('Contact', contact)}${row('Phone', phone)}${row('Email', email)}${row('Phone and email for the site', reach)}${row('Address and hours', addr)}${row('Current website', lead?.site && !/^(none|n\/a|-)$/i.test(lead.site) ? lead.site : '')}${row('Domain registered at', registrar)}${row('Anything else', extra)}</table>`;
+  const sitemap = `<ol>${pages.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p>${esc(L('Main button on every page', 'Botón principal en cada página'))}: <b>${esc(cta)}</b></p>`;
+  const home = `<p><b>${esc(L('Headline', 'Título'))}:</b> ${esc(name)}: ${esc(what)}</p>
+    <p><b>${esc(L('Subheadline', 'Subtítulo'))}:</b> ${esc(ideal ? L(`For ${ideal}, right here in ${town}.`, `Para ${ideal}, aquí mismo en ${town}.`) : L(`Your ${indWord} in ${town}.`, `Su ${indWord} en ${town}.`))}</p>
+    <p><b>${esc(L('Button', 'Botón'))}:</b> ${esc(cta)}${phone ? ` · ${esc(L('Call', 'Llamar'))} ${esc(phone)}` : ''}</p>
+    <p><b>${esc(L('Why us (3 short points)', 'Por qué nosotros (3 puntos cortos)'))}:</b><br>• ${esc(L('[Years in business or local roots]', '[Años en el negocio o raíces locales]'))}<br>• ${esc(L('[What customers praise most in reviews]', '[Lo que más elogian los clientes en sus reseñas]'))}<br>• ${esc(L('[Something only they offer]', '[Algo que solo ellos ofrecen]'))}</p>`;
+  const about = `<p>${esc(L(
+    `${name} ${offer ? 'helps ' + (ideal || 'customers in ' + town) + ': ' + offer.replace(/\.$/, '') + '.' : 'is a ' + indWord + ' in ' + town + '.'} [Add how it started and who runs it, in the owner’s words.] We’d love to see you${addr ? ' at ' + addr.split('\n')[0] : ''}.`,
+    `${name} ${offer ? 'atiende a ' + (ideal || 'clientes en ' + town) + ': ' + offer.replace(/\.$/, '') + '.' : 'es un ' + indWord + ' en ' + town + '.'} [Agregue cómo empezó y quién lo dirige, con las palabras del dueño.] Será un gusto recibirle${addr ? ' en ' + addr.split('\n')[0] : ''}.`))}</p>`;
+  const contactCopy = `<p>${esc(L('Call or text', 'Llame o escriba'))}: ${esc(phone || '[phone]')}<br>${esc(L('Email', 'Correo'))}: ${esc(email || '[email]')}<br>${esc(addr || L('[Address and hours]', '[Dirección y horario]')).replace(/\n/g, '<br>')}</p><p>${esc(L('We usually reply the same day.', 'Normalmente respondemos el mismo día.'))} [${esc(L('Check this is true', 'Confirme que sea cierto'))}]</p>`;
+  const seo = `<table>${pages.map((pg, i) => {
+    const t = i === 0 ? `${name} | ${indWord.replace(/^\w/, c => c.toUpperCase())} ${L('in', 'en')} ${town}` : `${pg} | ${name}`;
+    const d = i === 0 ? cut(`${name}: ${what.replace(/\.$/, '')}. ${cta}${phone ? ' · ' + phone : ''}.`, 155) : cut(`${pg} – ${name}, ${indWord} ${L('in', 'en')} ${town}. ${cta}.`, 155);
+    return `<tr><th>${esc(pg)}</th><td><b>${esc(t)}</b><br><span class="d">${esc(d)}</span></td></tr>`; }).join('')}</table>`;
+  const photos = `<p>${got.folder ? `<a href="${esc(got.folder)}" target="_blank" rel="noopener">Open their Drive folder</a>` : 'No uploads yet. Send them the upload link from the build tracker.'}${filesList ? '<br>Received so far: ' + filesList : ''}</p><ul class="cl">${KIT_PHOTOS[ind].map(x => `<li>☐ ${esc(x)}</li>`).join('')}</ul>`;
+  const design = `<p><b>Sites they like:</b><br>${liked ? esc(liked).replace(/\n/g, '<br>') : '<span class="miss">Missing: ask the client</span>'}</p><p><b>Colors and fonts:</b> take them from the logo. Pick one main color, one dark text color and one accent for buttons.</p><p><b>Template:</b> choose a Wix or Squarespace template made for a ${esc(({ 'Restaurant / café':'restaurant','Salon / barber':'salon','Trades / contractor':'contractor','Clinic / dental':'clinic','Retail shop':'shop','Gym / studio':'gym','Professional services':'professional services' })[ind] || 'local business')} with a big photo at the top and the main button visible without scrolling on a phone.</p>`;
+  const launch = `<ul class="cl">${['Built and checked in mobile view first','Phone number is a tap-to-call link on every page','Main button (' + cta + ') on every page','Contact form sends to the client’s inbox: send a test','SEO title and description entered for every page','Favicon uploaded (from the logo)','Domain connected' + (registrar ? ' (registered at ' + registrar + ')' : '') + ' and SSL on','Google Business Profile website link points to the new site','Old site redirected or taken down','Run Site check on the new site in the hub: aim for 80 or more','Client walked through how to edit their own text and photos'].map(x => `<li>☐ ${esc(x)}</li>`).join('')}</ul>`;
+
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Site kit: ${esc(name)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#dff1f7;color:#06222e;font:15px/1.55 Inter,Arial,sans-serif}
+.top{background:#06222e;color:#dff1f7;padding:20px}.top .w{max-width:900px;margin:0 auto;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:end}
+h1,h2{font-family:"Space Grotesk",Arial,sans-serif;margin:0;line-height:1.15}h1{font-size:30px}.top p{margin:4px 0 0;color:#9fbfcb;font-size:14px}
+.top button{font:600 14px Inter,sans-serif;background:#ff2e7e;color:#fff;border:0;border-radius:999px;padding:10px 18px;cursor:pointer}
+main{max-width:900px;margin:0 auto;padding:20px;display:grid;gap:16px}
+.note{background:#fff3f7;border-left:5px solid #ff2e7e;padding:12px 16px;border-radius:10px}
+.b{background:#fff;border-radius:16px;padding:18px 20px;border:1px solid #b9dce8;break-inside:avoid}
+.bh{display:flex;justify-content:space-between;align-items:center;gap:12px}.bh h2{font-size:19px}
+.cp{font:600 13px Inter,sans-serif;background:#dff1f7;color:#06222e;border:1px solid #b9dce8;border-radius:999px;padding:7px 14px;cursor:pointer}
+.hint{color:#3d5a66;font-size:13px;margin:4px 0 0}.bb{margin-top:10px}.bb:focus{outline:2px solid #ff2e7e;outline-offset:4px;border-radius:6px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:8px 10px 8px 0;border-top:1px solid #e3eef2;font-size:14px}th{width:30%;color:#3d5a66;font-weight:600}
+.miss{color:#c4262e;font-weight:600}.d{color:#3d5a66}.cl{list-style:none;padding:0;margin:0;display:grid;gap:6px}a{color:#e01a66}
+@media print{body{background:#fff}.top button,.cp{display:none}.top{background:#fff;color:#06222e;border-bottom:3px solid #ff2e7e}.b{border:0;padding:8px 0}}
+</style></head><body>
+<div class="top"><div class="w"><div><h1>Site kit: ${esc(name)}</h1><p>${esc(ind)} · copy in ${lang} · made ${esc(date)}${got.count ? ` · ${got.count} form submission${got.count > 1 ? 's' : ''}` : ''}</p></div><button onclick="print()">Print or save as PDF</button></div></div>
+<main>
+${note ? `<p class="note">${esc(note)}</p>` : !got.count ? '<p class="note">The client hasn’t filled in the upload form yet, so their answers are missing. Send them the upload link from the build tracker, then make the kit again.</p>' : ''}
+${block('1. Client details', basics, 'From the lead and their upload form. Red means ask the client.')}
+${block('2. Sitemap', sitemap, `Pages for a ${esc(ind.toLowerCase())} site, in ${lang}. Add or drop pages to match the quote.`)}
+${block('3. Home page copy', home, `Draft in ${lang}. Replace every [bracket] and read it out loud once.`)}
+${block('4. About page copy', about)}
+${block('5. Contact page copy', contactCopy)}
+${block('6. SEO titles and descriptions', seo, 'Paste into each page’s SEO settings in Wix or Squarespace. Titles under 60 characters, descriptions under 155.')}
+${block('7. Photos', photos, 'Tick off what you have. Ask the client for the rest before design starts.')}
+${block('8. Design direction', design)}
+${block('9. Launch checklist', launch, 'Everything here maps to a task in the build tracker.')}
+</main>
+<script>
+document.addEventListener('click', async e => {
+  const b = e.target.closest('.cp'); if (!b) return;
+  const t = b.closest('.b').querySelector('.bb');
+  try { await navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([t.innerHTML], {type:'text/html'}), 'text/plain': new Blob([t.innerText], {type:'text/plain'})})]); }
+  catch (err) { try { await navigator.clipboard.writeText(t.innerText); } catch (e2) { const r = document.createRange(); r.selectNodeContents(t); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = 'Press Ctrl+C'; return; } }
+  b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1500);
+});
+<\/script>
+</body></html>`;
+}
 
 /* ================================================================ project dialog */
 function openProject(leadId) {
