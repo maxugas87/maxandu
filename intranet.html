@@ -439,6 +439,7 @@ const STARTER = [
   ['Email: meeting confirmation', `Subject: Confirmed: our chat about [Business name]’s website\n\nHi [Name],\n\nThanks for making time. Confirming we’re meeting on [day and time] [at your place / by phone / on video: link].\n\nIt’ll take about 15–20 minutes. If you can, have a think about:\n• what customers ask you most often\n• anything you wish your website did (bookings, orders, menus)\n\nTalk soon,\n[Your name]`],
   ['Email: quote follow-up', `Subject: Your website quote from XIVIIV Solutions\n\nHi [Name],\n\nI wanted to check whether you had any questions about the quote I sent for [Business name]’s new website.\n\nHappy to adjust the scope to fit your budget, or walk through it on a quick call. If it helps, we can usually start within two weeks of saying yes.\n\nThanks,\n[Your name]`],
   ['Email: closing the file', `Subject: Should I close your file?\n\nHi [Name],\n\nI haven’t heard back, so I’m guessing a new website isn’t a priority for [Business name] right now. Completely fine.\n\nI’ll close your file for now. If anything changes, just reply to this email and we’ll pick it up.\n\nAll the best,\n[Your name]`],
+  ['Email: send us your files', `Subject: Send us your files for the new [Business name] website\n\nHi [Name],\n\nTo get your new website moving, we need a few things from you: your logo, some photos, and any reviews or menus you’d like on the site.\n\nUpload them here. It takes about 5 minutes, and you can come back and send more later:\n[Upload link]\n\nThe form asks you to sign in with a Google account so you can attach files. Your business name is already filled in, so please leave it as it is.\n\nPlease don’t put any passwords in the form. If we need access to your domain or hosting, we’ll set that up with you separately.\n\nThanks,\n[Your name]`],
   ['Email: welcome aboard', `Subject: Welcome aboard, [Name]!\n\nHi [Name],\n\nThanks for choosing XIVIIV Solutions for [Business name]’s new website. We’re excited to get started.\n\nNext steps:\n1. We’ll send a short questionnaire about your business and customers\n2. You send over your logo, photos and any text you’d like to keep\n3. We book a kickoff call to agree on the pages and timeline\n\nAny questions, just reply here.\n\n[Your name]`]
 ];
 
@@ -742,7 +743,7 @@ function renderProject() {
     <p class="pd-status">${st}</p>
     <div class="pd-dates"><label>Start<input type="date" id="pd-start" value="${esc(p.start)}"></label><label>Target launch<input type="date" id="pd-due" value="${esc(p.due)}"></label></div>
     <div class="pd-box"><b>Client upload link</b>${link
-      ? `<div class="pd-link"><code id="pd-ul">${esc(link)}</code><button class="btn s p" data-copyul>Copy link</button></div>`
+      ? `<div class="pd-link"><code id="pd-ul">${esc(link)}</code><button class="btn s p" data-mailul>${lead?.email ? 'Email it to ' + esc(lead.contact?.split(' ')[0] || lead.email) : 'Email it'}</button><button class="btn s" data-copyul>Copy link</button></div>`
       : `<p class="m" style="color:var(--soft);margin:4px 0 0">Add your upload form link to <code>uploadFormUrl</code> in config.js (with CLIENTNAME where the business name goes) and each client gets their own link here.</p>`}</div>
     ${i.wait.length ? `<div class="pd-box wait"><b>Waiting on ${esc(name)} (${i.wait.length})</b><ul>${i.wait.map(s => `<li>${esc(s.t)}</li>`).join('')}</ul></div>` : ''}
     ${i.phased ? `<div class="pbars">${PHASES.map((ph, j) => { const ks = p.steps.filter(s => s.ph === j), pc = ks.length ? Math.round(ks.filter(s => s.done).length / ks.length * 100) : 0; return `<button class="pbar" data-goph="${j}"><span>${esc(ph.t)}</span><span class="prog"><i style="width:${pc}%"></i></span><span>${pc}%</span></button>`; }).join('')}</div>` : ''}
@@ -770,6 +771,17 @@ $('pd').addEventListener('click', async e => {
   if (b.dataset.lead) return openLead(b.dataset.lead);
   if (b.hasAttribute('data-addps')) return addPStep();
   if (b.hasAttribute('data-allph')) { const all = openPh.size >= PHASES.length; openPh = all ? new Set([-2]) : new Set([...PHASES.keys(), -1]); renderProject(); return; }
+  if (b.hasAttribute('data-mailul')) {
+    const p = byId('projects', projSel), lead = byId('leads', p?.leadId);
+    if (!lead) return toast('Link this project to a lead first, so the email knows who to go to.');
+    if (!lead.email) { toast('Add their email address, then press Email again.'); return openLead(lead.id); }
+    const tpl = S.plays.find(x => /send us your files/i.test(x.t)) || {t:'Email: send us your files', b: STARTER.find(x => /send us your files/i.test(x[0]))[1]};
+    const text = fillTemplate(tpl.b, lead).replace(/^\s+/, '');
+    gmailDraft(lead.email, text);
+    const l = clone(lead); l.log = l.log || []; l.log.unshift({d:today(), t:'Emailed: Send us your files'}); put('leads', l);
+    toast(/\[[^\]\n]{1,40}\]/.test(text) ? 'Gmail draft opened. Fill in the [brackets] before sending.' : 'Gmail draft opened and logged on the lead.');
+    return;
+  }
   if (b.hasAttribute('data-copyul')) { try { await navigator.clipboard.writeText($('pd-ul').textContent); toast('Upload link copied'); } catch { toast('Couldn’t copy. Select the link and copy it.'); } return; }
   if (b.hasAttribute('data-delp')) { const old = clone(byId('projects', projSel)); location.hash = 'projects'; del('projects', old.id); toast('Project deleted', () => put('projects', old, true)); }
 });
@@ -867,6 +879,7 @@ function fillTemplate(text, l) {
     'your name': sb ? label(myEmail()) : null,
     'business mailing address': CFG.mailingAddress || null,
     'site problems': problems,
+    'upload link': uploadLink(l.biz || '') || null,
   };
   return text.replace(/\[([^\]\n]{1,40})\]/g, (m, k) => map[k.trim().toLowerCase()] ?? m);
 }
@@ -885,6 +898,13 @@ $('l-mail').addEventListener('click', () => {
   if (open) drawMailMenu();
 });
 $('l-email').addEventListener('input', () => { if (!$('l-mailw').hidden) drawMailMenu(); });
+function gmailDraft(to, text) {
+  const m = text.match(/^subject:\s*(.*)\n?/i);
+  const subject = m ? m[1].trim() : '', body = m ? text.slice(m[0].length).replace(/^\n+/, '') : text;
+  const q = new URLSearchParams({view:'cm', fs:'1', to, su:subject, body});
+  if (sb) q.set('authuser', myEmail());
+  window.open('https://mail.google.com/mail/?' + q.toString().replace(/\+/g, '%20'), '_blank', 'noopener');
+}
 $('l-mailb').addEventListener('click', e => {
   const b = e.target.closest('[data-tpl]'); if (!b) return;
   const tpl = byId('plays', b.dataset.tpl); if (!tpl) return;
