@@ -178,6 +178,32 @@ create policy "team reads answers" on public.client_answers for select to authen
 drop policy if exists "team deletes answers" on public.client_answers;
 create policy "team deletes answers" on public.client_answers for delete to authenticated using (private.is_team_member());
 
+-- ---------------------------------------------------------------- find leads queue
+-- The hub's Find leads button adds a row here; a scheduled Claude run works through the
+-- pending rows each weekday morning and adds the businesses it finds to public.leads.
+create table if not exists public.lead_requests (
+  id           uuid primary key default gen_random_uuid(),
+  what         text not null check (length(what) between 2 and 120),
+  area         text not null check (length(area) between 2 and 120),
+  min_rating   numeric not null default 4 check (min_rating between 0 and 5),
+  min_reviews  int not null default 20 check (min_reviews between 0 and 10000),
+  website      text not null default 'none' check (website in ('none','weak','any')),
+  how_many     int not null default 20 check (how_many between 1 and 50),
+  notes        text not null default '' check (length(notes) <= 500),
+  status       text not null default 'pending' check (status in ('pending','working','done','failed')),
+  result       text not null default '' check (length(result) <= 2000),
+  added        int not null default 0,
+  requested_by text default (auth.jwt() ->> 'email'),
+  created_at   timestamptz not null default now(),
+  done_at      timestamptz
+);
+revoke all on public.lead_requests from anon, authenticated;
+grant select, insert, update, delete on public.lead_requests to authenticated;
+alter table public.lead_requests enable row level security;
+drop policy if exists "team manages lead requests" on public.lead_requests;
+create policy "team manages lead requests" on public.lead_requests
+  for all to authenticated using (private.is_team_member()) with check (private.is_team_member());
+
 -- ---------------------------------------------------------------- privileges
 
 grant usage on schema public to anon, authenticated;
