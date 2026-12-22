@@ -72,6 +72,8 @@ create table if not exists public.projects (
 );
 
 alter table public.projects add column if not exists start date;
+-- Added later: which language to email a lead in.
+alter table public.leads add column if not exists lang text not null default 'en' check (lang in ('en','es'));
 
 create table if not exists public.plays (
   id         uuid primary key default gen_random_uuid(),

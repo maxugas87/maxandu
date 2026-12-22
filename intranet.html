@@ -340,6 +340,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
     <label>Industry<select id="l-ind"></select></label>
     <label>Phone<input id="l-phone" type="tel"></label>
     <label>Email<input id="l-email" type="email"></label>
+    <label>Language for emails<select id="l-lang"><option value="en">English</option><option value="es">Español</option></select></label>
     <label>Current website<input id="l-site" placeholder="none, or www.example.com"></label>
     <label>Source<select id="l-src"></select></label>
     <label>Stage<select id="l-stage"></select></label>
@@ -453,7 +454,15 @@ const STARTER = [
   ['Email: quote follow-up', `Subject: Your website quote from XIVIIV Solutions\n\nHi [Name],\n\nI wanted to check whether you had any questions about the quote I sent for [Business name]’s new website.\n\nHappy to adjust the scope to fit your budget, or walk through it on a quick call. If it helps, we can usually start within two weeks of saying yes.\n\nThanks,\n[Your name]`],
   ['Email: closing the file', `Subject: Should I close your file?\n\nHi [Name],\n\nI haven’t heard back, so I’m guessing a new website isn’t a priority for [Business name] right now. Completely fine.\n\nI’ll close your file for now. If anything changes, just reply to this email and we’ll pick it up.\n\nAll the best,\n[Your name]`],
   ['Email: send us your files', `Subject: Send us your files for the new [Business name] website\n\nHi [Name],\n\nTo get your new website moving, we need a few things from you: your logo, some photos, and any reviews or menus you’d like on the site.\n\nUpload them here. It takes about 5 minutes, and you can come back and send more later:\n[Upload link]\n\nThe form asks you to sign in with a Google account so you can attach files. Your business name is already filled in, so please leave it as it is.\n\nPlease don’t put any passwords in the form. If we need access to your domain or hosting, we’ll set that up with you separately.\n\nThanks,\n[Your name]`],
-  ['Email: welcome aboard', `Subject: Welcome aboard, [Name]!\n\nHi [Name],\n\nThanks for choosing XIVIIV Solutions for [Business name]’s new website. We’re excited to get started.\n\nNext steps:\n1. We’ll send a short questionnaire about your business and customers\n2. You send over your logo, photos and any text you’d like to keep\n3. We book a kickoff call to agree on the pages and timeline\n\nAny questions, just reply here.\n\n[Your name]`]
+  ['Email: welcome aboard', `Subject: Welcome aboard, [Name]!\n\nHi [Name],\n\nThanks for choosing XIVIIV Solutions for [Business name]’s new website. We’re excited to get started.\n\nNext steps:\n1. We’ll send a short questionnaire about your business and customers\n2. You send over your logo, photos and any text you’d like to keep\n3. We book a kickoff call to agree on the pages and timeline\n\nAny questions, just reply here.\n\n[Your name]`],
+  ['Cold email (Español): primer contacto', `Subject: Una idea para la página web de [Business name]\n\nHola [Name]:\n\nEstaba buscando [Business name] en mi teléfono y noté [un problema concreto: el menú es un PDF / la página no se lee bien en el celular / no aparece el horario].\n\nAyudamos a negocios locales como el suyo a resolver justo eso, normalmente en 2 a 4 semanas y por un precio fijo.\n\n¿Le gustaría que le enviara una revisión gratuita de una página sobre su sitio web, con lo primero que yo cambiaría? Sin compromiso.\n\nGracias,\n[Your name]\n\n¿No le interesa? Responda “no, gracias” y no le volveré a escribir.`],
+  ['Email (Español): seguimiento', `Subject: Re: Una idea para la página web de [Business name]\n\nHola [Name]:\n\nLe escribo de nuevo por si mi mensaje anterior se perdió. Con gusto le envío una revisión gratuita de una página sobre [website], con los dos o tres cambios que más clientes le traerían.\n\n¿Le sería útil?\n\nGracias,\n[Your name]\n\n¿No le interesa? Responda “no, gracias” y no le volveré a escribir.`],
+  ['Email (Español): su revisión gratuita del sitio web', `Subject: Su revisión gratuita del sitio web de [Business name]\n\nHola [Name]:\n\nComo le prometí, esto es lo que encontré al revisar [website] desde un teléfono:\n\n[Site problems]\n\nNinguno de estos puntos es difícil de arreglar, y juntos suelen hacer una gran diferencia en llamadas y reservas.\n\n¿Tendría 15 minutos esta semana para una llamada corta? Le puedo mostrar cómo podría verse una versión renovada.\n\nGracias,\n[Your name]\n\n¿No le interesa? Responda “no, gracias” y no le volveré a escribir.`],
+  ['Email (Español): confirmación de reunión', `Subject: Confirmado: nuestra conversación sobre la página web de [Business name]\n\nHola [Name]:\n\nGracias por su tiempo. Le confirmo que nos vemos el [día y hora] [en su negocio / por teléfono / por video: enlace].\n\nTomará unos 15 a 20 minutos. Si puede, piense antes en:\n• lo que sus clientes le preguntan con más frecuencia\n• lo que le gustaría que hiciera su página web (reservas, pedidos, menú)\n\nHasta pronto,\n[Your name]`],
+  ['Email (Español): seguimiento de cotización', `Subject: Su cotización de página web de XIVIIV Solutions\n\nHola [Name]:\n\nQuería saber si tiene alguna pregunta sobre la cotización que le envié para la nueva página web de [Business name].\n\nCon gusto ajustamos el alcance a su presupuesto, o se la explico en una llamada corta. Normalmente podemos empezar dentro de las dos semanas después de que nos diga que sí.\n\nGracias,\n[Your name]`],
+  ['Email (Español): cerrar el expediente', `Subject: ¿Cierro su expediente?\n\nHola [Name]:\n\nNo he recibido respuesta, así que imagino que una nueva página web no es prioridad para [Business name] en este momento. No hay ningún problema.\n\nPor ahora cerraré su expediente. Si algo cambia, responda a este correo y lo retomamos.\n\nMis mejores deseos,\n[Your name]`],
+  ['Email (Español): envíenos sus archivos', `Subject: Envíenos sus archivos para la nueva página web de [Business name]\n\nHola [Name]:\n\nPara avanzar con su nueva página web, necesitamos algunas cosas de usted: su logo, algunas fotos y cualquier reseña o menú que quiera en el sitio.\n\nSúbalos aquí. Toma unos 5 minutos, y puede volver a enviar más después:\n[Upload link]\n\nEl formulario le pedirá iniciar sesión con una cuenta de Google para poder adjuntar archivos. El nombre de su negocio ya aparece escrito, así que por favor déjelo tal como está.\n\nPor favor, no escriba contraseñas en el formulario. Si necesitamos acceso a su dominio o hosting, lo coordinaremos con usted por separado.\n\nGracias,\n[Your name]`],
+  ['Email (Español): bienvenida', `Subject: ¡Bienvenido/a, [Name]!\n\nHola [Name]:\n\nGracias por elegir a XIVIIV Solutions para la nueva página web de [Business name]. Estamos muy contentos de empezar.\n\nPróximos pasos:\n1. Le enviaremos un cuestionario corto sobre su negocio y sus clientes\n2. Usted nos envía su logo, fotos y cualquier texto que quiera conservar\n3. Agendamos una llamada inicial para acordar las páginas y el calendario\n\nSi tiene alguna pregunta, responda a este correo.\n\n[Your name]`]
 ];
 
 /* ================================================================ helpers */
@@ -522,12 +531,12 @@ function seed() {
    Every change goes through put/del. Demo mode saves to localStorage;
    team mode upserts or deletes the single changed row in Supabase.  */
 const toRow = {
-  leads: l => ({id:l.id, biz:l.biz, contact:l.contact||'', ind:l.ind||'', phone:l.phone||'', email:l.email||'', site:l.site||'', stage:STAGES.includes(l.stage)?l.stage:'New lead', value:(l.value===''||l.value==null||isNaN(+l.value))?null:+l.value, next:l.next||null, src:l.src||'', notes:l.notes||'', owner:l.owner||null, log:Array.isArray(l.log)?l.log:[], site_check:l.siteCheck||null}),
+  leads: l => ({id:l.id, lang:l.lang === 'es' ? 'es' : 'en', biz:l.biz, contact:l.contact||'', ind:l.ind||'', phone:l.phone||'', email:l.email||'', site:l.site||'', stage:STAGES.includes(l.stage)?l.stage:'New lead', value:(l.value===''||l.value==null||isNaN(+l.value))?null:+l.value, next:l.next||null, src:l.src||'', notes:l.notes||'', owner:l.owner||null, log:Array.isArray(l.log)?l.log:[], site_check:l.siteCheck||null}),
   projects: p => ({id:p.id, name:p.name, lead_id:p.leadId||null, start:p.start||null, due:p.due||null, steps:Array.isArray(p.steps)?p.steps:[]}),
   plays: p => ({id:p.id, t:p.t||'', b:p.b||''})
 };
 const fromRow = {
-  leads: r => ({id:r.id, biz:r.biz, contact:r.contact, ind:r.ind, phone:r.phone, email:r.email, site:r.site, stage:r.stage, value:r.value ?? '', next:r.next || '', src:r.src, notes:r.notes, owner:r.owner || '', log:r.log || [], siteCheck:r.site_check || null, updatedBy:r.updated_by || '', updatedAt:r.updated_at || ''}),
+  leads: r => ({id:r.id, lang:r.lang || 'en', biz:r.biz, contact:r.contact, ind:r.ind, phone:r.phone, email:r.email, site:r.site, stage:r.stage, value:r.value ?? '', next:r.next || '', src:r.src, notes:r.notes, owner:r.owner || '', log:r.log || [], siteCheck:r.site_check || null, updatedBy:r.updated_by || '', updatedAt:r.updated_at || ''}),
   projects: r => ({id:r.id, name:r.name, leadId:r.lead_id || '', start:r.start || (r.created_at||'').slice(0,10), due:r.due || '', steps:r.steps || []}),
   plays: r => ({id:r.id, t:r.t, b:r.b})
 };
@@ -652,7 +661,7 @@ function renderPipeline() {
       const ls = rows.filter(l => l.stage === st);
       const sum = ls.reduce((s,l)=>s+(+l.value||0),0);
       return `<div class="colm" data-stage="${esc(st)}"><h2>${esc(st)} <small>${ls.length} · ${money(sum)}</small></h2>${
-        ls.map(l => `<button class="lead" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.biz)}</b>${prodChip(l)}<span class="m">${esc(l.ind)}${l.contact?' · '+esc(l.contact):''}</span><span class="r"><span>${l.value!==''?money(l.value):''}</span><span class="rt">${scChip(l)}${l.next && OPEN.includes(l.stage)?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}${av(l.owner)}</span></span></button>`).join('') || '<p class="empty">Nothing here</p>'
+        ls.map(l => `<button class="lead" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.biz)}</b>${prodChip(l)}<span class="m">${esc(l.ind)}${l.contact?' · '+esc(l.contact):''}${l.lang==='es'?' · Español':''}</span><span class="r"><span>${l.value!==''?money(l.value):''}</span><span class="rt">${scChip(l)}${l.next && OPEN.includes(l.stage)?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}${av(l.owner)}</span></span></button>`).join('') || '<p class="empty">Nothing here</p>'
       }</div>`;
     }).join('');
   } else {
@@ -756,7 +765,7 @@ function renderProject() {
     <p class="pd-status">${st}</p>
     <div class="pd-dates"><label>Start<input type="date" id="pd-start" value="${esc(p.start)}"></label><label>Target launch<input type="date" id="pd-due" value="${esc(p.due)}"></label></div>
     <div class="pd-box"><b>Client upload link</b>${link
-      ? `<div class="pd-link"><code id="pd-ul">${esc(link)}</code><button class="btn s p" data-mailul>${lead?.email ? 'Email it to ' + esc(lead.contact?.split(' ')[0] || lead.email) : 'Email it'}</button><button class="btn s" data-copyul>Copy link</button></div>`
+      ? `<div class="pd-link"><code id="pd-ul">${esc(link)}</code><button class="btn s p" data-mailul>${lead?.email ? 'Email it to ' + esc(lead.contact?.split(' ')[0] || lead.email) : 'Email it'}${lead?.lang === 'es' ? ' (Español)' : ''}</button><button class="btn s" data-copyul>Copy link</button></div>`
       : `<p class="m" style="color:var(--soft);margin:4px 0 0">Add your upload form link to <code>uploadFormUrl</code> in config.js (with CLIENTNAME where the business name goes) and each client gets their own link here.</p>`}</div>
     ${i.wait.length ? `<div class="pd-box wait"><b>Waiting on ${esc(name)} (${i.wait.length})</b><ul>${i.wait.map(s => `<li>${esc(s.t)}</li>`).join('')}</ul></div>` : ''}
     ${i.phased ? `<div class="pbars">${PHASES.map((ph, j) => { const ks = p.steps.filter(s => s.ph === j), pc = ks.length ? Math.round(ks.filter(s => s.done).length / ks.length * 100) : 0; return `<button class="pbar" data-goph="${j}"><span>${esc(ph.t)}</span><span class="prog"><i style="width:${pc}%"></i></span><span>${pc}%</span></button>`; }).join('')}</div>` : ''}
@@ -788,9 +797,10 @@ $('pd').addEventListener('click', async e => {
     const p = byId('projects', projSel), lead = byId('leads', p?.leadId);
     if (!lead) return toast('Link this project to a lead first, so the email knows who to go to.');
     if (!lead.email) { toast('Add their email address, then press Email again.'); return openLead(lead.id); }
-    const tpl = S.plays.find(x => /send us your files/i.test(x.t)) || {t:'Email: send us your files', b: STARTER.find(x => /send us your files/i.test(x[0]))[1]};
+    const es = lead.lang === 'es', re = es ? /envíenos sus archivos/i : /send us your files/i;
+    const tpl = S.plays.find(x => re.test(x.t) && isES(x.t) === es) || {t:'', b: STARTER.find(x => re.test(x[0]))[1]};
     const text = fillTemplate(tpl.b, lead).replace(/^\s+/, '');
-    const copied = gmailDraft(lead.email, text, uploadLink(lead.biz || ''));
+    const copied = gmailDraft(lead.email, text, uploadLink(lead.biz || ''), lead.lang);
     const l = clone(lead); l.log = l.log || []; l.log.unshift({d:today(), t:'Emailed: Send us your files'}); put('leads', l);
     if (!copied) toast('Gmail draft opened and logged on the lead.');
     return;
@@ -813,7 +823,7 @@ function renderPlays() {
 /* ================================================================ lead dialog */
 const opt = (arr, sel) => arr.map(x => `<option${x===sel?' selected':''}>${esc(x)}</option>`).join('');
 $('fi').innerHTML = '<option value="">All industries</option>' + opt(INDUSTRIES);
-const F = ['biz','contact','ind','phone','email','site','stage','value','next','src','owner','notes'];
+const F = ['biz','contact','ind','phone','email','lang','site','stage','value','next','src','owner','notes'];
 let logDraft = [];
 
 function openLead(id) {
@@ -825,6 +835,7 @@ function openLead(id) {
   $('l-owner').innerHTML = '<option value="">Unassigned</option>' + people.map(e => `<option value="${esc(e)}">${esc(label(e))}</option>`).join('');
   $('l-src').innerHTML = opt(SOURCES.includes(l.src) || !l.src ? SOURCES : [...SOURCES, l.src], l.src);
   for (const f of F) $('l-'+f).value = l[f] ?? '';
+  if (!$('l-lang').value) $('l-lang').value = 'en';
   logDraft = clone(l.log || []);
   drawLog();
   $('lf-t').textContent = editing ? editing.biz : 'New lead';
@@ -879,9 +890,10 @@ $('l-site').addEventListener('input', syncCheckBtn);
    Playbook entries that start with "Subject:" are email templates. Picking one
    fills in the lead's details and opens a Gmail draft from the signed-in
    address; the branded letterhead comes from each person's Gmail signature. */
-const mailTemplates = () => S.plays.filter(p => /^\s*subject:/i.test(p.b || ''))
+const isES = t => /español|\(es\)/i.test(t || '');
+const mailTemplates = (lang = 'en') => S.plays.filter(p => /^\s*subject:/i.test(p.b || '') && isES(p.t) === (lang === 'es'))
   .sort((a,b) => (/^cold/i.test(b.t) - /^cold/i.test(a.t)) || a.t.localeCompare(b.t));
-const tplName = t => t.replace(/^email:\s*/i, '').replace(/^\w/, c => c.toUpperCase());
+const tplName = t => t.replace(/^email\s*(\(español\))?:\s*/i, '').replace(/\s*\(español\)/i, '').replace(/^\w/, c => c.toUpperCase());
 function fillTemplate(text, l) {
   const sc = l.siteCheck;
   const problems = sc?.pitches?.length ? sc.pitches.map(x => '• ' + x).join('\n') : sc?.fails?.length ? sc.fails.map(x => '• ' + x).join('\n') : null;
@@ -897,12 +909,13 @@ function fillTemplate(text, l) {
   return text.replace(/\[([^\]\n]{1,40})\]/g, (m, k) => map[k.trim().toLowerCase()] ?? m);
 }
 function drawMailMenu() {
-  const ts = mailTemplates();
+  const lang = $('l-lang').value === 'es' ? 'es' : 'en', ts = mailTemplates(lang), other = mailTemplates(lang === 'es' ? 'en' : 'es');
   const to = $('l-email').value.trim();
   $('l-mailto').textContent = to ? 'to ' + to : '';
   $('l-mailfrom').textContent = sb ? myEmail() : 'your Gmail';
   $('l-mailb').innerHTML = !to ? '<p class="m">Add their email address above first.</p>'
     : ts.length ? ts.map(p => `<button class="btn s" type="button" data-tpl="${esc(p.id)}">${esc(tplName(p.t))}</button>`).join('')
+      + (other.length ? `<details style="flex-basis:100%"><summary class="m" style="cursor:pointer">${lang === 'es' ? 'English templates' : 'Plantillas en español'}</summary><div class="mailb" style="margin-top:8px">${other.map(p => `<button class="btn s" type="button" data-tpl="${esc(p.id)}">${esc(tplName(p.t))}</button>`).join('')}</div></details>` : '')
     : '<p class="m">No email templates yet. In the Playbook, any entry whose text starts with “Subject:” becomes one.</p>';
 }
 $('l-mail').addEventListener('click', () => {
@@ -911,17 +924,18 @@ $('l-mail').addEventListener('click', () => {
   if (open) drawMailMenu();
 });
 $('l-email').addEventListener('input', () => { if (!$('l-mailw').hidden) drawMailMenu(); });
+$('l-lang').addEventListener('change', () => { if (!$('l-mailw').hidden) drawMailMenu(); });
 /* Opens a Gmail draft. If the email holds the client's upload link, the body is copied as
    formatted text with a "Click here to upload your files" button-link, ready to paste,
    because a Gmail draft opened from a link can only carry plain text. Returns true if copied. */
-function gmailDraft(to, text, link) {
+function gmailDraft(to, text, link, lang) {
   const m = text.match(/^subject:\s*(.*)\n?/i);
   const subject = m ? m[1].trim() : '';
   let body = m ? text.slice(m[0].length).replace(/^\n+/, '') : text, copied = false;
   if (link && body.includes(link) && window.ClipboardItem && navigator.clipboard?.write) {
-    const a = `<a href="${esc(link)}" style="display:inline-block;background:#ff2e7e;color:#06222e;font-weight:600;text-decoration:none;padding:10px 18px;border-radius:999px">Click here to upload your files</a>`;
+    const a = `<a href="${esc(link)}" style="display:inline-block;background:#ff2e7e;color:#06222e;font-weight:600;text-decoration:none;padding:10px 18px;border-radius:999px">${lang === 'es' ? 'Haga clic aquí para subir sus archivos' : 'Click here to upload your files'}</a>`;
     const html = '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5">' + esc(body).split(esc(link)).join(a).replace(/\n/g, '<br>') + '</div>';
-    const plain = body.split(link).join('Upload your files: ' + link);
+    const plain = body.split(link).join((lang === 'es' ? 'Suba sus archivos: ' : 'Upload your files: ') + link);
     try { copyRich(html, plain); MAIL = {html, plain}; body = ''; copied = true; } catch (e) {}
   }
   const q = new URLSearchParams({view:'cm', fs:'1', to, su:subject, body});
@@ -945,7 +959,7 @@ $('l-mailb').addEventListener('click', e => {
   // use what's in the form right now, even if not saved yet
   const draft = {...editing}; for (const f of F) draft[f] = $('l-'+f).value.trim();
   const text = fillTemplate(tpl.b, draft).replace(/^\s+/, '');
-  const copied = gmailDraft(draft.email, text, uploadLink(draft.biz || ''));
+  const copied = gmailDraft(draft.email, text, uploadLink(draft.biz || ''), draft.lang);
   logDraft.unshift({d:today(), t:'Emailed: ' + tplName(tpl.t)});
   if (!draft.next || draft.next <= today()) $('l-next').value = addDays(3);
   drawLog();
