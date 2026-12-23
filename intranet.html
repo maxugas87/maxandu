@@ -395,7 +395,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
     <label>How many<input id="f-many" type="number" min="1" max="50" value="20"></label>
     <label class="full">Anything else (optional)<input id="f-notes" maxlength="500" placeholder="e.g. Spanish-speaking owners, skip chains"></label>
     <div class="full" id="f-list"></div>
-    <div class="foot"><button class="btn s" type="button" id="f-cancel">Close</button><button class="btn s p" type="submit">Add to queue</button></div>
+    <div class="foot"><button class="btn s" type="button" id="f-new" hidden>Stop editing</button><button class="btn s" type="button" id="f-cancel">Close</button><button class="btn s p" type="submit" id="f-save">Add to queue</button></div>
   </form>
 </dialog>
 
@@ -991,21 +991,59 @@ async function drawFindList() {
   const el = $('f-list');
   if (!sb) { el.innerHTML = '<p class="m" style="color:var(--soft)">Find leads works in the live hub only.</p>'; return; }
   el.innerHTML = '<p class="m" style="color:var(--soft)">Loading recent requests…</p>';
-  const {data, error} = await sb.from('lead_requests').select('*').order('created_at', {ascending:false}).limit(8);
+  const {data, error} = await sb.from('lead_requests').select('*').order('created_at', {ascending:false}).limit(20);
+  if (!error) FREQ = data;
   if (error) { el.innerHTML = `<p class="m">Couldn’t load requests: ${esc(error.message)}</p>`; return; }
   const tag = {pending:['Waiting',''], working:['Working','ok'], done:['Done','ok'], failed:['Failed','late']};
   el.innerHTML = data.length ? `<h3 style="font:600 15px var(--head);margin:6px 0">Recent requests</h3><ul style="list-style:none;padding:0;margin:0;display:grid;gap:8px">${data.map(r => `<li style="border-top:1px solid var(--line);padding-top:8px">
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><b>${esc(r.how_many)} ${esc(r.what)} · ${esc(r.area)}</b><span class="tag ${tag[r.status][1]}">${tag[r.status][0]}${r.status === 'done' ? ' · ' + esc(r.added) + ' added' : ''}</span></div>
     <span class="m" style="color:var(--soft);font-size:13px">${r.min_rating > 0 ? esc(r.min_rating) + '+ stars · ' : ''}${esc(r.min_reviews)}+ reviews · ${WEB_LABEL[r.website]} · asked ${esc(nice(String(r.created_at).slice(0,10)))}${r.requested_by ? ' by ' + esc(r.requested_by.split('@')[0]) : ''}</span>
     ${r.result ? `<p style="margin:4px 0 0;font-size:14px">${esc(r.result)}</p>` : ''}
-    ${r.status === 'pending' ? `<button class="btn s x" type="button" data-fdel="${esc(r.id)}" style="margin-top:4px">Cancel request</button>` : ''}</li>`).join('')}</ul>` : '<p class="m" style="color:var(--soft)">No requests yet.</p>';
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${
+      r.status === 'pending' ? `<button class="btn s" type="button" data-fedit="${esc(r.id)}">Edit</button><button class="btn s x" type="button" data-fdel="${esc(r.id)}">Cancel request</button>`
+      : r.status === 'working' ? '<span class="m" style="color:var(--soft);font-size:13px">Claude is working on this one right now.</span>'
+      : `<button class="btn s" type="button" data-fagain="${esc(r.id)}">Run again</button><button class="btn s" type="button" data-fcopy="${esc(r.id)}">Copy to new</button><button class="btn s x" type="button" data-fdel="${esc(r.id)}">Delete</button>`
+    }</div></li>`).join('')}</ul>` : '<p class="m" style="color:var(--soft)">No requests yet.</p>';
 }
-$('findl').addEventListener('click', () => { $('fform').reset(); $('fdlg').showModal(); $('f-what').focus(); drawFindList(); });
+let FREQ = [], FEDIT = null;
+function fillFind(r) {
+  $('f-what').value = r.what; $('f-area').value = r.area; $('f-rating').value = String(+r.min_rating);
+  if ($('f-rating').selectedIndex < 0) $('f-rating').value = '4';
+  $('f-reviews').value = r.min_reviews; $('f-web').value = r.website; $('f-many').value = r.how_many; $('f-notes').value = r.notes || '';
+}
+function setFindMode(r) {
+  FEDIT = r ? r.id : null;
+  $('f-save').textContent = r ? 'Save changes' : 'Add to queue';
+  $('f-new').hidden = !r;
+}
+$('findl').addEventListener('click', () => { $('fform').reset(); setFindMode(null); $('fdlg').showModal(); $('f-what').focus(); drawFindList(); });
 $('f-cancel').addEventListener('click', () => $('fdlg').close());
+$('f-new').addEventListener('click', () => { $('fform').reset(); setFindMode(null); $('f-what').focus(); });
 $('f-list').addEventListener('click', async e => {
-  const b = e.target.closest('[data-fdel]'); if (!b || !sb) return;
-  const {error} = await sb.from('lead_requests').delete().eq('id', b.dataset.fdel).eq('status', 'pending');
-  toast(error ? 'Couldn’t cancel: ' + error.message : 'Request cancelled'); drawFindList();
+  const b = e.target.closest('button'); if (!b || !sb) return;
+  const id = b.dataset.fedit || b.dataset.fcopy || b.dataset.fagain || b.dataset.fdel; if (!id) return;
+  const r = FREQ.find(x => x.id === id); if (!r) return drawFindList();
+  if (b.dataset.fedit || b.dataset.fcopy) {
+    fillFind(r); setFindMode(b.dataset.fedit ? r : null);
+    $('f-what').focus(); $('fform').scrollIntoView({block:'start', behavior:'smooth'});
+    return toast(b.dataset.fedit ? 'Editing the request. Press Save changes when done.' : 'Copied. Change what you like, then press Add to queue.');
+  }
+  if (b.dataset.fdel && b.dataset.armed !== '1') {
+    b.dataset.armed = '1'; b.textContent = r.status === 'pending' ? 'Tap again to cancel' : 'Tap again to delete';
+    setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = r.status === 'pending' ? 'Cancel request' : 'Delete'; } }, 4000);
+    return;
+  }
+  b.disabled = true;
+  if (b.dataset.fagain) {
+    const {data, error} = await sb.from('lead_requests').update({status:'pending', result:'', added:0, done_at:null})
+      .eq('id', id).in('status', ['done','failed']).select('id');
+    toast(error ? 'Couldn’t queue it again: ' + error.message : data.length ? 'Queued again. Leads already in the pipeline will be skipped.' : 'That request changed meanwhile. Here’s the latest.');
+  } else {
+    const {data, error} = await sb.from('lead_requests').delete().eq('id', id).neq('status', 'working').select('id');
+    if (FEDIT === id) { $('fform').reset(); setFindMode(null); }
+    toast(error ? 'Couldn’t delete: ' + error.message : data.length ? (r.status === 'pending' ? 'Request cancelled' : 'Request deleted. Leads it added stay in the pipeline.') : 'Claude has started on that one, so it can’t be removed now.');
+  }
+  drawFindList();
 });
 $('fform').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1014,10 +1052,16 @@ $('fform').addEventListener('submit', async e => {
     min_reviews:Math.max(0, Math.min(10000, +$('f-reviews').value || 0)), website:$('f-web').value,
     how_many:Math.max(1, Math.min(50, +$('f-many').value || 20)), notes:$('f-notes').value.trim()};
   if (row.what.length < 2 || row.area.length < 2) return toast('Add the type of business and the area.');
-  const {error} = await sb.from('lead_requests').insert(row);
-  if (error) return toast('Couldn’t add the request: ' + error.message);
-  toast('Added. Claude will add these leads on the next weekday morning.');
-  $('f-what').value = ''; $('f-notes').value = ''; drawFindList();
+  if (FEDIT) {
+    const {data, error} = await sb.from('lead_requests').update(row).eq('id', FEDIT).eq('status', 'pending').select('id');
+    if (error) return toast('Couldn’t save: ' + error.message);
+    toast(data.length ? 'Changes saved.' : 'Claude has already started on that request, so it can’t be edited now.');
+  } else {
+    const {error} = await sb.from('lead_requests').insert(row);
+    if (error) return toast('Couldn’t add the request: ' + error.message);
+    toast('Added. Claude will add these leads on the next weekday morning.');
+  }
+  $('fform').reset(); setFindMode(null); drawFindList();
 });
 function copyRich(html, plain) {
   return navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([html], {type:'text/html'}), 'text/plain': new Blob([plain], {type:'text/plain'})})])

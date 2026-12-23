@@ -204,6 +204,44 @@ drop policy if exists "team manages lead requests" on public.lead_requests;
 create policy "team manages lead requests" on public.lead_requests
   for all to authenticated using (private.is_team_member()) with check (private.is_team_member());
 
+-- Google Places search for the Find leads run. The API key lives in Vault as
+-- google_places_key (add it in the dashboard, never here). Only the database
+-- owner can call it: the hub's keys cannot, so nobody can spend the quota from
+-- the browser. It stops at 200 searches a day (reset at midnight Pacific).
+create table if not exists public.places_calls (
+  id bigint generated always as identity primary key,
+  called_at timestamptz not null default now()
+);
+alter table public.places_calls enable row level security;
+revoke all on table public.places_calls from anon, authenticated;
+
+create or replace function public.places_text_search(q text, page_token text default null)
+returns bigint language plpgsql security definer set search_path = '' as $$
+declare
+  k text; rid bigint; used int;
+  daily_cap constant int := 200;
+begin
+  perform pg_advisory_xact_lock(hashtext('places_text_search'));
+  select count(*) into used from public.places_calls
+   where called_at >= (date_trunc('day', now() at time zone 'America/Los_Angeles') at time zone 'America/Los_Angeles');
+  if used >= daily_cap then
+    raise exception 'Daily Google Places limit reached (% searches today). Try again tomorrow.', used;
+  end if;
+  select decrypted_secret into k from vault.decrypted_secrets where name = 'google_places_key' limit 1;
+  if k is null then raise exception 'Vault secret google_places_key not found'; end if;
+  insert into public.places_calls default values;
+  select net.http_post(
+    url := 'https://places.googleapis.com/v1/places:searchText',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'X-Goog-Api-Key', k,
+      'X-Goog-FieldMask', 'places.id,places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.rating,places.userRatingCount,places.websiteUri,places.primaryType,places.businessStatus,nextPageToken'),
+    body := jsonb_strip_nulls(jsonb_build_object('textQuery', q, 'pageSize', 20, 'pageToken', page_token)),
+    timeout_milliseconds := 15000
+  ) into rid;
+  return rid;  -- read the answer from net._http_response where id = rid, a few seconds later
+end;
+$$;
+revoke all on function public.places_text_search(text, text) from public, anon, authenticated;
+
 -- ---------------------------------------------------------------- privileges
 
 grant usage on schema public to anon, authenticated;
