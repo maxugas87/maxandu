@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>XIVIIV Solutions team hub</title>
-<meta name="claude:search" content="An internal team hub for a small web studio that sells website redesigns to local businesses. Teammates sign in, track leads in a drag-and-drop sales pipeline, assign each lead to a person, see which follow-ups are overdue or due today, open each won client straight into an 11-phase build tracker that flags tasks waiting on the client and builds a site kit for Wix or Squarespace, and keep outreach scripts and email templates in a playbook. A lightweight CRM and project tracker like a simple Trello or Pipedrive, in ice blue and deep ink with a pink accent.">
+<meta name="claude:search" content="An internal team hub for a small web studio that sells website redesigns to local businesses. Teammates sign in, track leads in a drag-and-drop sales pipeline, assign each lead to a person, see which follow-ups are overdue or due today, open each won client straight into an 11-phase build tracker that flags tasks waiting on the client and builds a site kit for Wix or Squarespace, with a timer that tracks hours worked per client, and keep outreach scripts and email templates in a playbook. A lightweight CRM and project tracker like a simple Trello or Pipedrive, in ice blue and deep ink with a pink accent.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="assets/xiviiv-favicon.svg" type="image/svg+xml">
@@ -149,6 +149,13 @@ a.proj{color:inherit;text-decoration:none;cursor:pointer}a.proj:hover{border-col
 .phh h3{font:600 18px var(--head);margin:0}.phh .m{font-size:13px;color:var(--soft)}.phh .tag{margin-left:auto}
 .phase .checks{padding:0 18px 12px}.phase.closed .checks{display:none}
 .checks small{display:block;color:var(--soft);font-size:13px}
+.tbox .trow{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.tclock{font:700 32px var(--head);font-variant-numeric:tabular-nums;color:var(--pinkd)}
+.tbox input{min-height:40px}.tlog{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
+.tlog li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:6px;font-size:14px}
+.tlog .tn{flex:1 1 140px;color:var(--soft)}.tlog input{width:5.5em;min-height:34px;padding:4px 6px}
+#tchip{display:inline-flex;gap:6px;align-items:center;background:var(--pink);color:#fff;border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px;text-decoration:none;font-variant-numeric:tabular-nums}
+#tchip .tcn{max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
 .cl{display:inline-block;font-size:11px;font-weight:600;color:var(--pinkd);border:1px solid currentColor;border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:1px}
 
 .plays{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:16px}
@@ -235,6 +242,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
       <a href="#playbook" data-v="playbook">Playbook</a>
       <a href="#check" data-v="check">Site check</a>
     </nav>
+    <a id="tchip" hidden title="Your running timer"></a>
     <button class="btn s acct" id="acct" hidden>Account</button>
   </div>
 </header>
@@ -433,7 +441,7 @@ const CFG = window.MAXANDU_CONFIG || {};
 const REMOTE = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
 const LIB = 'vendor/supabase-js-2.120.0.js';  // @supabase/supabase-js 2.120.0, UMD build from npm
 const KEY = 'maxandu-hub-v1';
-const KINDS = ['leads','projects','plays'];
+const KINDS = ['leads','projects','plays','time_entries'];
 const STAGES = ['New lead','Contacted','Meeting booked','Proposal sent','Won','Lost'];
 const OPEN = STAGES.slice(0,4);
 const INDUSTRIES = ['Restaurant / café','Salon / barber','Trades / contractor','Clinic / dental','Retail shop','Gym / studio','Professional services','Other'];
@@ -500,7 +508,7 @@ const dueClass = d => !d ? '' : d < today() ? 'late' : d === today() ? 'today' :
 const dueLabel = d => !d ? '' : d < today() ? 'Overdue · ' + nice(d) : d === today() ? 'Today' : nice(d);
 
 /* ================================================================ state */
-let S = {sample:false, leads:[], projects:[], plays:[]};
+let S = {sample:false, leads:[], projects:[], plays:[], time_entries:[]};
 let sb = null, me = '', started = false, channel = null, recovering = false;
 const DEMO_TEAM = [{email:'you@example.com', name:'You'}, {email:'sam@example.com', name:'Sam'}];
 let TEAM = [];
@@ -536,7 +544,7 @@ function seed() {
     L('Green Leaf Landscaping','Tom B.','Trades / contractor','Lost',2200,'','Phone call','greenleafland.com','Went with nephew who “does websites”. Check back in 6 months.')
   ];
   leads.forEach((l,i) => l.owner = i === 6 ? '' : i % 3 === 1 ? 'sam@example.com' : 'you@example.com');
-  return {
+  const out = {
     sample:true, leads,
     projects:[
       {id:uid(), name:'Rosa’s Bakery website rebuild', leadId:leads[0].id, start:addDays(-30), due:addDays(12), steps:TPL.full.map((t,i) => ({...t, done:i<24 && i!==9}))},
@@ -544,6 +552,10 @@ function seed() {
     ],
     plays: STARTER.map(([t,b]) => ({id:uid(), t, b}))
   };
+  const rosa = out.projects[0].id, at = (d, h, mins) => { const x = parse(addDays(d)); x.setHours(h); return [x.toISOString(), new Date(+x + mins*6e4).toISOString()]; };
+  out.time_entries = [[-20,10,90,'Kickoff call and sitemap'],[-12,14,150,'Homepage design'],[-5,9,195,'Building pages'],[-2,13,75,'Menu page']]
+    .map(([d,h,m,note]) => { const [a,b] = at(d,h,m); return {id:uid(), projectId:rosa, who:'you@example.com', start:a, end:b, note}; });
+  return out;
 }
 
 /* ================================================================ data layer
@@ -552,12 +564,14 @@ function seed() {
 const toRow = {
   leads: l => ({id:l.id, lang:l.lang === 'es' ? 'es' : 'en', biz:l.biz, contact:l.contact||'', ind:l.ind||'', phone:l.phone||'', email:l.email||'', site:l.site||'', stage:STAGES.includes(l.stage)?l.stage:'New lead', value:(l.value===''||l.value==null||isNaN(+l.value))?null:+l.value, next:l.next||null, src:l.src||'', notes:l.notes||'', owner:l.owner||null, log:Array.isArray(l.log)?l.log:[], site_check:l.siteCheck||null}),
   projects: p => ({id:p.id, name:p.name, lead_id:p.leadId||null, start:p.start||null, due:p.due||null, steps:Array.isArray(p.steps)?p.steps:[]}),
-  plays: p => ({id:p.id, t:p.t||'', b:p.b||''})
+  plays: p => ({id:p.id, t:p.t||'', b:p.b||''}),
+  time_entries: e => ({id:e.id, project_id:e.projectId, who:e.who||'', started_at:e.start, ended_at:e.end||null, note:e.note||''})
 };
 const fromRow = {
   leads: r => ({id:r.id, lang:r.lang || 'en', biz:r.biz, contact:r.contact, ind:r.ind, phone:r.phone, email:r.email, site:r.site, stage:r.stage, value:r.value ?? '', next:r.next || '', src:r.src, notes:r.notes, owner:r.owner || '', log:r.log || [], siteCheck:r.site_check || null, updatedBy:r.updated_by || '', updatedAt:r.updated_at || ''}),
   projects: r => ({id:r.id, name:r.name, leadId:r.lead_id || '', start:r.start || (r.created_at||'').slice(0,10), due:r.due || '', steps:r.steps || []}),
-  plays: r => ({id:r.id, t:r.t, b:r.b})
+  plays: r => ({id:r.id, t:r.t, b:r.b}),
+  time_entries: r => ({id:r.id, projectId:r.project_id, who:r.who || '', start:r.started_at, end:r.ended_at || '', note:r.note || ''})
 };
 
 function persistLocal() { if (!sb) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -652,6 +666,7 @@ function render() {
   for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.v === (view === 'project' ? 'projects' : view));
   for (const v of VIEWS) $('v-'+v).hidden = v !== view;
   ({pipeline:renderPipeline, followups:renderFollowups, projects:renderProjects, project:renderProject, playbook:renderPlays, check:renderCheck})[view]();
+  drawTimerChip();
 }
 
 function filtered() {
@@ -737,6 +752,53 @@ function prodChip(l) {
   const i = pinfo(p);
   return `<span class="pp">In production · ${i.pct}% · ${esc(i.label)}${i.wait.length ? ' · ' + i.wait.length + ' waiting on client' : ''}</span>`;
 }
+/* ---------------------------------------------------------------- time tracking */
+const msOf = e => Math.max(0, (e.end ? Date.parse(e.end) : Date.now()) - Date.parse(e.start));
+const hm = ms => { const m = Math.round(ms / 6e4); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') + 'm' : ''); };
+const clock = ms => { const t = Math.floor(ms / 1000); return Math.floor(t / 3600) + ':' + String(Math.floor(t / 60) % 60).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+const myRunning = () => S.time_entries.find(e => !e.end && e.who === myEmail());
+const projMs = id => S.time_entries.filter(e => e.projectId === id).reduce((a, e) => a + msOf(e), 0);
+function startTimer(projectId) {
+  const r = myRunning();
+  if (r && r.projectId === projectId) return;
+  if (r) put('time_entries', {...r, end:new Date().toISOString()});
+  put('time_entries', {id:uid(), projectId, who:myEmail(), start:new Date().toISOString(), end:'', note:''}, true);
+  if (r) toast('Stopped the timer on ' + (byId('projects', r.projectId)?.name || 'the other project') + ' and started this one.');
+}
+function stopTimer(note) {
+  const r = myRunning(); if (!r) return;
+  put('time_entries', {...r, end:new Date().toISOString(), note:(note ?? r.note ?? '').slice(0, 300)});
+}
+function timeBox(p) {
+  const es = S.time_entries.filter(e => e.projectId === p.id).sort((a, b) => b.start.localeCompare(a.start));
+  const total = es.reduce((a, e) => a + msOf(e), 0), mine = es.filter(e => e.who === myEmail()).reduce((a, e) => a + msOf(e), 0);
+  const weekAgo = Date.now() - 7 * 864e5, week = es.filter(e => Date.parse(e.start) > weekAgo).reduce((a, e) => a + msOf(e), 0);
+  const run = myRunning(), here = run && run.projectId === p.id, others = es.filter(e => !e.end && e.who !== myEmail());
+  const lead = byId('leads', p.leadId), val = +lead?.value || 0, hrs = total / 36e5;
+  const who = e => esc(TEAM.find(t => t.email === e.who)?.name || e.who.split('@')[0] || '?');
+  const long = here && msOf(run) > 8 * 36e5;
+  return `<div class="pd-box tbox">
+    <div class="trow"><div><b>Time on this project</b><div class="m" style="color:var(--soft);font-size:14px">Total ${hm(total)}${TEAM.length > 1 ? ' · you ' + hm(mine) : ''} · last 7 days ${hm(week)}${val && hrs >= 0.5 ? ` · $${Math.round(val / hrs).toLocaleString()}/hour so far on $${val.toLocaleString()}` : ''}</div></div>
+      ${here ? `<div class="tclock" data-since="${esc(run.start)}">${clock(msOf(run))}</div>` : ''}</div>
+    ${here ? `<div class="pd-link"><input id="t-note" placeholder="What are you working on?" maxlength="300" value="${esc(run.note)}" aria-label="What you're working on"><button class="btn s p" data-tstop>Stop</button></div>`
+      : `<div class="pd-link"><button class="btn s p" data-tstart>▶ Start timer</button>${run ? `<span class="m" style="color:var(--soft);font-size:13px">Your timer is running on ${esc(byId('projects', run.projectId)?.name || 'another project')}. Starting here stops that one.</span>` : ''}</div>`}
+    ${long ? `<p class="m" style="color:var(--pinkd);margin:8px 0 0">This timer has been running over 8 hours. Forgot to stop it? Stop it, then fix the time below.</p>` : ''}
+    ${others.length ? `<p class="m" style="margin:8px 0 0;font-size:14px">${others.map(e => `${who(e)}’s timer is running here (<span data-since="${esc(e.start)}">${clock(msOf(e))}</span>)`).join(' · ')}</p>` : ''}
+    <details id="tlogd" style="margin-top:10px"${tlogOpen ? ' open' : ''}><summary class="m" style="cursor:pointer">Time log (${es.length}) and add time by hand</summary>
+      <div class="pd-link" style="margin-top:8px"><input id="t-date" type="date" value="${today()}" aria-label="Date" style="flex:0 0 auto;width:auto"><input id="t-h" type="number" min="0" max="24" placeholder="Hours" aria-label="Hours" style="flex:0 0 6em"><input id="t-m" type="number" min="0" max="59" placeholder="Min" aria-label="Minutes" style="flex:0 0 6em"><input id="t-mnote" maxlength="300" placeholder="Note (optional)" aria-label="Note"><button class="btn s" data-tadd>Add</button></div>
+      <ul class="tlog">${es.map(e => `<li><span>${esc(nice(ymdLocal(e.start)))}</span><span>${who(e)}</span><b>${e.end ? hm(msOf(e)) : '<span data-since="' + esc(e.start) + '">' + clock(msOf(e)) + '</span>'}</b><span class="tn">${esc(e.note)}</span>${e.end ? `<input type="number" min="1" max="1440" value="${Math.round(msOf(e) / 6e4)}" data-tfix="${esc(e.id)}" aria-label="Minutes" title="Minutes: change to fix"><button class="btn s x" data-tdel="${esc(e.id)}" aria-label="Delete this entry">×</button>` : ''}</li>`).join('') || '<li class="m" style="color:var(--soft)">No time logged yet.</li>'}</ul>
+    </details>
+  </div>`;
+}
+let tlogOpen = false;
+document.addEventListener('toggle', e => { if (e.target.id === 'tlogd') tlogOpen = e.target.open; }, true);
+const ymdLocal = iso => { const d = new Date(iso); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function drawTimerChip() {
+  const r = myRunning(), el = $('tchip'); if (!el) return;
+  el.hidden = !r;
+  if (r) { el.href = '#project-' + r.projectId; el.innerHTML = `⏱ <span data-since="${esc(r.start)}">${clock(msOf(r))}</span> <span class="tcn">${esc(byId('projects', r.projectId)?.name || '')}</span>`; }
+}
+setInterval(() => { for (const el of document.querySelectorAll('[data-since]')) el.textContent = clock(Date.now() - Date.parse(el.dataset.since)); }, 1000);
 const uploadLink = name => { const u = CFG.uploadFormUrl || ''; return /^https:\/\//.test(u) ? u.replace('CLIENTNAME', encodeURIComponent(name)) : ''; };
 
 function renderProjects() {
@@ -750,6 +812,7 @@ function renderProjects() {
       <p class="m">${lead ? esc(lead.biz) + ' · ' : ''}${p.due ? 'Launch ' + esc(nice(p.due)) : 'No launch date'}${i.left > 0 && !i.done ? ' · ' + i.left + ' days left' : ''}</p>
       <div><div class="prog"><i style="width:${i.pct}%"></i></div><p class="m" style="margin-top:4px">${i.pct}% · ${i.cur >= 0 ? esc(PHASES[i.cur].t) : i.n + ' of ' + p.steps.length + ' done'}</p></div>
       ${i.wait.length ? `<span class="waitn">${i.wait.length} waiting on client</span>` : ''}
+      ${projMs(p.id) ? `<span class="m" style="color:var(--soft);font-size:13px">⏱ ${hm(projMs(p.id))} logged${myRunning()?.projectId === p.id ? ' · timer running' : ''}</span>` : ''}
     </a>`;
   }).join('') || `<p class="empty">No ${f==='done'?'finished':f==='active'?'active':''} projects. Win a lead, then start a project from it.</p>`;
 }
@@ -783,6 +846,7 @@ function renderProject() {
     <label class="vh" for="pd-name">Project name</label><input id="pd-name" class="pd-name" value="${esc(p.name)}" autocomplete="off">
     <p class="pd-status">${st}</p>
     <div class="pd-dates"><label>Start<input type="date" id="pd-start" value="${esc(p.start)}"></label><label>Target launch<input type="date" id="pd-due" value="${esc(p.due)}"></label></div>
+    ${timeBox(p)}
     <div class="pd-box"><b>Client upload link</b>${link
       ? `<div class="pd-link"><code id="pd-ul">${esc(link)}</code><button class="btn s p" data-mailul>${lead?.email ? 'Email it to ' + esc(lead.contact?.split(' ')[0] || lead.email) : 'Email it'}${lead?.lang === 'es' ? ' (Español)' : ''}</button><button class="btn s" data-copyul>Copy link</button></div>`
       : `<p class="m" style="color:var(--soft);margin:4px 0 0">Add your upload form link to <code>uploadFormUrl</code> in config.js (with CLIENTNAME where the business name goes) and each client gets their own link here.</p>`}</div>
@@ -799,18 +863,32 @@ $('pd').addEventListener('change', e => {
   if (t.dataset.pstep != null) { p.steps[+t.dataset.pstep].done = t.checked; put('projects', p); $('pd').querySelector(`[data-pstep="${t.dataset.pstep}"]`)?.focus(); return; }
   if (t.id === 'pd-start' || t.id === 'pd-due') { p[t.id === 'pd-start' ? 'start' : 'due'] = t.value; put('projects', p); $(t.id)?.focus(); }
   if (t.id === 'pd-name' && t.value.trim()) { p.name = t.value.trim(); put('projects', p); }
+  if (t.dataset.tfix) { const e = byId('time_entries', t.dataset.tfix), m = Math.round(+t.value); if (e && m >= 1 && m <= 1440) { put('time_entries', {...e, end:new Date(Date.parse(e.start) + m * 6e4).toISOString()}); toast('Time updated to ' + hm(m * 6e4)); } }
 });
 function addPStep() {
   const v = $('pd-new').value.trim(), p0 = byId('projects', projSel); if (!v || !p0) return;
   const p = clone(p0); p.steps.push({t: v, done: false}); openPh.add(-1); put('projects', p); $('pd-new')?.focus();
 }
-$('pd').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pd-new') addPStep(); });
+$('pd').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'pd-new') addPStep();
+  if (e.key === 'Enter' && e.target.id === 't-note') { const r = myRunning(); if (r) { put('time_entries', {...r, note:e.target.value.trim().slice(0, 300)}); toast('Note saved'); } }
+});
 $('pd').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.ph != null) { const j = +b.dataset.ph; openPh.has(j) ? openPh.delete(j) : openPh.add(j); renderProject(); return; }
   if (b.dataset.goph != null) { const j = +b.dataset.goph; openPh.add(j); renderProject(); $('ph' + j)?.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if (b.dataset.lead) return openLead(b.dataset.lead);
   if (b.hasAttribute('data-kit')) return openKit(byId('projects', projSel));
+  if (b.hasAttribute('data-tstart')) return startTimer(projSel);
+  if (b.hasAttribute('data-tstop')) return stopTimer($('t-note')?.value.trim());
+  if (b.dataset.tdel) { const old = byId('time_entries', b.dataset.tdel); if (old) { del('time_entries', old.id); toast('Time entry deleted', () => put('time_entries', old)); } return; }
+  if (b.hasAttribute('data-tadd')) {
+    const mins = (+$('t-h').value || 0) * 60 + (+$('t-m').value || 0);
+    if (mins <= 0 || mins > 1440) return toast('Enter hours and/or minutes (up to 24 hours).');
+    const st = parse($('t-date').value || today()); st.setHours(9);
+    put('time_entries', {id:uid(), projectId:projSel, who:myEmail(), start:st.toISOString(), end:new Date(+st + mins * 6e4).toISOString(), note:$('t-mnote').value.trim()}, true);
+    toast(hm(mins * 6e4) + ' added'); return;
+  }
   if (b.hasAttribute('data-addps')) return addPStep();
   if (b.hasAttribute('data-allph')) { const all = openPh.size >= PHASES.length; openPh = all ? new Set([-2]) : new Set([...PHASES.keys(), -1]); renderProject(); return; }
   if (b.hasAttribute('data-mailul')) {
@@ -1269,7 +1347,7 @@ $('vb').addEventListener('click', () => { mode = 'board'; renderPipeline(); });
 $('vl').addEventListener('click', () => { mode = 'list'; renderPipeline(); });
 $('clear-sample').addEventListener('click', () => {
   const before = clone(S);
-  S = {sample:false, leads:[], projects:[], plays:S.plays}; persistLocal(); render();
+  S = {sample:false, leads:[], projects:[], plays:S.plays, time_entries:[]}; persistLocal(); render();
   toast('Sample data cleared. Playbook kept.', () => { S = before; persistLocal(); render(); });
 });
 
@@ -1325,7 +1403,7 @@ $('plays').addEventListener('click', async e => {
 
 /* ================================================================ backup */
 $('exp').addEventListener('click', () => {
-  const data = {leads:S.leads, projects:S.projects, plays:S.plays};
+  const data = {leads:S.leads, projects:S.projects, plays:S.plays, time_entries:S.time_entries};
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `xiviiv-hub-${today()}.json`;
@@ -1763,7 +1841,7 @@ if (REMOTE) bootRemote();
 else {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   if (!S || !Array.isArray(S.leads)) S = seed();
-  S.projects ||= []; S.plays ||= [];
+  S.projects ||= []; S.plays ||= []; S.time_entries ||= [];
   TEAM = DEMO_TEAM; fillWho();
   started = true; persistLocal(); route();
 }

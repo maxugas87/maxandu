@@ -242,6 +242,31 @@ end;
 $$;
 revoke all on function public.places_text_search(text, text) from public, anon, authenticated;
 
+-- ---------------------------------------------------------------- time tracking
+-- One row per stretch of work on a project. ended_at is empty while a timer is running.
+create table if not exists public.time_entries (
+  id          uuid primary key default gen_random_uuid(),
+  project_id  uuid not null references public.projects(id) on delete cascade,
+  who         text not null default lower(coalesce(auth.jwt() ->> 'email', '')),
+  started_at  timestamptz not null,
+  ended_at    timestamptz,
+  note        text not null default '' check (length(note) <= 300),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  updated_by  text,
+  check (ended_at is null or ended_at >= started_at)
+);
+create index if not exists time_entries_project_idx on public.time_entries (project_id);
+drop trigger if exists time_entries_touch on public.time_entries;
+create trigger time_entries_touch before insert or update on public.time_entries
+  for each row execute function public.touch();
+revoke all on public.time_entries from anon, authenticated;
+grant select, insert, update, delete on public.time_entries to authenticated;
+alter table public.time_entries enable row level security;
+drop policy if exists "team manages time" on public.time_entries;
+create policy "team manages time" on public.time_entries
+  for all to authenticated using (private.is_team_member()) with check (private.is_team_member());
+
 -- ---------------------------------------------------------------- privileges
 
 grant usage on schema public to anon, authenticated;
@@ -303,7 +328,7 @@ do $$
 declare t text;
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
-    foreach t in array array['leads','projects','plays'] loop
+    foreach t in array array['leads','projects','plays','time_entries'] loop
       if not exists (
         select 1 from pg_publication_tables
         where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t
