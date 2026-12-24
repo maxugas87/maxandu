@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Request a change · XIVIIV Solutions</title>
+<meta name="description" content="Clients of XIVIIV Solutions: request a fix or a change to your website.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="assets/xiviiv-favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
+<meta name="theme-color" content="#06222e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e4f4f9);--soft:light-dark(#3d5a66,#9fbfcb);--card:light-dark(#fff,#0b2f3e);--line:light-dark(#b9dce8,#164556);--pink:#ff2e7e;--pinkd:light-dark(#c2185b,#ff7aaa);--head:"Space Grotesk",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:#06222e;color:#e4f4f9}
+.top{max-width:760px;margin:0 auto;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top img{height:30px;display:block}
+.lang{display:flex;gap:4px;background:#0b2f3e;border-radius:999px;padding:3px}
+.lang button{font:600 14px Inter,sans-serif;border:0;border-radius:999px;padding:8px 14px;min-height:40px;background:transparent;color:#9fbfcb;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--pink);color:#fff}
+.hero{max-width:760px;margin:0 auto;padding:16px 20px 30px}
+h1{font:700 clamp(32px,6vw,46px)/1.05 var(--head);margin:0 0 12px}
+.hero p{margin:0;color:#9fbfcb;max-width:60ch}
+main{max-width:760px;margin:0 auto;padding:28px 20px 48px}
+.cover{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:24px}
+@media(max-width:560px){.cover{grid-template-columns:minmax(0,1fr)}}
+.cover div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:15px}
+.cover b{display:block;font:600 17px var(--head);margin-bottom:2px}
+form{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:560px){form{grid-template-columns:minmax(0,1fr)}}
+label{display:grid;gap:5px;font-size:14px;font-weight:600}
+label small{font-weight:400;color:var(--soft)}
+.full{grid-column:1/-1}
+input,textarea,select{font:16px Inter,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%}
+textarea{min-height:140px;resize:vertical}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.urg{display:flex;gap:8px;flex-wrap:wrap}
+.urg label{display:flex;align-items:center;gap:8px;font-weight:500;border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer}
+.urg input{width:auto;min-height:0}
+.send{font:600 16px Inter,sans-serif;background:var(--pink);color:#fff;border:0;border-radius:999px;padding:12px 24px;min-height:48px;cursor:pointer;justify-self:start}
+.send:disabled{opacity:.6}
+#ok{grid-column:1/-1;margin:0;font-weight:600;min-height:1.5em}
+.hp{position:absolute;left:-9999px}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:0 20px 32px}
+footer a{color:var(--pinkd)}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><a href="./"><img src="assets/xiviiv-logo-white.svg" alt="XIVIIV Solutions"></a>
+    <div class="lang" role="group" aria-label="Language / Idioma"><button type="button" id="l-en" aria-pressed="true">English</button><button type="button" id="l-es" aria-pressed="false">Español</button></div></div>
+  <div class="hero"><h1 data-t="h1">Request a change to your website</h1><p data-t="intro">For XIVIIV Solutions clients. Tell us what you’d like fixed or changed and we’ll reply within one business day.</p></div>
+</header>
+<main>
+  <div class="cover">
+    <div><b data-t="c1h">First 14 days after launch</b><span data-t="c1">Anything that’s broken or not working as built is fixed free.</span></div>
+    <div><b data-t="c2h">Care plan clients</b><span data-t="c2">Changes like new text, photos or hours are included up to your plan’s monthly time.</span></div>
+  </div>
+  <form id="f" novalidate>
+    <label>Business name<span data-t="biz" hidden></span><input id="f-biz" required maxlength="200" autocomplete="organization"></label>
+    <label><span data-t="name">Your name</span><input id="f-name" maxlength="120" autocomplete="name"></label>
+    <label class="full"><span data-t="email">Email</span><small data-t="emailh">Use the email we have on file, so we can find your project.</small><input id="f-email" type="email" required maxlength="200" autocomplete="email"></label>
+    <label class="full"><span data-t="page">Which page or part of the site?</span><input id="f-page" maxlength="300" data-ph="pageph" placeholder="e.g. the menu page, the contact form, the top of the home page"></label>
+    <label class="full"><span data-t="req">What would you like changed?</span><textarea id="f-req" required maxlength="4000" data-ph="reqph" placeholder="Be as specific as you can: what it says now, and what it should say or do instead."></textarea></label>
+    <fieldset class="full" style="border:0;padding:0;margin:0"><legend style="font-size:14px;font-weight:600;margin-bottom:6px" data-t="urg">How urgent is it?</legend>
+      <div class="urg"><label><input type="radio" name="u" value="low"><span data-t="u1">Whenever you can</span></label><label><input type="radio" name="u" value="normal" checked><span data-t="u2">This week</span></label><label><input type="radio" name="u" value="urgent"><span data-t="u3">Urgent: the site is broken</span></label></div></fieldset>
+    <label class="full"><span data-t="link">Screenshot or link (optional)</span><small data-t="linkh">Paste a link to a screenshot (Google Drive, Dropbox, iCloud) or to the page.</small><input id="f-link" maxlength="500" inputmode="url"></label>
+    <label class="hp" aria-hidden="true">Leave empty<input id="f-hp" tabindex="-1" autocomplete="off"></label>
+    <p class="full" style="margin:0;font-size:14px;color:var(--soft)" data-t="pw">Please don’t include passwords here. If we need a login, we’ll arrange it with you separately.</p>
+    <button class="send" id="f-send" type="submit" data-t="send">Send request</button>
+    <p id="ok" role="status" aria-live="polite"></p>
+  </form>
+</main>
+<footer><span data-t="foot">Not a client yet?</span> <a href="./#contact" data-t="foota">Get a free website check</a> · <a href="privacy.html" data-t="priv">Privacy</a></footer>
+
+<script src="config.js?v=20261222b"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const CFG = window.MAXANDU_CONFIG || {};
+const T = {
+  en: {h1:'Request a change to your website', intro:'For XIVIIV Solutions clients. Tell us what you’d like fixed or changed and we’ll reply within one business day.',
+    c1h:'First 14 days after launch', c1:'Anything that’s broken or not working as built is fixed free.',
+    c2h:'Care plan clients', c2:'Changes like new text, photos or hours are included up to your plan’s monthly time.',
+    biz:'Business name', name:'Your name', email:'Email', emailh:'Use the email we have on file, so we can find your project.',
+    page:'Which page or part of the site?', pageph:'e.g. the menu page, the contact form, the top of the home page',
+    req:'What would you like changed?', reqph:'Be as specific as you can: what it says now, and what it should say or do instead.',
+    urg:'How urgent is it?', u1:'Whenever you can', u2:'This week', u3:'Urgent: the site is broken',
+    link:'Screenshot or link (optional)', linkh:'Paste a link to a screenshot (Google Drive, Dropbox, iCloud) or to the page.',
+    pw:'Please don’t include passwords here. If we need a login, we’ll arrange it with you separately.', send:'Send request',
+    foot:'Not a client yet?', foota:'Get a free website check', priv:'Privacy',
+    need:'Please add your business name, a valid email and what you’d like changed.', sending:'Sending…',
+    thanks:'Thanks! We got your request and will reply within one business day.',
+    fail:'Sorry, something went wrong. Please email info@elevensixfour.com instead.',
+    off:'This form isn’t connected yet, so nothing was sent. Please email info@elevensixfour.com.'},
+  es: {h1:'Solicite un cambio en su página web', intro:'Para clientes de XIVIIV Solutions. Díganos qué quiere arreglar o cambiar y le responderemos en un día hábil.',
+    c1h:'Primeros 14 días después del lanzamiento', c1:'Todo lo que esté roto o no funcione como se construyó se arregla gratis.',
+    c2h:'Clientes con plan de mantenimiento', c2:'Cambios como textos, fotos u horarios nuevos están incluidos hasta el tiempo mensual de su plan.',
+    biz:'Nombre del negocio', name:'Su nombre', email:'Correo electrónico', emailh:'Use el correo que tenemos registrado, para encontrar su proyecto.',
+    page:'¿Qué página o parte del sitio?', pageph:'p. ej. la página del menú, el formulario de contacto, la parte de arriba del inicio',
+    req:'¿Qué le gustaría cambiar?', reqph:'Sea lo más específico posible: qué dice ahora y qué debería decir o hacer.',
+    urg:'¿Qué tan urgente es?', u1:'Cuando puedan', u2:'Esta semana', u3:'Urgente: el sitio no funciona',
+    link:'Captura de pantalla o enlace (opcional)', linkh:'Pegue un enlace a una captura (Google Drive, Dropbox, iCloud) o a la página.',
+    pw:'Por favor, no incluya contraseñas aquí. Si necesitamos acceso, lo coordinaremos con usted por separado.', send:'Enviar solicitud',
+    foot:'¿Aún no es cliente?', foota:'Pida una revisión gratuita de su sitio', priv:'Privacidad',
+    need:'Agregue el nombre de su negocio, un correo válido y qué le gustaría cambiar.', sending:'Enviando…',
+    thanks:'¡Gracias! Recibimos su solicitud y le responderemos en un día hábil.',
+    fail:'Lo sentimos, algo salió mal. Por favor escriba a info@elevensixfour.com.',
+    off:'Este formulario aún no está conectado, así que no se envió nada. Escriba a info@elevensixfour.com.'}
+};
+let lang = 'en';
+const q = new URLSearchParams(location.search);
+function setLang(l) {
+  lang = l === 'es' ? 'es' : 'en';
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = T[lang][el.dataset.t];
+  for (const el of document.querySelectorAll('[data-ph]')) el.placeholder = T[lang][el.dataset.ph];
+  document.querySelector('label:has(#f-biz)').firstChild.textContent = T[lang].biz;
+  $('l-en').setAttribute('aria-pressed', lang === 'en'); $('l-es').setAttribute('aria-pressed', lang === 'es');
+  document.title = (lang === 'es' ? 'Solicite un cambio' : 'Request a change') + ' · XIVIIV Solutions';
+}
+$('l-en').addEventListener('click', () => setLang('en'));
+$('l-es').addEventListener('click', () => setLang('es'));
+setLang(q.get('lang') || (navigator.language || '').slice(0, 2));
+if (q.get('b')) $('f-biz').value = q.get('b').slice(0, 200);
+
+const say = (t, bad) => { $('ok').textContent = t; $('ok').style.color = bad ? '#c4262e' : ''; };
+let sb = null;
+const client = () => new Promise((res, rej) => {
+  if (sb) return res(sb);
+  if (window.supabase) return res(sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey));
+  const s = document.createElement('script'); s.src = 'vendor/supabase-js-2.120.0.js';
+  s.onload = () => res(sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey)); s.onerror = rej;
+  document.head.appendChild(s);
+});
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = id => $(id).value.trim(), email = $('f-email');
+  if (!v('f-biz') || !email.value || !email.checkValidity() || !v('f-req')) return say(T[lang].need, true);
+  if (v('f-hp')) { $('f').reset(); return say(T[lang].thanks); }
+  if (!CFG.supabaseUrl || !CFG.supabaseAnonKey) return say(T[lang].off, true);
+  const btn = $('f-send'); btn.disabled = true; say(T[lang].sending);
+  try {
+    const db = await client();
+    const {error} = await db.from('tickets').insert({
+      business:v('f-biz').slice(0,200), name:v('f-name').slice(0,120), email:email.value.trim().slice(0,200),
+      page:v('f-page').slice(0,300), request:v('f-req').slice(0,4000),
+      urgency:(document.querySelector('input[name=u]:checked')?.value) || 'normal', link:v('f-link').slice(0,500), lang
+    });
+    if (error) throw error;
+    const keep = v('f-biz'); $('f').reset(); $('f-biz').value = keep; say(T[lang].thanks);
+  } catch (err) { say(T[lang].fail, true); }
+  finally { btn.disabled = false; }
+});
+}
+</script>
+</body>
+</html>

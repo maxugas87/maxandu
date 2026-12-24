@@ -267,6 +267,44 @@ drop policy if exists "team manages time" on public.time_entries;
 create policy "team manages time" on public.time_entries
   for all to authenticated using (private.is_team_member()) with check (private.is_team_member());
 
+-- ---------------------------------------------------------------- care plan + change requests
+-- Clients send change requests from request.html (public, insert only). The team sees and
+-- manages them in the hub; ticket_notify emails the team through the notify-ticket function.
+alter table public.projects add column if not exists care_plan boolean not null default false;
+alter table public.projects add column if not exists care_hours numeric not null default 1 check (care_hours >= 0 and care_hours <= 100);
+alter table public.projects add column if not exists launched_on date;
+create table if not exists public.tickets (
+  id          uuid primary key default gen_random_uuid(),
+  business    text not null check (length(business) between 1 and 200),
+  name        text not null default '' check (length(name) <= 120),
+  email       text not null check (length(email) between 3 and 200),
+  page        text not null default '' check (length(page) <= 300),
+  request     text not null check (length(request) between 1 and 4000),
+  urgency     text not null default 'normal' check (urgency in ('low','normal','urgent')),
+  link        text not null default '' check (length(link) <= 500),
+  lang        text not null default 'en' check (lang in ('en','es')),
+  status      text not null default 'new' check (status in ('new','in_progress','waiting','done')),
+  project_id  uuid references public.projects(id) on delete set null,
+  team_notes  text not null default '' check (length(team_notes) <= 2000),
+  notified_at timestamptz,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  updated_by  text
+);
+create index if not exists tickets_project_idx on public.tickets (project_id);
+drop trigger if exists tickets_touch on public.tickets;
+create trigger tickets_touch before insert or update on public.tickets for each row execute function public.touch();
+revoke all on public.tickets from anon, authenticated;
+grant insert (business, name, email, page, request, urgency, link, lang) on public.tickets to anon, authenticated;
+grant select, insert, update, delete on public.tickets to authenticated;
+alter table public.tickets enable row level security;
+drop policy if exists "clients submit tickets" on public.tickets;
+create policy "clients submit tickets" on public.tickets
+  for insert to anon with check (status = 'new' and project_id is null and team_notes = '' and notified_at is null);
+drop policy if exists "team manages tickets" on public.tickets;
+create policy "team manages tickets" on public.tickets
+  for all to authenticated using (private.is_team_member()) with check (private.is_team_member());
+
 -- ---------------------------------------------------------------- privileges
 
 grant usage on schema public to anon, authenticated;
@@ -328,7 +366,7 @@ do $$
 declare t text;
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
-    foreach t in array array['leads','projects','plays','time_entries'] loop
+    foreach t in array array['leads','projects','plays','time_entries','tickets'] loop
       if not exists (
         select 1 from pg_publication_tables
         where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t
@@ -367,3 +405,20 @@ create trigger enquiry_notify after insert on public.enquiries
 -- ---------------------------------------------------------------- first member
 -- Replace with your own email, then run this line:
 -- insert into public.team_members (email, name) values ('you@example.com', 'Your name') on conflict do nothing;
+
+-- ---------------------------------------------------------------- new ticket email
+create or replace function private.ticket_notify()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform net.http_post(
+    url := 'https://bpmkwxeahpgkcozzroon.supabase.co/functions/v1/notify-ticket',
+    body := jsonb_build_object('id', new.id),
+    headers := '{"Content-Type":"application/json"}'::jsonb,
+    timeout_milliseconds := 10000);
+  return new;
+exception when others then
+  return new;
+end $$;
+revoke execute on function private.ticket_notify() from public, anon, authenticated;
+drop trigger if exists ticket_notify on public.tickets;
+create trigger ticket_notify after insert on public.tickets for each row execute function private.ticket_notify();
