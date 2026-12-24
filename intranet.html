@@ -819,6 +819,8 @@ function ticketHTML(t, showProject) {
   </div>`;
 }
 const requestLink = p => { const lead = byId('leads', p.leadId), u = new URL('request.html', location.href); if (p.key) u.searchParams.set('k', p.key); else u.searchParams.set('b', lead?.biz || p.name); if (lead?.lang === 'es') u.searchParams.set('lang', 'es'); return u.toString(); };
+const CARE_PLANS = [{n:'Essentials', h:0.5, price:59}, {n:'Standard', h:2, price:119}, {n:'Pro', h:4, price:229}];
+const planOf = p => CARE_PLANS.find(c => c.h === +careH(p) && c.price === +p.carePrice)?.n || '';
 function careBox(p) {
   const L = launchOf(p), days = L ? Math.floor((Date.now() - parse(L)) / 864e5) : null;
   const win = days == null ? 'Set the launch date to start the 14-day fix window.' : days < 0 ? `The 14-day fix window starts at launch (${nice(L)}).` : days < FIX_DAYS ? `Fix window open: ${FIX_DAYS - days} day${FIX_DAYS - days === 1 ? '' : 's'} left (bugs from the build only).` : `Fix window ended ${nice(ymdLocal(new Date(parse(L).getTime() + FIX_DAYS * 864e5).toISOString()))}.`;
@@ -829,6 +831,7 @@ function careBox(p) {
     <p class="m" style="margin:4px 0 10px;color:var(--soft);font-size:14px">${esc(win)}</p>
     <div class="pd-link">
       <label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="pd-care"${p.care ? ' checked' : ''} style="width:auto;min-height:0"> On a care plan</label>
+      ${p.care ? `<label style="display:flex;gap:6px;align-items:center">Plan<select id="pd-plan" style="width:auto">${CARE_PLANS.map(c => `<option value="${c.n}"${planOf(p) === c.n ? ' selected' : ''}>${c.n} · $${c.price}/mo · ${c.h < 1 ? c.h * 60 + ' min' : c.h + ' h'}</option>`).join('')}<option value=""${planOf(p) ? '' : ' selected'}>Custom</option></select></label>` : ''}
       ${p.care ? `<label style="display:flex;gap:6px;align-items:center">Hours a month<input type="number" id="pd-careh" min="0" max="100" step="0.5" value="${esc(careH(p))}" style="width:6em"></label><span class="m" style="font-size:14px">${hm(careUsed(p))} used this month</span>` : ''}
       <label style="display:flex;gap:6px;align-items:center">Launched on<input type="date" id="pd-launched" value="${esc(p.launched)}" style="width:auto"></label>
       ${!p.launched ? '<button class="btn s p" data-launch>Mark launched today</button>' : ''}
@@ -1015,7 +1018,8 @@ $('pd').addEventListener('change', e => {
   if (t.id === 'pd-start' || t.id === 'pd-due') { p[t.id === 'pd-start' ? 'start' : 'due'] = t.value; put('projects', p); $(t.id)?.focus(); }
   if (t.id === 'pd-name' && t.value.trim()) { p.name = t.value.trim(); put('projects', p); }
   if (t.closest('[data-tk]')) return;
-  if (t.id === 'pd-care') { p.care = t.checked; put('projects', p); return; }
+  if (t.id === 'pd-care') { p.care = t.checked; if (p.care && (p.carePrice === '' || p.carePrice == null)) { p.careHours = CARE_PLANS[0].h; p.carePrice = CARE_PLANS[0].price; } put('projects', p); return; }
+  if (t.id === 'pd-plan') { const c = CARE_PLANS.find(x => x.n === t.value); if (c) { p.careHours = c.h; p.carePrice = c.price; put('projects', p); } return; }
   if (t.id === 'pd-careh') { p.careHours = Math.max(0, Math.min(100, +t.value || 0)); put('projects', p); return; }
   if (t.id === 'pd-launched') { p.launched = t.value; put('projects', p); return; }
   if (t.id === 'pd-carep') { p.carePrice = t.value === '' ? '' : Math.max(0, +t.value || 0); put('projects', p); return; }
