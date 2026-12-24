@@ -427,3 +427,36 @@ end $$;
 revoke execute on function private.ticket_notify() from public, anon, authenticated;
 drop trigger if exists ticket_notify on public.tickets;
 create trigger ticket_notify after insert on public.tickets for each row execute function private.ticket_notify();
+
+-- ---------------------------------------------------------------- personal change-request links
+-- Each project has a secret request_token. The hub's "Copy change-request link" adds it as ?k=...;
+-- request.html uses it to fill in that client's own details and to file the ticket under the project.
+alter table public.projects add column if not exists request_token uuid not null default gen_random_uuid();
+create unique index if not exists projects_request_token_idx on public.projects (request_token);
+create or replace function public.request_prefill(k uuid)
+returns table (business text, contact text, email text, lang text)
+language sql stable security definer set search_path = '' as $$
+  select coalesce(nullif(l.biz, ''), p.name), coalesce(l.contact, ''), coalesce(l.email, ''), coalesce(l.lang, 'en')
+  from public.projects p left join public.leads l on l.id = p.lead_id
+  where p.request_token = k
+  limit 1;
+$$;
+revoke all on function public.request_prefill(uuid) from public;
+grant execute on function public.request_prefill(uuid) to anon, authenticated;
+alter table public.tickets add column if not exists client_key uuid;
+create or replace function private.ticket_link_project()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.client_key is not null then
+    select p.id into new.project_id from public.projects p where p.request_token = new.client_key;
+    new.client_key := null;
+  end if;
+  return new;
+end $$;
+revoke execute on function private.ticket_link_project() from public, anon, authenticated;
+drop trigger if exists tickets_link_project on public.tickets;
+create trigger tickets_link_project before insert on public.tickets for each row execute function private.ticket_link_project();
+grant insert (client_key) on public.tickets to anon, authenticated;
+drop policy if exists "clients submit tickets" on public.tickets;
+create policy "clients submit tickets" on public.tickets
+  for insert to anon with check (status = 'new' and team_notes = '' and notified_at is null);

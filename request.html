@@ -130,10 +130,26 @@ $('l-en').addEventListener('click', () => setLang('en'));
 $('l-es').addEventListener('click', () => setLang('es'));
 setLang(q.get('lang') || (navigator.language || '').slice(0, 2));
 if (q.get('b')) $('f-biz').value = q.get('b').slice(0, 200);
+// A client's personal link (?k=...) fills in their own details. Only that client's link can do this.
+const KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q.get('k') || '') ? q.get('k') : '';
+let known = false;
+if (KEY && CFG.supabaseUrl) setTimeout(() => client().then(db => db.rpc('request_prefill', {k: KEY})).then(({data}) => {
+  const r = data && data[0]; if (!r) return;
+  known = true;
+  if (r.business) $('f-biz').value = r.business;
+  if (r.contact && !$('f-name').value) $('f-name').value = r.contact;
+  if (r.email && !$('f-email').value) $('f-email').value = r.email;
+  if (!q.get('lang') && r.lang) setLang(r.lang);
+  const first = (r.contact || '').split(' ')[0];
+  say(first ? (lang === 'es' ? `Hola ${first}: sus datos ya están completados. Solo cuéntenos qué cambiar.` : `Hi ${first}, your details are filled in. Just tell us what to change.`) : '');
+  $('ok').style.color = 'var(--soft)';
+  $('f-req').focus();
+}).catch(() => {}), 0);
 
-const say = (t, bad) => { $('ok').textContent = t; $('ok').style.color = bad ? '#c4262e' : ''; };
+function say(t, bad) { $('ok').textContent = t; $('ok').style.color = bad ? '#c4262e' : ''; }
 let sb = null;
-const client = () => new Promise((res, rej) => {
+function client() { return clientP(); }
+const clientP = () => new Promise((res, rej) => {
   if (sb) return res(sb);
   if (window.supabase) return res(sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey));
   const s = document.createElement('script'); s.src = 'vendor/supabase-js-2.120.0.js';
@@ -152,7 +168,8 @@ $('f').addEventListener('submit', async e => {
     const {error} = await db.from('tickets').insert({
       business:v('f-biz').slice(0,200), name:v('f-name').slice(0,120), email:email.value.trim().slice(0,200),
       page:v('f-page').slice(0,300), request:v('f-req').slice(0,4000),
-      urgency:(document.querySelector('input[name=u]:checked')?.value) || 'normal', link:v('f-link').slice(0,500), lang
+      urgency:(document.querySelector('input[name=u]:checked')?.value) || 'normal', link:v('f-link').slice(0,500), lang,
+      ...(KEY ? {client_key: KEY} : {})
     });
     if (error) throw error;
     const keep = v('f-biz'); $('f').reset(); $('f-biz').value = keep; say(T[lang].thanks);

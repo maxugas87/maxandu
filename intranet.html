@@ -592,7 +592,7 @@ const toRow = {
 };
 const fromRow = {
   leads: r => ({id:r.id, lang:r.lang || 'en', biz:r.biz, contact:r.contact, ind:r.ind, phone:r.phone, email:r.email, site:r.site, stage:r.stage, value:r.value ?? '', next:r.next || '', src:r.src, notes:r.notes, owner:r.owner || '', log:r.log || [], siteCheck:r.site_check || null, updatedBy:r.updated_by || '', updatedAt:r.updated_at || ''}),
-  projects: r => ({id:r.id, name:r.name, leadId:r.lead_id || '', start:r.start || (r.created_at||'').slice(0,10), due:r.due || '', steps:r.steps || [], care:!!r.care_plan, careHours:r.care_hours ?? 1, launched:r.launched_on || '', carePrice:r.care_price ?? '', domainRenews:r.domain_renews || '', platform:r.platform || '', accountNotes:r.account_notes || ''}),
+  projects: r => ({id:r.id, name:r.name, leadId:r.lead_id || '', start:r.start || (r.created_at||'').slice(0,10), due:r.due || '', steps:r.steps || [], care:!!r.care_plan, careHours:r.care_hours ?? 1, launched:r.launched_on || '', carePrice:r.care_price ?? '', domainRenews:r.domain_renews || '', platform:r.platform || '', accountNotes:r.account_notes || '', key:r.request_token || ''}),
   plays: r => ({id:r.id, t:r.t, b:r.b}),
   time_entries: r => ({id:r.id, projectId:r.project_id, who:r.who || '', start:r.started_at, end:r.ended_at || '', note:r.note || ''}),
   tickets: r => ({id:r.id, business:r.business, name:r.name || '', email:r.email, page:r.page || '', request:r.request, urgency:r.urgency, link:r.link || '', lang:r.lang || 'en', status:r.status, projectId:r.project_id || '', notes:r.team_notes || '', at:r.created_at})
@@ -816,7 +816,7 @@ function ticketHTML(t, showProject) {
       ${t.status === 'done' ? `<button class="btn s x" data-tkdel aria-label="Delete ticket">Delete</button>` : ''}</div>
   </div>`;
 }
-const requestLink = p => { const lead = byId('leads', p.leadId), u = new URL('request.html', location.href); u.searchParams.set('b', lead?.biz || p.name); if (lead?.lang === 'es') u.searchParams.set('lang', 'es'); return u.toString(); };
+const requestLink = p => { const lead = byId('leads', p.leadId), u = new URL('request.html', location.href); if (p.key) u.searchParams.set('k', p.key); else u.searchParams.set('b', lead?.biz || p.name); if (lead?.lang === 'es') u.searchParams.set('lang', 'es'); return u.toString(); };
 function careBox(p) {
   const L = launchOf(p), days = L ? Math.floor((Date.now() - parse(L)) / 864e5) : null;
   const win = days == null ? 'Set the launch date to start the 14-day fix window.' : days < 0 ? `The 14-day fix window starts at launch (${nice(L)}).` : days < FIX_DAYS ? `Fix window open: ${FIX_DAYS - days} day${FIX_DAYS - days === 1 ? '' : 's'} left (bugs from the build only).` : `Fix window ended ${nice(ymdLocal(new Date(parse(L).getTime() + FIX_DAYS * 864e5).toISOString()))}.`;
@@ -838,6 +838,7 @@ function careBox(p) {
     </div>
     <label style="display:grid;gap:4px;margin-top:10px;font-size:13px;font-weight:600;color:var(--soft)">Account notes (who to contact, where logins are kept, what’s included; no passwords)<textarea id="pd-acct" maxlength="4000" rows="3">${esc(p.accountNotes)}</textarea></label>` : ''}
     <div class="pd-link" style="margin-top:10px"><code id="pd-rl">${esc(requestLink(p))}</code><button class="btn s" data-copyrl>Copy change-request link</button></div>
+    <p class="m" style="margin:4px 0 0;color:var(--soft);font-size:13px">${p.key ? 'This link is personal to this client: it fills in their name and email and files the request under this project. Only send it to them.' : 'Personal link appears once the project is saved to the team hub.'}</p>
     ${tks.length ? `<div style="margin-top:10px">${tks.map(t => ticketHTML(t, false)).join('')}</div>` : '<p class="m" style="margin:10px 0 0;color:var(--soft);font-size:14px">No change requests yet.</p>'}
   </div>`;
 }
