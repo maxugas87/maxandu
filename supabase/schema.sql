@@ -273,6 +273,11 @@ create policy "team manages time" on public.time_entries
 alter table public.projects add column if not exists care_plan boolean not null default false;
 alter table public.projects add column if not exists care_hours numeric not null default 1 check (care_hours >= 0 and care_hours <= 100);
 alter table public.projects add column if not exists launched_on date;
+-- Client account details shown on the hub's Clients tab.
+alter table public.projects add column if not exists care_price numeric check (care_price is null or (care_price >= 0 and care_price <= 100000));
+alter table public.projects add column if not exists domain_renews date;
+alter table public.projects add column if not exists platform text not null default '' check (length(platform) <= 120);
+alter table public.projects add column if not exists account_notes text not null default '' check (length(account_notes) <= 4000);
 create table if not exists public.tickets (
   id          uuid primary key default gen_random_uuid(),
   business    text not null check (length(business) between 1 and 200),

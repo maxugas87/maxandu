@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>XIVIIV Solutions team hub</title>
-<meta name="claude:search" content="An internal team hub for a small web studio that sells website redesigns to local businesses. Teammates sign in, track leads in a drag-and-drop sales pipeline, assign each lead to a person, see which follow-ups are overdue or due today, open each won client straight into an 11-phase build tracker that flags tasks waiting on the client and builds a site kit for Wix or Squarespace, with a timer that tracks hours worked per client, care plans and client change requests, and keep outreach scripts and email templates in a playbook. A lightweight CRM and project tracker like a simple Trello or Pipedrive, in ice blue and deep ink with a pink accent.">
+<meta name="claude:search" content="An internal team hub for a small web studio that sells website redesigns to local businesses. Teammates sign in, track leads in a drag-and-drop sales pipeline, assign each lead to a person, see which follow-ups are overdue or due today, open each won client straight into an 11-phase build tracker that flags tasks waiting on the client and builds a site kit for Wix or Squarespace, with a timer that tracks hours worked per client, care plans, client change requests and a Clients tab for launched accounts, and keep outreach scripts and email templates in a playbook. A lightweight CRM and project tracker like a simple Trello or Pipedrive, in ice blue and deep ink with a pink accent.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="assets/xiviiv-favicon.svg" type="image/svg+xml">
@@ -247,6 +247,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
       <a href="#pipeline" data-v="pipeline">Pipeline</a>
       <a href="#followups" data-v="followups">Follow-ups <span class="n" id="fu-n" hidden></span></a>
       <a href="#projects" data-v="projects">Projects</a>
+      <a href="#clients" data-v="clients">Clients</a>
       <a href="#playbook" data-v="playbook">Playbook</a>
       <a href="#check" data-v="check">Site check</a>
     </nav>
@@ -322,6 +323,16 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
   </section>
 
   <section id="v-project" hidden><div id="pd"></div></section>
+
+  <section id="v-clients" hidden>
+    <div class="bar">
+      <h1>Clients</h1>
+      <input id="cq" type="search" placeholder="Search clients" aria-label="Search clients" style="max-width:280px">
+      <select id="cf" aria-label="Show clients" style="width:auto"><option value="all">All clients</option><option value="care">On a care plan</option><option value="none">No care plan</option><option value="attn">Needs attention</option></select>
+    </div>
+    <div class="kpis" id="ckpis"></div>
+    <div class="projects" id="clients"></div>
+  </section>
 
   <section id="v-playbook" hidden>
     <div class="bar"><h1>Playbook</h1><a class="btn" href="signature.html" target="_blank" rel="noopener">Email signature</a><button class="btn" id="starter" hidden>Add starter templates</button><button class="btn p" id="addpl">+ New entry</button></div>
@@ -534,7 +545,7 @@ function fillWho() {
     TEAM.map(t => `<option value="${esc(t.email)}">${esc(label(t.email))}</option>`).join('');
   for (const el of document.querySelectorAll('[data-who]')) { el.innerHTML = html; el.value = who; }
 }
-const VIEWS = ['pipeline','followups','projects','project','playbook','check'];
+const VIEWS = ['pipeline','followups','projects','project','clients','playbook','check'];
 let projSel = '', openPh = new Set();
 let view = 'pipeline', mode = 'board', editing = null, toastTimer, undoFn = null, deferred = false;
 const byId = (kind, id) => S[kind].find(x => x.id === id);
@@ -574,14 +585,14 @@ function seed() {
    team mode upserts or deletes the single changed row in Supabase.  */
 const toRow = {
   leads: l => ({id:l.id, lang:l.lang === 'es' ? 'es' : 'en', biz:l.biz, contact:l.contact||'', ind:l.ind||'', phone:l.phone||'', email:l.email||'', site:l.site||'', stage:STAGES.includes(l.stage)?l.stage:'New lead', value:(l.value===''||l.value==null||isNaN(+l.value))?null:+l.value, next:l.next||null, src:l.src||'', notes:l.notes||'', owner:l.owner||null, log:Array.isArray(l.log)?l.log:[], site_check:l.siteCheck||null}),
-  projects: p => ({id:p.id, name:p.name, lead_id:p.leadId||null, start:p.start||null, due:p.due||null, steps:Array.isArray(p.steps)?p.steps:[], care_plan:!!p.care, care_hours:Math.max(0, Math.min(100, +p.careHours || 0)), launched_on:p.launched||null}),
+  projects: p => ({id:p.id, name:p.name, lead_id:p.leadId||null, start:p.start||null, due:p.due||null, steps:Array.isArray(p.steps)?p.steps:[], care_plan:!!p.care, care_hours:Math.max(0, Math.min(100, careH(p) || 0)), launched_on:p.launched||null, care_price:(p.carePrice === '' || p.carePrice == null || isNaN(+p.carePrice)) ? null : +p.carePrice, domain_renews:p.domainRenews||null, platform:(p.platform||'').slice(0,120), account_notes:(p.accountNotes||'').slice(0,4000)}),
   plays: p => ({id:p.id, t:p.t||'', b:p.b||''}),
   time_entries: e => ({id:e.id, project_id:e.projectId, who:e.who||'', started_at:e.start, ended_at:e.end||null, note:e.note||''}),
   tickets: t => ({id:t.id, business:t.business, name:t.name||'', email:t.email, page:t.page||'', request:t.request, urgency:t.urgency||'normal', link:t.link||'', lang:t.lang||'en', status:t.status||'new', project_id:t.projectId||null, team_notes:t.notes||''})
 };
 const fromRow = {
   leads: r => ({id:r.id, lang:r.lang || 'en', biz:r.biz, contact:r.contact, ind:r.ind, phone:r.phone, email:r.email, site:r.site, stage:r.stage, value:r.value ?? '', next:r.next || '', src:r.src, notes:r.notes, owner:r.owner || '', log:r.log || [], siteCheck:r.site_check || null, updatedBy:r.updated_by || '', updatedAt:r.updated_at || ''}),
-  projects: r => ({id:r.id, name:r.name, leadId:r.lead_id || '', start:r.start || (r.created_at||'').slice(0,10), due:r.due || '', steps:r.steps || [], care:!!r.care_plan, careHours:r.care_hours ?? 1, launched:r.launched_on || ''}),
+  projects: r => ({id:r.id, name:r.name, leadId:r.lead_id || '', start:r.start || (r.created_at||'').slice(0,10), due:r.due || '', steps:r.steps || [], care:!!r.care_plan, careHours:r.care_hours ?? 1, launched:r.launched_on || '', carePrice:r.care_price ?? '', domainRenews:r.domain_renews || '', platform:r.platform || '', accountNotes:r.account_notes || ''}),
   plays: r => ({id:r.id, t:r.t, b:r.b}),
   time_entries: r => ({id:r.id, projectId:r.project_id, who:r.who || '', start:r.started_at, end:r.ended_at || '', note:r.note || ''}),
   tickets: r => ({id:r.id, business:r.business, name:r.name || '', email:r.email, page:r.page || '', request:r.request, urgency:r.urgency, link:r.link || '', lang:r.lang || 'en', status:r.status, projectId:r.project_id || '', notes:r.team_notes || '', at:r.created_at})
@@ -676,9 +687,9 @@ function render() {
   $('sample').hidden = !S.sample;
   const due = S.leads.filter(l => OPEN.includes(l.stage) && l.next && l.next <= today() && ownerMatch(l)).length;
   $('fu-n').hidden = !due; $('fu-n').textContent = due;
-  for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.v === (view === 'project' ? 'projects' : view));
+  for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.v === (view === 'project' ? (isClient(byId('projects', projSel)) ? 'clients' : 'projects') : view));
   for (const v of VIEWS) $('v-'+v).hidden = v !== view;
-  ({pipeline:renderPipeline, followups:renderFollowups, projects:renderProjects, project:renderProject, playbook:renderPlays, check:renderCheck})[view]();
+  ({pipeline:renderPipeline, followups:renderFollowups, projects:renderProjects, project:renderProject, clients:renderClients, playbook:renderPlays, check:renderCheck})[view]();
   drawTimerChip();
 }
 
@@ -705,9 +716,10 @@ function renderPipeline() {
 
   if (mode === 'board') {
     $('board').innerHTML = STAGES.map(st => {
-      const ls = rows.filter(l => l.stage === st);
+      const ls = rows.filter(l => l.stage === st && !(st === 'Won' && isClient(projOf(l))));
+      const gone = st === 'Won' ? rows.filter(l => l.stage === 'Won' && isClient(projOf(l))).length : 0;
       const sum = ls.reduce((s,l)=>s+(+l.value||0),0);
-      return `<div class="colm" data-stage="${esc(st)}"><h2>${esc(st)} <small>${ls.length} · ${money(sum)}</small></h2>${
+      return `<div class="colm" data-stage="${esc(st)}"><h2>${esc(st)} <small>${ls.length} · ${money(sum)}</small></h2>${gone ? `<a class="m" href="#clients" style="display:block;margin:0 0 8px;font-size:13px">${gone} launched → Clients</a>` : ''}${
         ls.map(l => `<button class="lead" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.biz)}</b>${prodChip(l)}<span class="m">${esc(l.ind)}${l.contact?' · '+esc(l.contact):''}${l.lang==='es'?' · Español':''}</span><span class="r"><span>${l.value!==''?money(l.value):''}</span><span class="rt">${scChip(l)}${l.next && OPEN.includes(l.stage)?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}${av(l.owner)}</span></span></button>`).join('') || '<p class="empty">Nothing here</p>'
       }</div>`;
     }).join('');
@@ -766,6 +778,7 @@ function prodChip(l) {
   return `<span class="pp">In production · ${i.pct}% · ${esc(i.label)}${i.wait.length ? ' · ' + i.wait.length + ' waiting on client' : ''}</span>`;
 }
 /* ---------------------------------------------------------------- tickets + care plan */
+const careH = p => p?.careHours === '' || p?.careHours == null ? 1 : +p.careHours;
 const FIX_DAYS = 14;  // matches the Website Design & Launch Agreement: free fixes for build bugs, 14 days after launch
 const TK_STATUS = [['new','New'],['in_progress','In progress'],['waiting','Waiting on client'],['done','Done']];
 const launchOf = p => p?.launched || p?.due || '';
@@ -783,11 +796,11 @@ function coverage(t, p) {
     if (days < 0) return ['Before launch: part of the build', 'cov'];
     if (days < FIX_DAYS) return [`Fix window: free if it’s a bug from the build (${FIX_DAYS - days} day${FIX_DAYS - days === 1 ? '' : 's'} left)`, 'cov'];
   }
-  if (p.care) { const u = careUsed(p); return [`Care plan: ${hm(u)} of ${p.careHours}h used this month`, u >= p.careHours * 36e5 ? 'quote' : 'cov']; }
+  if (p.care) { const u = careUsed(p); return [`Care plan: ${hm(u)} of ${careH(p)}h used this month`, u >= careH(p) * 36e5 ? 'quote' : 'cov']; }
   return ['Not covered: quote it', 'quote'];
 }
 function careUsed(p) {
-  const n = new Date(), m0 = new Date(n.getFullYear(), n.getMonth(), 1).getTime();
+  const n = new Date(), L = launchOf(p), m0 = Math.max(new Date(n.getFullYear(), n.getMonth(), 1).getTime(), L ? parse(L).getTime() : 0);  // care time = this month, after launch
   return S.time_entries.filter(e => e.projectId === p.id && Date.parse(e.start) >= m0).reduce((a, e) => a + msOf(e), 0);
 }
 function ticketHTML(t, showProject) {
@@ -814,9 +827,16 @@ function careBox(p) {
     <p class="m" style="margin:4px 0 10px;color:var(--soft);font-size:14px">${esc(win)}</p>
     <div class="pd-link">
       <label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="pd-care"${p.care ? ' checked' : ''} style="width:auto;min-height:0"> On a care plan</label>
-      ${p.care ? `<label style="display:flex;gap:6px;align-items:center">Hours a month<input type="number" id="pd-careh" min="0" max="100" step="0.5" value="${esc(p.careHours)}" style="width:6em"></label><span class="m" style="font-size:14px">${hm(careUsed(p))} used this month</span>` : ''}
+      ${p.care ? `<label style="display:flex;gap:6px;align-items:center">Hours a month<input type="number" id="pd-careh" min="0" max="100" step="0.5" value="${esc(careH(p))}" style="width:6em"></label><span class="m" style="font-size:14px">${hm(careUsed(p))} used this month</span>` : ''}
       <label style="display:flex;gap:6px;align-items:center">Launched on<input type="date" id="pd-launched" value="${esc(p.launched)}" style="width:auto"></label>
+      ${!p.launched ? '<button class="btn s p" data-launch>Mark launched today</button>' : ''}
     </div>
+    ${p.launched || isClient(p) ? `<div class="pd-link" style="margin-top:10px">
+      ${p.care ? `<label style="display:flex;gap:6px;align-items:center">Care plan price<input type="number" id="pd-carep" min="0" step="1" value="${esc(p.carePrice)}" placeholder="$/month" style="width:7em"></label>` : ''}
+      <label style="display:flex;gap:6px;align-items:center">Platform<input id="pd-plat" maxlength="120" value="${esc(p.platform)}" placeholder="Wix, Squarespace…" style="width:11em"></label>
+      <label style="display:flex;gap:6px;align-items:center">Domain renews<input type="date" id="pd-dom" value="${esc(p.domainRenews)}" style="width:auto"></label>
+    </div>
+    <label style="display:grid;gap:4px;margin-top:10px;font-size:13px;font-weight:600;color:var(--soft)">Account notes (who to contact, where logins are kept, what’s included; no passwords)<textarea id="pd-acct" maxlength="4000" rows="3">${esc(p.accountNotes)}</textarea></label>` : ''}
     <div class="pd-link" style="margin-top:10px"><code id="pd-rl">${esc(requestLink(p))}</code><button class="btn s" data-copyrl>Copy change-request link</button></div>
     ${tks.length ? `<div style="margin-top:10px">${tks.map(t => ticketHTML(t, false)).join('')}</div>` : '<p class="m" style="margin:10px 0 0;color:var(--soft);font-size:14px">No change requests yet.</p>'}
   </div>`;
@@ -838,6 +858,44 @@ function ticketEvent(e) {
 }
 document.addEventListener('change', e => { if (e.target.closest('#tickets-open, #pd')) ticketEvent(e); });
 document.addEventListener('click', e => { if (e.target.closest('#tickets-open [data-tkdel]')) ticketEvent(e); });
+
+/* ---------------------------------------------------------------- clients (launched projects) */
+function isClient(p) { if (!p) return false; if (p.launched) return true; const i = pinfo(p); return i.phased && i.cur === LASTPH || /Launched|Complete/.test(i.label); }
+function clientInfo(p) {
+  const lead = byId('leads', p.leadId), now = Date.now();
+  const open = S.tickets.filter(t => t.status !== 'done' && ticketProject(t)?.id === p.id);
+  const L = launchOf(p), fixLeft = L ? FIX_DAYS - Math.floor((now - parse(L)) / 864e5) : null;
+  const used = careUsed(p), over = p.care && used > careH(p) * 36e5;
+  const renewDays = p.domainRenews ? Math.round((parse(p.domainRenews) - parse(today())) / 864e5) : null;
+  const flags = [];
+  if (open.some(t => t.urgency === 'urgent')) flags.push('Urgent request');
+  else if (open.length) flags.push(open.length + ' open request' + (open.length > 1 ? 's' : ''));
+  if (over) flags.push('Over care plan hours');
+  if (renewDays != null && renewDays <= 30) flags.push(renewDays < 0 ? 'Domain renewal overdue' : 'Domain renews in ' + renewDays + ' days');
+  if (!p.care && fixLeft != null && fixLeft <= 0 && fixLeft > -30) flags.push('Offer a care plan');
+  return {lead, open, fixLeft, used, over, renewDays, flags};
+}
+function renderClients() {
+  const q = $('cq').value.trim().toLowerCase(), f = $('cf').value;
+  const all = S.projects.filter(isClient).map(p => ({p, c: clientInfo(p)}));
+  const care = all.filter(x => x.p.care), mrr = care.reduce((a, x) => a + (+x.p.carePrice || 0), 0);
+  $('ckpis').innerHTML = [[all.length, 'Clients'], [care.length, 'On a care plan'], [money(mrr) + '/mo', 'Care plan income', true], [all.reduce((a, x) => a + x.c.open.length, 0), 'Open change requests']]
+    .map(([b, t, h]) => `<div class="kpi${h ? ' hot' : ''}"><b>${esc(b)}</b><span>${t}</span></div>`).join('');
+  const rows = all.filter(({p, c}) => (!q || [p.name, c.lead?.biz, c.lead?.contact, c.lead?.email, c.lead?.ind].join(' ').toLowerCase().includes(q))
+    && (f === 'all' || (f === 'care' && p.care) || (f === 'none' && !p.care) || (f === 'attn' && c.flags.length)))
+    .sort((a, b) => b.c.flags.length - a.c.flags.length || (a.c.lead?.biz || a.p.name).localeCompare(b.c.lead?.biz || b.p.name));
+  $('clients').innerHTML = rows.map(({p, c}) => {
+    const l = c.lead, site = l?.site && !/^(none|n\/a|-)$/i.test(l.site) ? l.site : '';
+    return `<a class="proj" href="#project-${esc(p.id)}">
+      <div style="display:flex;gap:10px;justify-content:space-between;align-items:start"><h2>${esc(l?.biz || p.name)}</h2><span class="tag ${p.care ? 'ok' : ''}">${p.care ? 'Care plan' + (p.carePrice !== '' && p.carePrice != null ? ' · ' + money(+p.carePrice) + '/mo' : '') : 'No care plan'}</span></div>
+      <p class="m">${esc([l?.contact, l?.phone, l?.email].filter(Boolean).join(' · ') || 'No contact details yet')}</p>
+      <p class="m" style="color:var(--soft);font-size:14px">${site ? esc(site.replace(/^https?:\/\//, '')) + ' · ' : ''}Launched ${launchOf(p) ? esc(nice(launchOf(p))) : '—'}${c.fixLeft > 0 ? ' · fix window ' + c.fixLeft + ' days left' : ''}${p.care ? ' · ' + hm(c.used) + ' of ' + careH(p) + 'h this month' : ''}</p>
+      ${c.flags.length ? `<span class="waitn">${esc(c.flags.join(' · '))}</span>` : ''}
+    </a>`;
+  }).join('') || `<p class="empty">${all.length ? 'No clients match.' : 'No clients yet. A project shows up here once it’s launched: set its “Launched on” date or finish every task up to launch.'}</p>`;
+}
+$('cq')?.addEventListener('input', () => renderClients());
+$('cf')?.addEventListener('change', () => renderClients());
 
 /* ---------------------------------------------------------------- time tracking */
 const msOf = e => Math.max(0, (e.end ? Date.parse(e.end) : Date.now()) - Date.parse(e.start));
@@ -931,7 +989,7 @@ function renderProject() {
     </section>`;
   };
   $('pd').innerHTML = `
-    <div class="pd-top"><a class="btn s" href="#projects">← Projects</a><button class="btn s p" data-kit>Site kit</button>${lead ? `<button class="btn s" data-lead="${esc(lead.id)}">Lead details</button><a class="btn s" href="#pipeline">Pipeline</a>` : ''}</div>
+    <div class="pd-top"><a class="btn s" href="#${isClient(p) ? 'clients' : 'projects'}">← ${isClient(p) ? 'Clients' : 'Projects'}</a><button class="btn s p" data-kit>Site kit</button>${lead ? `<button class="btn s" data-lead="${esc(lead.id)}">Lead details</button><a class="btn s" href="#pipeline">Pipeline</a>` : ''}</div>
     <label class="vh" for="pd-name">Project name</label><input id="pd-name" class="pd-name" value="${esc(p.name)}" autocomplete="off">
     <p class="pd-status">${st}</p>
     <div class="pd-dates"><label>Start<input type="date" id="pd-start" value="${esc(p.start)}"></label><label>Target launch<input type="date" id="pd-due" value="${esc(p.due)}"></label></div>
@@ -957,6 +1015,10 @@ $('pd').addEventListener('change', e => {
   if (t.id === 'pd-care') { p.care = t.checked; put('projects', p); return; }
   if (t.id === 'pd-careh') { p.careHours = Math.max(0, Math.min(100, +t.value || 0)); put('projects', p); return; }
   if (t.id === 'pd-launched') { p.launched = t.value; put('projects', p); return; }
+  if (t.id === 'pd-carep') { p.carePrice = t.value === '' ? '' : Math.max(0, +t.value || 0); put('projects', p); return; }
+  if (t.id === 'pd-plat') { p.platform = t.value.trim(); put('projects', p); return; }
+  if (t.id === 'pd-dom') { p.domainRenews = t.value; put('projects', p); return; }
+  if (t.id === 'pd-acct') { p.accountNotes = t.value.trim(); put('projects', p); return; }
   if (t.dataset.tfix) { const e = byId('time_entries', t.dataset.tfix), m = Math.round(+t.value); if (e && m >= 1 && m <= 1440) { put('time_entries', {...e, end:new Date(Date.parse(e.start) + m * 6e4).toISOString()}); toast('Time updated to ' + hm(m * 6e4)); } }
 });
 function addPStep() {
@@ -974,6 +1036,7 @@ $('pd').addEventListener('click', async e => {
   if (b.dataset.lead) return openLead(b.dataset.lead);
   if (b.hasAttribute('data-kit')) return openKit(byId('projects', projSel));
   if (b.hasAttribute('data-tkdel')) return ticketEvent(e);
+  if (b.hasAttribute('data-launch')) { const p = clone(byId('projects', projSel)); p.launched = today(); put('projects', p); toast('Marked launched. ' + (byId('leads', p.leadId)?.biz || p.name) + ' is now under Clients, and the 14-day fix window has started.'); return; }
   if (b.hasAttribute('data-copyrl')) { try { await navigator.clipboard.writeText($('pd-rl').textContent); toast('Change-request link copied'); } catch { toast('Couldn’t copy. Select the link and copy it.'); } return; }
   if (b.hasAttribute('data-tstart')) return startTimer(projSel);
   if (b.hasAttribute('data-tstop')) return stopTimer($('t-note')?.value.trim());
