@@ -995,7 +995,7 @@ function renderProject() {
     </section>`;
   };
   $('pd').innerHTML = `
-    <div class="pd-top"><a class="btn s" href="#${isClient(p) ? 'clients' : 'projects'}">← ${isClient(p) ? 'Clients' : 'Projects'}</a><button class="btn s p" data-kit>Site kit</button>${lead ? `<button class="btn s" data-lead="${esc(lead.id)}">Lead details</button><a class="btn s" href="#pipeline">Pipeline</a>` : ''}</div>
+    <div class="pd-top"><a class="btn s" href="#${isClient(p) ? 'clients' : 'projects'}">← ${isClient(p) ? 'Clients' : 'Projects'}</a><button class="btn s p" data-kit>Site kit</button><button class="btn s" data-sitefile title="Fills the XIVIIV starter template's site.json from the client's form answers">Download site file</button>${lead ? `<button class="btn s" data-lead="${esc(lead.id)}">Lead details</button><a class="btn s" href="#pipeline">Pipeline</a>` : ''}</div>
     <label class="vh" for="pd-name">Project name</label><input id="pd-name" class="pd-name" value="${esc(p.name)}" autocomplete="off">
     <p class="pd-status">${st}</p>
     <div class="pd-dates"><label>Start<input type="date" id="pd-start" value="${esc(p.start)}"></label><label>Target launch<input type="date" id="pd-due" value="${esc(p.due)}"></label></div>
@@ -1042,6 +1042,7 @@ $('pd').addEventListener('click', async e => {
   if (b.dataset.goph != null) { const j = +b.dataset.goph; openPh.add(j); renderProject(); $('ph' + j)?.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if (b.dataset.lead) return openLead(b.dataset.lead);
   if (b.hasAttribute('data-kit')) return openKit(byId('projects', projSel));
+  if (b.hasAttribute('data-sitefile')) return downloadSiteFile(byId('projects', projSel));
   if (b.hasAttribute('data-tkdel')) return ticketEvent(e);
   if (b.hasAttribute('data-launch')) { const p = clone(byId('projects', projSel)); p.launched = today(); put('projects', p); toast('Marked launched. ' + (byId('leads', p.leadId)?.biz || p.name) + ' is now under Clients, and the 14-day fix window has started.'); return; }
   if (b.hasAttribute('data-copyrl')) { try { await navigator.clipboard.writeText($('pd-rl').textContent); toast('Change-request link copied'); } catch { toast('Couldn’t copy. Select the link and copy it.'); } return; }
@@ -1373,6 +1374,67 @@ function mergeAnswers(rows) {
     out.last = r.submitted_at || r.created_at;
   });
   return out;
+}
+/* Starter template: build src/site.json from the client's answers. Gaps say [FILL IN], the other language says [TRANSLATE];
+   "npm run check" in the template lists every one of them. */
+const SCHEMA_TYPE = {'Restaurant / café':'Restaurant','Salon / barber':'HairSalon','Trades / contractor':'HomeAndConstructionBusiness','Auto / mechanic':'AutoRepair','Clinic / dental':'MedicalBusiness','Retail shop':'Store','Gym / studio':'ExerciseGym','Professional services':'ProfessionalService'};
+async function loadAnswers(name) {
+  if (!sb) return {got:{answers:{}, files:{}, folder:'', count:0, last:''}, note:'Demo mode: client form answers only load in the live hub.'};
+  const {data, error} = await sb.from('client_answers').select('*').ilike('business', name.replace(/[\\%_]/g, c => '\\' + c));
+  return error ? {got:mergeAnswers([]), note:'Couldn’t load the client’s form answers: ' + error.message} : {got:mergeAnswers(data || []), note:''};
+}
+function siteFile(p, lead, name, got) {
+  const a = got.answers, es = lead?.lang === 'es', ind = lead?.ind || 'Other';
+  const F = what => `[FILL IN: ${what}]`;
+  const tx = (text, what) => !text ? {en:F(what), es:F(what)} : es ? {en:'[TRANSLATE] ' + text, es:text} : {en:text, es:'[TRANSLATE] ' + text};
+  const offer = KA(a, 'In one sentence, what do customers pay you for?'), ideal = KA(a, 'Who is your ideal customer?');
+  const addr = KA(a, 'Business address and opening hours'), reach = KA(a, 'Best phone and email for your website');
+  const rawPhone = (reach.match(/\+?\(?\d[\d\s().-]{7,}\d/) || [''])[0] || lead?.phone || '';
+  const d = rawPhone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  const email = (reach.match(/[^\s@·,;]+@[^\s@·,;]+\.[a-z]{2,}/i) || [''])[0] || lead?.email || '';
+  const line = addr.split('\n').find(x => /\d/.test(x) && /,/.test(x)) || '';
+  const m = line.match(/^\s*(.+?),\s*([^,]+?),\s*(FL|Florida)\.?\s*(\d{5})?/i);
+  const site = (lead?.site || '').trim(), dom = /^(https?:\/\/)?[\w-]+(\.[\w-]+)+/i.test(site) && !/^(none|n\/a)/i.test(site) ? 'https://' + site.replace(/^https?:\/\//, '').replace(/\/.*$/, '') : 'https://' + F('client domain, e.g. example.com').replace(/\s/g, '-');
+  return {
+    _help: 'Made by the XIVIIV hub from ' + name + '’s form answers on ' + today() + '. Replace every [FILL IN] and [TRANSLATE], then run npm run check. tier: starter = one page, business = separate Services and Contact pages.',
+    _clientHours: addr || F('ask the client for their hours'),
+    tier: 'starter',
+    languages: ['en', 'es'],
+    url: dom,
+    business: {
+      name, type: SCHEMA_TYPE[ind] || 'LocalBusiness',
+      tagline: {en:F('short tagline'), es:F('eslogan corto')},
+      phone: d.length === 10 ? '+1' + d : F('phone as +1 and 10 digits'),
+      phoneDisplay: d.length === 10 ? `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}` : F('phone as people read it'),
+      email: email || F('email'),
+      address: m ? {street:m[1].trim(), city:m[2].trim(), state:'FL', zip:m[4] || F('ZIP')} : {street:F('street'), city:F('city'), state:'FL', zip:F('ZIP')},
+      priceRange: '$$'
+    },
+    theme: {primary:'#1F5F8B', dark:'#14232E', light:'#F6F8F9', _help:'Take the colors from the client’s logo', headingFont:"Georgia, 'Times New Roman', serif", bodyFont:"system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"},
+    hero: {
+      title: tx(offer, 'headline'),
+      text: tx(ideal ? (es ? `Para ${ideal}.` : `For ${ideal}.`) : '', 'one or two sentences under the headline'),
+      image: '',
+      secondButton: {label:{en:'', es:''}, url:''}
+    },
+    services: [{name:{en:F('service'), es:F('servicio')}, text:tx(offer, 'what this service is'), price:''}],
+    hours: [],
+    hoursNote: {en:'', es:''},
+    about: {title:{en:'About ' + name, es:'Sobre ' + name}, text:{en:F('how it started and who runs it, in the owner’s words'), es:F('cómo empezó y quién lo dirige')}},
+    reviews: [{quote:'SAMPLE: replace with a real review the client gives you permission to use.', name:'Customer name'}],
+    form: {formspreeId:''},
+    social: {instagram:'', facebook:'', google:''}
+  };
+}
+async function downloadSiteFile(p) {
+  if (!p) return;
+  const lead = byId('leads', p.leadId), name = lead?.biz || p.name;
+  const {got, note} = await loadAnswers(name);
+  if (note) toast(note);
+  const blob = new Blob([JSON.stringify(siteFile(p, lead, name, got), null, 2) + '\n'], {type:'application/json'});
+  const link = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:'site.json'});
+  document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+  toast(got.count ? 'site.json downloaded. Put it in src/ of a copy of the starter template.' : 'site.json downloaded, mostly blanks: the client hasn’t filled in the upload form yet.');
 }
 async function openKit(p) {
   const w = window.open('', '_blank');  // open now, while the click still counts, then fill it in
