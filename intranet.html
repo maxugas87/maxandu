@@ -408,7 +408,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
     <label>Client (won lead)<select id="p-lead"></select></label>
     <label>Start<input id="p-start" type="date"></label>
     <label>Target launch<input id="p-due" type="date"></label>
-    <label class="full">Checklist<select id="p-tpl"><option value="full">Full build tracker (11 phases, client tasks flagged)</option><option value="rebuild">Website rebuild (short list)</option><option value="refresh">Refresh</option><option value="none">Empty</option></select></label>
+    <label class="full">Checklist<select id="p-tpl"><option value="code">Coded site from the starter template (11 phases)</option><option value="full">Full build tracker for Wix or Squarespace (11 phases)</option><option value="rebuild">Website rebuild (short list)</option><option value="refresh">Refresh</option><option value="none">Empty</option></select></label>
     <div class="foot"><button class="btn s" type="button" id="p-cancel">Cancel</button><button class="btn s p" type="submit">Create</button></div>
   </form>
 </dialog>
@@ -489,6 +489,15 @@ const PHASES = [
 ];
 const LASTPH = PHASES.length - 1;
 TPL.full = PHASES.flatMap((ph,i) => ph.k.map(([t,n,c]) => ({t, ph:i, ...(n?{n}:{}), ...(c?{c:1}:{})})));
+/* Same 11 phases for a site built from the XIVIIV starter template (Astro, GitHub, Cloudflare Pages). Only the technical phases differ. */
+const CODE_PHASES = {
+  3: [['Domain access received or domain bought','Registrar login or transfer, arranged outside the upload form',1],['Email on their domain set up']],
+  6: [['Copy the starter template for this client','Name the folder after the client'],['Download site file and put it in src/','Project page → Download site file'],['Add photos to public/images','Under 300 KB each'],['Fill every [FILL IN] and [TRANSLATE]','Check prices and hours in both languages'],['Run npm run dev and check every section'],['Set up the contact form','Free Formspree form on the client’s email, ID into site.json'],['Put it on GitHub','One private repository for this client'],['Connect it to Cloudflare Pages','Build command npm run build, output folder dist']],
+  7: [['npm run check says All good'],['Real photos compressed, hero under 300 KB'],['Run Site check on the preview link','Aim for 80 or more']],
+  8: [['Test the preview on a phone','Call button, directions, language switch'],['Send the client the preview link','Ask for all changes in one list',1],['Make the client’s changes and push'],['Client approves the site','',1]],
+  9: [['Connect their domain in Cloudflare','Then set url in site.json and push'],['Confirm SSL and the www redirect'],['Point their Google Business Profile at the new site'],['Submit the sitemap in Google Search Console'],['Run Site check on the live site','Aim for 80 or more'],['Press Mark launched today','Starts the 14-day fix window'],['Send their change-request link','Project page → Copy change-request link'],['Final invoice paid','',1]]
+};
+TPL.code = PHASES.flatMap((ph,i) => (CODE_PHASES[i] || ph.k).map(([t,n,c]) => ({t, ph:i, ...(n?{n}:{}), ...(c?{c:1}:{})})));
 const COLD_RULES = `Not legal advice. Rules depend on where you and the business are, so check before sending in bulk.\n\nEvery cold email must:\n• Come from your real name and a real XIVIIV Solutions address\n• Have an honest subject line (no fake “Re:” or “Invoice”)\n• Include our business mailing address (it’s in the team Gmail signature: make sure yours is set up)\n• Tell them how to opt out (“reply ‘no thanks’ and I won’t email again”)\n\nOnly email:\n• Addresses the business publishes itself (its website, Google listing, signs), about their business. Never personal addresses\n• Not addresses posted with a note like “no unsolicited email”\n• Canada (CASL): the address must be openly published and your email must relate to their business or role\n\nWhen someone opts out:\n• Stop right away (the legal maximum is 10 business days in the US and Canada)\n• Move the lead to Lost, write “Do not contact” in Notes, clear the follow-up date\n\nNever buy or scrape email lists.`;
 const STARTER = [
   ['How we work: new client, start to finish', `1. LEAD\n• Add the lead with their business name, contact person and email.\n• Set "Language for emails" to Español for Spanish-speaking clients. Every template and the upload email follow it.\n• Run Site check on their current website and save it to the lead.\n\n2. OUTREACH\n• Lead window › Email ▾ › pick a template. Gmail opens with everything filled in.\n• Fill in any [brackets] left in the draft before sending.\n• Log every call or visit under Activity, and always set a Next follow-up date.\n\n3. WON\n• Drag the lead to Won. The New project window opens: keep "Full build tracker" and set the launch date.\n• From now on, clicking the client on the pipeline opens their build tracker.\n\n4. GET THEIR FILES\n• Build tracker › Email it to [name]. Follow the popup: Open Gmail, click in the message, paste (Ctrl+V or Cmd+V).\n• Always send this email or the Copy link button. Never send the plain form link: the tracker's link fills in their business name so their files land in the right Drive folder.\n• You get an email when they upload. Their files are in Drive › XIVIIV Clients › their business name.\n\n5. BUILD\n• Tick tasks as you go. "Client" tags show what we're waiting on. Chase those first.\n• Red "Behind" or "Overdue" means the launch date is at risk. Tell the client early.\n\n6. LAUNCH\n• Final invoice paid and logins handed over before the project counts as Launched.\n• 30 days later: check-in call and ask for a review.\n\nNever: put passwords in the upload form, email anyone who asked us to stop, or send a draft with [brackets] still in it.`],
@@ -1538,7 +1547,7 @@ function openProject(leadId) {
   $('p-name').value = l ? l.biz + ' website rebuild' : '';
   $('p-start').value = today();
   $('p-due').value = addDays(42);
-  $('p-tpl').value = 'full';
+  $('p-tpl').value = 'code';
   $('pdlg').showModal();
 }
 $('pform').addEventListener('submit', e => {
