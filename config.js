@@ -14,5 +14,7 @@ window.MAXANDU_CONFIG = {
   // Google PageSpeed API key for Site check's Google scores. Restrict it in Google Cloud to the
   // PageSpeed Insights API and to the website elevensixfour.com/* before putting it here.
   pagespeedKey: 'AIzaSyBnR3_7P5bTf0W1M-dvT839G4wswdHr70Y',
+  // Files-only form ("XIVIIV: send more files"), for clients who still owe files. Same CLIENTNAME rule. Leave empty to hide it.
+  filesFormUrl: '',
   uploadFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScWAmcWwe4bcrwPlP4JdpFrEOWwcPpjkaqbO3-Bx-A6K2UGaA/viewform?usp=pp_url&entry.35622493=CLIENTNAME'
 };

@@ -1079,6 +1079,8 @@ function drawTimerChip() {
 }
 setInterval(() => { for (const el of document.querySelectorAll('[data-since]')) el.textContent = clock(Date.now() - Date.parse(el.dataset.since)); }, 1000);
 const uploadLink = name => { const u = CFG.uploadFormUrl || ''; return /^https:\/\//.test(u) ? u.replace('CLIENTNAME', encodeURIComponent(name)) : ''; };
+// Files-only form for clients who still owe files after the main form: no questions to answer again.
+const filesLink = name => { const u = CFG.filesFormUrl || ''; return /^https:\/\//.test(u) ? u.replace('CLIENTNAME', encodeURIComponent(name)) : ''; };
 
 function renderProjects() {
   renderTicketsOpen();
@@ -1132,7 +1134,9 @@ function renderProject() {
     ${contractBox(p)}
     <div class="pd-box"><b>Client upload link</b>${link
       ? `<div class="pd-link"><code id="pd-ul">${esc(link)}</code><button class="btn s p" data-mailul>${lead?.email ? 'Email it to ' + esc(lead.contact?.split(' ')[0] || lead.email) : 'Email it'}${lead?.lang === 'es' ? ' (Español)' : ''}</button><button class="btn s" data-copyul>Copy link</button></div>`
-      : `<p class="m" style="color:var(--soft);margin:4px 0 0">Add your upload form link to <code>uploadFormUrl</code> in config.js (with CLIENTNAME where the business name goes) and each client gets their own link here.</p>`}</div>
+      : `<p class="m" style="color:var(--soft);margin:4px 0 0">Add your upload form link to <code>uploadFormUrl</code> in config.js (with CLIENTNAME where the business name goes) and each client gets their own link here.</p>`}
+    ${filesLink(name) ? `<p class="m" style="margin:12px 0 4px;font-size:14px"><b>Still missing files?</b> This link only asks for files, so they don’t have to answer the questions again.</p>
+      <div class="pd-link"><code id="pd-fl">${esc(filesLink(name))}</code><button class="btn s p" data-mailfl>${lead?.email ? 'Email it to ' + esc(lead.contact?.split(' ')[0] || lead.email) : 'Email it'}${lead?.lang === 'es' ? ' (Español)' : ''}</button><button class="btn s" data-copyfl>Copy link</button></div>` : ''}</div>
     ${i.wait.length ? `<div class="pd-box wait"><b>Waiting on ${esc(name)} (${i.wait.length})</b><ul>${i.wait.map(s => `<li>${esc(s.t)}</li>`).join('')}</ul></div>` : ''}
     ${i.phased ? `<div class="pbars">${PHASES.map((ph, j) => { const ks = p.steps.filter(s => s.ph === j), pc = ks.length ? Math.round(ks.filter(s => s.done).length / ks.length * 100) : 0; return `<button class="pbar" data-goph="${j}"><span>${esc(ph.t)}</span><span class="prog"><i style="width:${pc}%"></i></span><span>${pc}%</span></button>`; }).join('')}</div>` : ''}
     ${groups.map(box).join('')}
@@ -1196,6 +1200,20 @@ $('pd').addEventListener('click', async e => {
     const text = fillTemplate(tpl.b, lead).replace(/^\s+/, '');
     const copied = gmailDraft(lead.email, text, uploadLink(lead.biz || ''), lead.lang);
     const l = clone(lead); l.log = l.log || []; l.log.unshift({d:today(), t:'Emailed: Send us your files'}); put('leads', l);
+    if (!copied) toast('Gmail draft opened and logged on the lead.');
+    return;
+  }
+  if (b.hasAttribute('data-copyfl')) { try { await navigator.clipboard.writeText($('pd-fl').textContent); toast('Files-only link copied'); } catch { toast('Couldn’t copy. Select the link and copy it.'); } return; }
+  if (b.hasAttribute('data-mailfl')) {
+    const p = byId('projects', projSel), lead = byId('leads', p?.leadId);
+    if (!lead) return toast('Link this project to a lead first, so the email knows who to go to.');
+    if (!lead.email) { toast('Add their email address, then press Email again.'); return openLead(lead.id); }
+    const link = filesLink(lead.biz || p.name), first = (lead.contact || '').split(' ')[0];
+    const text = lead.lang === 'es'
+      ? `Subject: Solo faltan unos archivos para su página web\n\nHola${first ? ' ' + first : ''}:\n\nGracias por sus respuestas. Solo nos faltan algunos archivos (como su logo, fotos o menú). Esta vez no tiene que responder ninguna pregunta: solo suba los archivos aquí:\n\n${link}\n\nSi le resulta más fácil, también puede responder a este correo con los archivos adjuntos.\n\nGracias,\nXIVIIV Solutions`
+      : `Subject: Just a few files left for your website\n\nHi${first ? ' ' + first : ''},\n\nThanks for your answers. We're only missing a few files (like your logo, photos or menu). No questions to answer this time: just upload the files here:\n\n${link}\n\nIf it's easier, you can also reply to this email with the files attached.\n\nThanks,\nXIVIIV Solutions`;
+    const copied = gmailDraft(lead.email, text, link, lead.lang);
+    const l = clone(lead); l.log = l.log || []; l.log.unshift({d:today(), t:'Emailed: Send more files'}); put('leads', l);
     if (!copied) toast('Gmail draft opened and logged on the lead.');
     return;
   }
