@@ -1435,15 +1435,17 @@ function siteFile(p, lead, name, got) {
     social: {instagram:'', facebook:'', google:''}
   };
 }
+const siteSlug = n => (n || 'client').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'client';
 async function downloadSiteFile(p) {
   if (!p) return;
   const lead = byId('leads', p.leadId), name = lead?.biz || p.name;
   const {got, note} = await loadAnswers(name);
   if (note) toast(note);
   const blob = new Blob([JSON.stringify(siteFile(p, lead, name, got), null, 2) + '\n'], {type:'application/json'});
-  const link = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:'site.json'});
+  const link = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:siteSlug(name) + '.json'});
   document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 4000);
-  toast(got.count ? 'site.json downloaded. Put it in src/ of a copy of the starter template.' : 'site.json downloaded, mostly blanks: the client hasn’t filled in the upload form yet.');
+  const fname = siteSlug(name) + '.json';
+  toast(got.count ? fname + ' downloaded. Send it to Claude to build, or rename it site.json in src/ of the starter template.' : fname + ' downloaded, mostly blanks: the client hasn’t filled in the upload form yet.');
 }
 async function openKit(p) {
   const w = window.open('', '_blank');  // open now, while the click still counts, then fill it in
