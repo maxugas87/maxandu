@@ -1392,12 +1392,50 @@ async function loadAnswers(name) {
   const {data, error} = await sb.from('client_answers').select('*').ilike('business', name.replace(/[\\%_]/g, c => '\\' + c));
   return error ? {got:mergeAnswers([]), note:'Couldn’t load the client’s form answers: ' + error.message} : {got:mergeAnswers(data || []), note:''};
 }
-function siteFile(p, lead, name, got) {
+/* The upload form's questions. The words must match the form's question titles exactly. */
+const Q = {street:'Street address', city:'City, state and ZIP', hours:'Opening hours', offers:'What you sell, with prices', story:'How did the business start, and who runs it?', old:'Business address and opening hours'};
+const DAY_ROOTS = [['Mo',/^(m|mo|mon|monday|lun|lunes)$/],['Tu',/^(tu|tue|tues|tuesday|mar|martes)$/],['We',/^(w|we|wed|weds|wednesday|mie|mier|miercoles)$/],['Th',/^(th|thu|thur|thurs|thursday|jue|jueves)$/],['Fr',/^(f|fr|fri|friday|vie|viernes)$/],['Sa',/^(sa|sat|saturday|sab|sabado)$/],['Su',/^(su|sun|sunday|dom|domingo)$/]];
+/* "Mon-Fri 9am-6pm" lines -> the site's hours list. Anything unclear (such as "M-S", or "9-6" with no am/pm) returns [], so nobody publishes a guess. */
+function parseHours(text) {
+  const plain = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/([ap])\.?\s?m\.?(?![a-z])/g, '$1m').replace(/[–—]/g, '-');
+  const out = {}, day = w => DAY_ROOTS.findIndex(([, re]) => re.test(w));
+  for (const raw of plain.split(/[\n;]+/)) {
+    const ln = raw.trim(); if (!ln) continue;
+    const m = ln.match(/^([a-z][a-z\s,&-]*?)\s*:?\s*(closed|cerrado|(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*(?:-|to|a)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm))\.?$/);
+    if (!m) return [];
+    let days = [];
+    if (/^(every ?day|daily|todos los dias)$/.test(m[1].trim())) days = [0,1,2,3,4,5,6];
+    else for (const part of m[1].trim().split(/\s*(?:,|&|\band\b|\by\b)\s*/)) {
+      const r = part.split(/\s*-\s*|\s+(?:to|a)\s+/).map(day);
+      if (r.length > 2 || r.some(x => x < 0)) return [];
+      for (let k = r[0]; ; k = (k + 1) % 7) { days.push(k); if (k === (r[1] ?? r[0])) break; }
+    }
+    const t = (h, mm, ap) => +h < 1 || +h > 12 || +(mm || 0) > 59 ? null : String(+h % 12 + (ap === 'pm' ? 12 : 0)).padStart(2, '0') + ':' + (mm || '00');
+    const shut = /^(closed|cerrado)$/.test(m[2]), open = shut ? '' : t(m[3], m[4], m[5]), close = shut ? '' : t(m[6], m[7], m[8]);
+    if (!shut && (!open || !close)) return [];
+    for (const k of days) { if (k in out) return []; out[k] = shut ? null : {day:DAY_ROOTS[k][0], open, close}; }
+  }
+  return Object.keys(out).sort().map(k => out[k]).filter(Boolean);
+}
+/* "Fort Lauderdale, FL 33301" -> parts. Any state works; what's missing stays blank. */
+function parseCity(text) {
+  const m = String(text || '').trim().match(/^(.+?)[,\s]+(florida|[a-z]{2})\.?[,\s]*(\d{5})?(?:-\d{4})?$/i);
+  return m ? {city:m[1].replace(/,$/, '').trim(), state:/^florida$/i.test(m[2]) ? 'FL' : m[2].toUpperCase(), zip:m[3] || ''} : {city:'', state:'', zip:''};
+}
+/* One item per line: "Name | price | short description". */
+function parseOffers(text) {
+  return String(text || '').split('\n').map(l => l.replace(/^[\s•*-]+/, '').trim()).filter(Boolean).map(l => {
+    const [name, price = '', ...more] = l.split('|').map(x => x.trim());
+    return {name, price, text:more.join(', ')};
+  });
+}
+function siteFile(p, lead, name, got, both = true) {
   const a = got.answers, es = lead?.lang === 'es', ind = lead?.ind || 'Other';
   const F = what => `[FILL IN: ${what}]`;
-  const tx = (text, what) => !text ? {en:F(what), es:F(what)} : es ? {en:'[TRANSLATE] ' + text, es:text} : {en:text, es:'[TRANSLATE] ' + text};
-  const offer = KA(a, 'In one sentence, what do customers pay you for?'), ideal = KA(a, 'Who is your ideal customer?');
-  const addr = KA(a, 'Business address and opening hours'), reach = KA(a, 'Best phone and email for your website');
+  const tx = (text, what) => !both ? {en:!text ? F(what) : es ? '[TRANSLATE] ' + text : text} : !text ? {en:F(what), es:F(what)} : es ? {en:'[TRANSLATE] ' + text, es:text} : {en:text, es:'[TRANSLATE] ' + text};
+  const offer = KA(a, 'In one sentence, what do customers pay you for?'), ideal = KA(a, 'Who is your ideal customer?').replace(/[.\s]+$/, '');
+  const addr = KA(a, Q.old), reach = KA(a, 'Best phone and email for your website');
+  const street = /^no public address/i.test(KA(a, Q.street)) ? F('no public address: hide the address and map') : KA(a, Q.street), place = parseCity(KA(a, Q.city)), hoursText = KA(a, Q.hours) || addr, offers = parseOffers(KA(a, Q.offers)).filter(o => !/^see my (file|menu)/i.test(o.name)), story = KA(a, Q.story);
   const rawPhone = (reach.match(/\+?\(?\d[\d\s().-]{7,}\d/) || [''])[0] || lead?.phone || '';
   const d = rawPhone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
   const email = (reach.match(/[^\s@·,;]+@[^\s@·,;]+\.[a-z]{2,}/i) || [''])[0] || lead?.email || '';
@@ -1406,18 +1444,18 @@ function siteFile(p, lead, name, got) {
   const site = (lead?.site || '').trim(), dom = /^(https?:\/\/)?[\w-]+(\.[\w-]+)+/i.test(site) && !/^(none|n\/a)/i.test(site) ? 'https://' + site.replace(/^https?:\/\//, '').replace(/\/.*$/, '') : 'https://' + F('client domain, e.g. example.com').replace(/\s/g, '-');
   return {
     _help: 'Made by the XIVIIV hub from ' + name + '’s form answers on ' + today() + '. Replace every [FILL IN] and [TRANSLATE], then run npm run check. tier: starter = one page, business = separate Services and Contact pages.',
-    _clientHours: addr || F('ask the client for their hours'),
+    _clientHours: hoursText || F('ask the client for their hours'),
     tier: 'starter',
-    languages: ['en', 'es'],
+    languages: both ? ['en', 'es'] : ['en'],
     url: dom,
     business: {
       name, type: SCHEMA_TYPE[ind] || 'LocalBusiness',
-      tagline: {en:F('short tagline'), es:F('eslogan corto')},
+      tagline: both ? {en:F('short tagline'), es:F('eslogan corto')} : {en:F('short tagline')},
       phone: d.length === 10 ? '+1' + d : F('phone as +1 and 10 digits'),
       phoneDisplay: d.length === 10 ? `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}` : F('phone as people read it'),
       email: email || F('email'),
-      address: m ? {street:m[1].trim(), city:m[2].trim(), state:'FL', zip:m[4] || F('ZIP')} : {street:F('street'), city:F('city'), state:'FL', zip:F('ZIP')},
-      priceRange: '$$'
+      address: m && !street ? {street:m[1].trim(), city:m[2].trim(), state:'FL', zip:m[4] || F('ZIP')} : {street:street || F('street'), city:place.city || F('city'), state:place.state || F('state'), zip:place.zip || F('ZIP')},
+      priceRange: ''
     },
     theme: {primary:'#1F5F8B', dark:'#14232E', light:'#F6F8F9', _help:'Take the colors from the client’s logo', headingFont:"Georgia, 'Times New Roman', serif", bodyFont:"system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"},
     hero: {
@@ -1426,10 +1464,11 @@ function siteFile(p, lead, name, got) {
       image: '',
       secondButton: {label:{en:'', es:''}, url:''}
     },
-    services: [{name:{en:F('service'), es:F('servicio')}, text:tx(offer, 'what this service is'), price:''}],
-    hours: [],
+    services: offers.length ? offers.map(o => ({name:tx(o.name, 'item'), text:o.text ? tx(o.text, '') : {en:'', es:''}, price:o.price}))
+      : [{name:both ? {en:F('service'), es:F('servicio')} : {en:F('service')}, text:tx(offer, 'what this service is'), price:''}],
+    hours: parseHours(KA(a, Q.hours)),
     hoursNote: {en:'', es:''},
-    about: {title:{en:'About ' + name, es:'Sobre ' + name}, text:{en:F('how it started and who runs it, in the owner’s words'), es:F('cómo empezó y quién lo dirige')}},
+    about: {title:{en:'About ' + name, es:'Sobre ' + name}, text:tx(story, 'how it started and who runs it, in the owner’s words')},
     reviews: [{quote:'SAMPLE: replace with a real review the client gives you permission to use.', name:'Customer name'}],
     form: {formspreeId:''},
     social: {instagram:'', facebook:'', google:''}
@@ -1439,9 +1478,10 @@ const siteSlug = n => (n || 'client').toLowerCase().normalize('NFD').replace(/[\
 async function downloadSiteFile(p) {
   if (!p) return;
   const lead = byId('leads', p.leadId), name = lead?.biz || p.name;
+  const both = confirm('Did ' + name + ' buy the Spanish version too?\n\nOK = English and Spanish\nCancel = English only');
   const {got, note} = await loadAnswers(name);
   if (note) toast(note);
-  const blob = new Blob([JSON.stringify(siteFile(p, lead, name, got), null, 2) + '\n'], {type:'application/json'});
+  const blob = new Blob([JSON.stringify(siteFile(p, lead, name, got, both), null, 2) + '\n'], {type:'application/json'});
   const link = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:siteSlug(name) + '.json'});
   document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 4000);
   const fname = siteSlug(name) + '.json';
@@ -1466,7 +1506,8 @@ function kitHTML(p, lead, name, got, note) {
   const ind = KIT_PAGES[lead?.ind] ? lead.ind : 'Other';
   const pages = KIT_PAGES[ind].map(x => L(x[0], x[1])), cta = L(...KIT_CTA[ind]);
   const offer = KA(a, 'In one sentence, what do customers pay you for?'), ideal = KA(a, 'Who is your ideal customer?');
-  const addr = KA(a, 'Business address and opening hours'), reach = KA(a, 'Best phone and email for your website');
+  const addr = [[KA(a, Q.street), KA(a, Q.city)].filter(Boolean).join(', '), KA(a, Q.hours)].filter(Boolean).join('\n') || KA(a, Q.old), reach = KA(a, 'Best phone and email for your website');
+  const offersText = KA(a, Q.offers), storyText = KA(a, Q.story);
   const liked = KA(a, '3 to 5 websites you like, and what you like about each'), registrar = KA(a, 'Where is your domain registered?');
   const extra = KA(a, 'Anything else we should know?'), contact = KA(a, 'Your name') || lead?.contact || '';
   const phone = lead?.phone || (reach.match(/\+?\(?\d[\d\s().-]{7,}\d/) || [''])[0].trim(), email = lead?.email || (reach.match(/[^\s@·,;]+@[^\s@·,;]+\.[a-z]{2,}/i) || [''])[0];
@@ -1480,7 +1521,7 @@ function kitHTML(p, lead, name, got, note) {
   const filesList = Object.entries(got.files).map(([k,v]) => `${esc(k.trim())}: ${v} file${v === 1 ? '' : 's'}`).join('<br>');
   const lang = es ? 'Spanish' : 'English';
 
-  const basics = `<table>${row('Business', name)}${row('Contact', contact)}${row('Phone', phone)}${row('Email', email)}${row('Phone and email for the site', reach)}${row('Address and hours', addr)}${row('Current website', lead?.site && !/^(none|n\/a|-)$/i.test(lead.site) ? lead.site : '')}${row('Domain registered at', registrar)}${row('Anything else', extra)}</table>`;
+  const basics = `<table>${row('Business', name)}${row('Contact', contact)}${row('Phone', phone)}${row('Email', email)}${row('Phone and email for the site', reach)}${row('Address and hours', addr)}${row('What they sell, with prices', offersText)}${row('Their story', storyText)}${row('Current website', lead?.site && !/^(none|n\/a|-)$/i.test(lead.site) ? lead.site : '')}${row('Domain registered at', registrar)}${row('Anything else', extra)}</table>`;
   const sitemap = `<ol>${pages.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p>${esc(L('Main button on every page', 'Botón principal en cada página'))}: <b>${esc(cta)}</b></p>`;
   const home = `<p><b>${esc(L('Headline', 'Título'))}:</b> ${esc(name)}: ${esc(what)}</p>
     <p><b>${esc(L('Subheadline', 'Subtítulo'))}:</b> ${esc(ideal ? L(`For ${ideal}, right here in ${town}.`, `Para ${ideal}, aquí mismo en ${town}.`) : L(`Your ${indWord} in ${town}.`, `Su ${indWord} en ${town}.`))}</p>
