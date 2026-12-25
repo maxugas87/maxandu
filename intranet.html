@@ -1639,9 +1639,12 @@ async function downloadSiteFile(p) {
   const pack = sold ? sold.pack : confirm('No agreement found for ' + name + '.\n\nWhich package did they buy?\nOK = Business (5–7 pages)\nCancel = Starter') ? 'business' : 'starter';
   const both = sold ? sold.both : confirm('Did ' + name + ' buy the Spanish version too?\n\nOK = English and Spanish\nCancel = English only');
   if (pack === 'growth') alert('Growth sites (8–12 pages) aren’t covered by the starter template. This file is set up as Business; the extra pages need custom work.');
+  const ref = (prompt('Optional: a website whose look you like, and what you like about it.\nExample: apple.com, clean, lots of white space, big photos\n\nLeave empty for the usual look.', '') || '').trim().slice(0, 300);
   const {got, note} = await loadAnswers(name);
   if (note) toast(note);
-  const blob = new Blob([JSON.stringify(siteFile(p, lead, name, got, both, pack === 'starter' ? 'starter' : 'business'), null, 2) + '\n'], {type:'application/json'});
+  const file = siteFile(p, lead, name, got, both, pack === 'starter' ? 'starter' : 'business');
+  if (ref) file._styleLike = ref;
+  const blob = new Blob([JSON.stringify(file, null, 2) + '\n'], {type:'application/json'});
   const link = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:siteSlug(name) + '.json'});
   document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 4000);
   const fname = siteSlug(name) + '.json';
