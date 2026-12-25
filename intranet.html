@@ -1573,7 +1573,14 @@ function parseOffers(text) {
     return {name:f[0], price:f[1], text:f[2] || ''};
   });
 }
-function siteFile(p, lead, name, got, both = true) {
+/* What the client bought, from their agreement: a signed one first, else the newest one still waiting. */
+function soldTo(p) {
+  const c = S.contracts.filter(c => c.projectId === p.id && c.status !== 'void' && c.data?.package).sort((x, y) => (y.status === 'signed') - (x.status === 'signed') || String(y.at).localeCompare(String(x.at)))[0];
+  return c ? {pack: c.data.package, both: !!c.data.spanish} : null;
+}
+/* For the site's "Open today" line. States outside this list (or split between zones) keep the template's Florida time. */
+const STATE_TZ = Object.fromEntries([['America/Chicago','AL AR IL IA LA MN MS MO OK TX WI'],['America/Denver','CO MT NM UT WY'],['America/Phoenix','AZ'],['America/Los_Angeles','CA NV OR WA'],['America/Anchorage','AK'],['Pacific/Honolulu','HI']].flatMap(([z, l]) => l.split(' ').map(st => [st, z])));
+function siteFile(p, lead, name, got, both = true, tier = 'starter') {
   const a = got.answers, es = lead?.lang === 'es', ind = lead?.ind || 'Other';
   const F = what => `[FILL IN: ${what}]`;
   const tx = (text, what) => !both ? {en:!text ? F(what) : es ? '[TRANSLATE] ' + text : text} : !text ? {en:F(what), es:F(what)} : es ? {en:'[TRANSLATE] ' + text, es:text} : {en:text, es:'[TRANSLATE] ' + text};
@@ -1587,10 +1594,10 @@ function siteFile(p, lead, name, got, both = true) {
   const m = line.match(/^\s*(.+?),\s*([^,]+?),\s*(FL|Florida)\.?\s*(\d{5})?/i);
   const site = (lead?.site || '').trim(), dom = /^(https?:\/\/)?[\w-]+(\.[\w-]+)+/i.test(site) && !/^(none|n\/a)/i.test(site) ? 'https://' + site.replace(/^https?:\/\//, '').replace(/\/.*$/, '') : 'https://' + F('client domain, e.g. example.com').replace(/\s/g, '-');
   return {
-    _help: 'Made by the XIVIIV hub from ' + name + '’s form answers on ' + today() + '. Replace every [FILL IN] and [TRANSLATE], then run npm run check. tier: starter = one page, business = separate Services and Contact pages.',
+    _help: 'Made by the XIVIIV hub from ' + name + '’s form answers on ' + today() + '. Replace every [FILL IN] and [TRANSLATE], then run npm run check. tier: starter = one page, business = 5 to 7 pages (Gallery, Reviews and FAQ pages appear once each has 3 or more entries).',
     _clientHours: hoursText || F('ask the client for their hours'),
     ...(KA(a, Q.offers) ? {_clientOffers: KA(a, Q.offers)} : {}),
-    tier: 'starter',
+    tier,
     languages: both ? ['en', 'es'] : ['en'],
     url: dom,
     business: {
@@ -1612,9 +1619,13 @@ function siteFile(p, lead, name, got, both = true) {
     services: offers.length ? offers.map(o => ({name:tx(o.name, 'item'), text:o.text ? tx(o.text, '') : {en:'', es:''}, price:o.price}))
       : [{name:both ? {en:F('service'), es:F('servicio')} : {en:F('service')}, text:tx(offer, 'what this service is'), price:''}],
     hours: parseHours(KA(a, Q.hours)),
+    ...(STATE_TZ[place.state] ? {timezone: STATE_TZ[place.state]} : {}),
     hoursNote: {en:'', es:''},
     about: {title:{en:'About ' + name, es:'Sobre ' + name}, text:tx(story, 'how it started and who runs it, in the owner’s words')},
     reviews: [{quote:'SAMPLE: replace with a real review the client gives you permission to use.', name:'Customer name'}],
+    servicesLabel: tier === 'business' && ind === 'Restaurant / café' ? {en:'Menu', es:'Menú'} : {en:'', es:''},
+    gallery: [],
+    faq: tier === 'business' ? [1, 2, 3].map(n => ({q:tx('', `question customers often ask, ${n}`), a:tx('', `answer ${n}, in the owner’s words`)})) : [],
     form: {formspreeId:''},
     social: {instagram:'', facebook:'', google:''}
   };
@@ -1623,10 +1634,13 @@ const siteSlug = n => (n || 'client').toLowerCase().normalize('NFD').replace(/[\
 async function downloadSiteFile(p) {
   if (!p) return;
   const lead = byId('leads', p.leadId), name = lead?.biz || p.name;
-  const both = confirm('Did ' + name + ' buy the Spanish version too?\n\nOK = English and Spanish\nCancel = English only');
+  const sold = soldTo(p);
+  const pack = sold ? sold.pack : confirm('No agreement found for ' + name + '.\n\nWhich package did they buy?\nOK = Business (5–7 pages)\nCancel = Starter') ? 'business' : 'starter';
+  const both = sold ? sold.both : confirm('Did ' + name + ' buy the Spanish version too?\n\nOK = English and Spanish\nCancel = English only');
+  if (pack === 'growth') alert('Growth sites (8–12 pages) aren’t covered by the starter template. This file is set up as Business; the extra pages need custom work.');
   const {got, note} = await loadAnswers(name);
   if (note) toast(note);
-  const blob = new Blob([JSON.stringify(siteFile(p, lead, name, got, both), null, 2) + '\n'], {type:'application/json'});
+  const blob = new Blob([JSON.stringify(siteFile(p, lead, name, got, both, pack === 'starter' ? 'starter' : 'business'), null, 2) + '\n'], {type:'application/json'});
   const link = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:siteSlug(name) + '.json'});
   document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(link.href), 4000);
   const fname = siteSlug(name) + '.json';
