@@ -15,6 +15,6 @@ window.MAXANDU_CONFIG = {
   // PageSpeed Insights API and to the website elevensixfour.com/* before putting it here.
   pagespeedKey: 'AIzaSyBnR3_7P5bTf0W1M-dvT839G4wswdHr70Y',
   // Files-only form ("XIVIIV: send more files"), for clients who still owe files. Same CLIENTNAME rule. Leave empty to hide it.
-  filesFormUrl: '',
+  filesFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSfUCta7pW60vWiiEaolpvCLZQ86u4wwAtE8YSQCOy5LQXAT-w/viewform?usp=pp_url&entry.572550545=CLIENTNAME',
   uploadFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScWAmcWwe4bcrwPlP4JdpFrEOWwcPpjkaqbO3-Bx-A6K2UGaA/viewform?usp=pp_url&entry.35622493=CLIENTNAME'
 };
