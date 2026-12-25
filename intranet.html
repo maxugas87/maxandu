@@ -1536,9 +1536,9 @@ const DAY_ROOTS = [['Mo',/^(m|mo|mon|monday|lun|lunes)$/],['Tu',/^(tu|tue|tues|t
 /* "Mon-Fri 9am-6pm" lines -> the site's hours list. Anything unclear (such as "M-S", or "9-6" with no am/pm) returns [], so nobody publishes a guess. */
 function parseHours(text) {
   const plain = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/([ap])\.?\s?m\.?(?![a-z])/g, '$1m').replace(/[–—]/g, '-');
-  const out = {}, day = w => DAY_ROOTS.findIndex(([, re]) => re.test(w));
-  for (const raw of plain.split(/[\n;]+/)) {
-    const ln = raw.trim(); if (!ln) continue;
+  const out = {}, day = w => DAY_ROOTS.findIndex(([, re]) => re.test(w) || re.test(w.replace(/s$/, '')));
+  for (const raw of plain.replace(/(\d\s*[ap]m|closed|cerrado)\s*,\s*/g, '$1\n').split(/[\n;]+/)) {
+    const ln = raw.trim().replace(/^(closed|cerrado)\s+(?:on\s+|los\s+|el\s+)?(.+)$/, '$2 $1'); if (!ln) continue;
     const m = ln.match(/^([a-z][a-z\s,&-]*?)\s*:?\s*(closed|cerrado|(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*(?:-|to|a)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm))\.?$/);
     if (!m) return [];
     let days = [];
@@ -1560,11 +1560,17 @@ function parseCity(text) {
   const m = String(text || '').trim().match(/^(.+?)[,\s]+(florida|[a-z]{2})\.?[,\s]*(\d{5})?(?:-\d{4})?$/i);
   return m ? {city:m[1].replace(/,$/, '').trim(), state:/^florida$/i.test(m[2]) ? 'FL' : m[2].toUpperCase(), zip:m[3] || ''} : {city:'', state:'', zip:''};
 }
-/* One item per line: "Name | price | short description". */
+/* One item per line: "Name | price | short description". Also reads "Name | $5, Name | $3" and "Name $5, Name $3" on one line.
+   A line that still can't be read safely becomes a [FILL IN], so a mangled menu never reaches the site. */
 function parseOffers(text) {
-  return String(text || '').split('\n').map(l => l.replace(/^[\s•*-]+/, '').trim()).filter(Boolean).map(l => {
-    const [name, price = '', ...more] = l.split('|').map(x => x.trim());
-    return {name, price, text:more.join(', ')};
+  const lines = String(text || '')
+    .replace(/(\|\s*(?:from\s+|desde\s+)?\$?\d[\d,]*(?:\.\d{1,2})?)\s*,\s*(?=[^\W\d][^|\n,$]*\|\s*(?:from\s+|desde\s+)?\$)/giu, '$1\n')
+    .split('\n').flatMap(l => l.includes('|') ? [l] : l.split(/,\s*(?=[^,]*\$\d)/));
+  return lines.map(l => l.replace(/^[\s•*-]+/, '').trim()).filter(Boolean).map(l => {
+    if (!l.includes('|')) { const m = l.match(/^(.+?)\s*[-–:]?\s*(\$\d[\d,]*(?:\.\d{1,2})?)$/); return m ? {name:m[1], price:m[2], text:''} : {name:l, price:'', text:''}; }
+    const f = l.split('|').map(x => x.trim());
+    if (f.length > 3 || !f[0] || /^\$?\d[\d.,]*$/.test(f[2] || '') || (f[1] && !/\d|free|gratis|ask|call|quote|varies|consult/i.test(f[1])) || /\$\d.*\$\d/.test(f[1].replace(/\$[\d,.]+\s*(?:-|–|to|a)\s*\$[\d,.]+/, ''))) return {name:`[FILL IN: check this line, ${l.replace(/[[\]]/g, '').replace(/\|/g, '/')}]`, price:'', text:''};
+    return {name:f[0], price:f[1], text:f[2] || ''};
   });
 }
 function siteFile(p, lead, name, got, both = true) {
@@ -1583,6 +1589,7 @@ function siteFile(p, lead, name, got, both = true) {
   return {
     _help: 'Made by the XIVIIV hub from ' + name + '’s form answers on ' + today() + '. Replace every [FILL IN] and [TRANSLATE], then run npm run check. tier: starter = one page, business = separate Services and Contact pages.',
     _clientHours: hoursText || F('ask the client for their hours'),
+    ...(KA(a, Q.offers) ? {_clientOffers: KA(a, Q.offers)} : {}),
     tier: 'starter',
     languages: both ? ['en', 'es'] : ['en'],
     url: dom,
