@@ -4,11 +4,11 @@
    so later edits here never change an agreement that was already sent or signed.
    Change TERMS_VERSION whenever the wording changes. */
 (function () {
-const TERMS_VERSION = '2026-12-24';
+const TERMS_VERSION = '2026-12-24b';
 
 // Edit these to match your registered business before sending real contracts.
 const PROVIDER = {
-  name: 'XIVIIV Solutions',          // your legal business name, e.g. "XIVIIV Solutions LLC"
+  name: 'XIVIIV LLC',                // legal business name, exactly as registered with the State of Florida
   email: 'info@elevensixfour.com',
   phone: '',                         // optional
   web: 'elevensixfour.com',
