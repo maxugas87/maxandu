@@ -456,6 +456,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
 <div id="toast" role="status"><span id="toast-t"></span><button id="undo">Undo</button></div>
 
 <script src="config.js?v=20261222b"></script>
+<script src="contract-terms.js?v=20261224"></script>
 <script>
 {
 /* ================================================================ config */
@@ -463,7 +464,7 @@ const CFG = window.MAXANDU_CONFIG || {};
 const REMOTE = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
 const LIB = 'vendor/supabase-js-2.120.0.js';  // @supabase/supabase-js 2.120.0, UMD build from npm
 const KEY = 'maxandu-hub-v1';
-const KINDS = ['leads','projects','plays','time_entries','tickets'];
+const KINDS = ['leads','projects','plays','time_entries','tickets','contracts'];
 const STAGES = ['New lead','Contacted','Meeting booked','Proposal sent','Won','Lost'];
 const OPEN = STAGES.slice(0,4);
 const INDUSTRIES = ['Restaurant / café','Salon / barber','Trades / contractor','Auto / mechanic','Clinic / dental','Retail shop','Gym / studio','Professional services','Other'];
@@ -539,7 +540,7 @@ const dueClass = d => !d ? '' : d < today() ? 'late' : d === today() ? 'today' :
 const dueLabel = d => !d ? '' : d < today() ? 'Overdue · ' + nice(d) : d === today() ? 'Today' : nice(d);
 
 /* ================================================================ state */
-let S = {sample:false, leads:[], projects:[], plays:[], time_entries:[], tickets:[]};
+let S = {sample:false, leads:[], projects:[], plays:[], time_entries:[], tickets:[], contracts:[]};
 let sb = null, me = '', started = false, channel = null, recovering = false;
 const DEMO_TEAM = [{email:'you@example.com', name:'You'}, {email:'sam@example.com', name:'Sam'}];
 let TEAM = [];
@@ -587,6 +588,7 @@ function seed() {
   out.time_entries = [[-20,10,90,'Kickoff call and sitemap'],[-12,14,150,'Homepage design'],[-5,9,195,'Building pages'],[-2,13,75,'Menu page']]
     .map(([d,h,m,note]) => { const [a,b] = at(d,h,m); return {id:uid(), projectId:rosa, who:'you@example.com', start:a, end:b, note}; });
   out.projects[0].launched = addDays(-6);
+  out.contracts = [];
   out.tickets = [{id:uid(), business:'Rosa’s Bakery', name:'Rosa', email:'', page:'Menu page', request:'The price for the tres leches cake is wrong. It should be $6.50, not $5.', urgency:'normal', link:'', lang:'en', status:'new', projectId:out.projects[0].id, notes:'', at:new Date(Date.now() - 3*36e5).toISOString()}];
   return out;
 }
@@ -599,14 +601,17 @@ const toRow = {
   projects: p => ({id:p.id, name:p.name, lead_id:p.leadId||null, start:p.start||null, due:p.due||null, steps:Array.isArray(p.steps)?p.steps:[], care_plan:!!p.care, care_hours:Math.max(0, Math.min(100, careH(p) || 0)), launched_on:p.launched||null, care_price:(p.carePrice === '' || p.carePrice == null || isNaN(+p.carePrice)) ? null : +p.carePrice, domain_renews:p.domainRenews||null, platform:(p.platform||'').slice(0,120), account_notes:(p.accountNotes||'').slice(0,4000)}),
   plays: p => ({id:p.id, t:p.t||'', b:p.b||''}),
   time_entries: e => ({id:e.id, project_id:e.projectId, who:e.who||'', started_at:e.start, ended_at:e.end||null, note:e.note||''}),
-  tickets: t => ({id:t.id, business:t.business, name:t.name||'', email:t.email, page:t.page||'', request:t.request, urgency:t.urgency||'normal', link:t.link||'', lang:t.lang||'en', status:t.status||'new', project_id:t.projectId||null, team_notes:t.notes||''})
+  tickets: t => ({id:t.id, business:t.business, name:t.name||'', email:t.email, page:t.page||'', request:t.request, urgency:t.urgency||'normal', link:t.link||'', lang:t.lang||'en', status:t.status||'new', project_id:t.projectId||null, team_notes:t.notes||''}),
+  // Contracts are only inserted once and then voided; they never go through put(), so a stale copy can't overwrite a signature.
+  contracts: c => ({id:c.id, project_id:c.projectId||null, token:c.token, status:'sent', business:c.business, contact:c.contact||'', email:c.email||'', lang:c.lang||'en', data:c.data||{}, total:c.total||0, deposit:c.deposit||0, care_plan:c.carePlan||'none', care_price:c.carePrice||0, terms_version:c.termsVersion, html_en:c.htmlEn, html_es:c.htmlEs||'', provider_name:c.providerName})
 };
 const fromRow = {
   leads: r => ({id:r.id, lang:r.lang || 'en', biz:r.biz, contact:r.contact, ind:r.ind, phone:r.phone, email:r.email, site:r.site, stage:r.stage, value:r.value ?? '', next:r.next || '', src:r.src, notes:r.notes, owner:r.owner || '', log:r.log || [], siteCheck:r.site_check || null, updatedBy:r.updated_by || '', updatedAt:r.updated_at || ''}),
   projects: r => ({id:r.id, name:r.name, leadId:r.lead_id || '', start:r.start || (r.created_at||'').slice(0,10), due:r.due || '', steps:r.steps || [], care:!!r.care_plan, careHours:r.care_hours ?? 1, launched:r.launched_on || '', carePrice:r.care_price ?? '', domainRenews:r.domain_renews || '', platform:r.platform || '', accountNotes:r.account_notes || '', key:r.request_token || ''}),
   plays: r => ({id:r.id, t:r.t, b:r.b}),
   time_entries: r => ({id:r.id, projectId:r.project_id, who:r.who || '', start:r.started_at, end:r.ended_at || '', note:r.note || ''}),
-  tickets: r => ({id:r.id, business:r.business, name:r.name || '', email:r.email, page:r.page || '', request:r.request, urgency:r.urgency, link:r.link || '', lang:r.lang || 'en', status:r.status, projectId:r.project_id || '', notes:r.team_notes || '', at:r.created_at})
+  tickets: r => ({id:r.id, business:r.business, name:r.name || '', email:r.email, page:r.page || '', request:r.request, urgency:r.urgency, link:r.link || '', lang:r.lang || 'en', status:r.status, projectId:r.project_id || '', notes:r.team_notes || '', at:r.created_at}),
+  contracts: r => ({id:r.id, projectId:r.project_id || '', token:r.token, status:r.status, business:r.business, contact:r.contact || '', email:r.email || '', lang:r.lang || 'en', data:r.data || {}, total:+r.total || 0, deposit:+r.deposit || 0, carePlan:r.care_plan || 'none', carePrice:+r.care_price || 0, termsVersion:r.terms_version, htmlEn:r.html_en, htmlEs:r.html_es || '', providerName:r.provider_name, providerAt:r.provider_signed_at, signer:r.signer_name || '', signedAt:r.signed_at || '', ip:r.signer_ip || '', hash:r.doc_hash || '', at:r.created_at})
 };
 
 function persistLocal() { if (!sb) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -856,6 +861,120 @@ function careBox(p) {
     ${tks.length ? `<div style="margin-top:10px">${tks.map(t => ticketHTML(t, false)).join('')}</div>` : '<p class="m" style="margin:10px 0 0;color:var(--soft);font-size:14px">No change requests yet.</p>'}
   </div>`;
 }
+
+/* ---------------------------------------------------------------- contracts (online signing) */
+const K = window.XIVIIV_CONTRACT;
+const ckDraft = {};   // what's typed in the new-agreement form, per project, so a re-render doesn't wipe it
+let ckOpenFor = '';
+const signLink = c => { const u = new URL('sign.html', location.href); u.searchParams.set('k', c.token); return u.toString(); };
+function ckDefaults(p) {
+  const lead = byId('leads', p.leadId) || {};
+  const plat = /wix/i.test(p.platform) ? 'wix' : /squarespace/i.test(p.platform) ? 'squarespace' : 'custom';
+  const plan = p.care ? (planOf(p) || 'custom').toLowerCase() : 'none';
+  return {business: lead.biz || p.name, contact: lead.contact || '', email: lead.email || '', phone: lead.phone || '', lang: lead.lang === 'es' ? 'es' : 'en',
+    package: 'starter', price: '', spanish: lead.lang === 'es', addons_text: '', addons_amount: '', discount_text: '', discount: '',
+    platform: plat, care_plan: plan, care_price: plan === 'custom' ? (p.carePrice || '') : '', care_hours: plan === 'custom' ? careH(p) : '',
+    scope_notes: '', provider: sb ? label(myEmail()) : ''};
+}
+const ckData = p => ckDraft[p.id] ||= ckDefaults(p);
+function contractBox(p) {
+  if (!K) return '';
+  const list = S.contracts.filter(c => c.projectId === p.id).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const d = ckData(p), t = K.totals(d), M = K.money;
+  const st = c => c.status === 'signed' ? `<span class="tag" style="background:#0f7a4a;color:#fff">Signed</span>` : c.status === 'void' ? '<span class="tag">Void</span>' : '<span class="tag late">Waiting for signature</span>';
+  const opt = (v, cur, label) => `<option value="${esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${esc(label)}</option>`;
+  const fld = (id, lab, v, extra = '') => `<label style="display:grid;gap:4px;font-size:13px;font-weight:600">${lab}<input data-ck="${id}" value="${esc(v)}" ${extra}></label>`;
+  const rows = list.map(c => `<div class="tk" style="border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${st(c)}<b>${esc(K.PACKAGES[c.data.package]?.en || 'Agreement')}</b><span class="m">${M(c.total)}${c.carePlan !== 'none' ? ` + ${M(c.carePrice)}/mo care` : ''} · sent ${nice(c.at ? ymd(new Date(c.at)) : '')}</span></div>
+      ${c.status === 'signed' ? `<span class="m" style="font-size:14px">Signed by <b>${esc(c.signer)}</b> on ${esc(new Date(c.signedAt).toLocaleString('en-US', {dateStyle: 'medium', timeStyle: 'short'}))}${c.ip ? ' · IP ' + esc(c.ip) : ''}</span>` : ''}
+      ${c.status !== 'void' ? `<div class="pd-link"><code>${esc(signLink(c))}</code><button class="btn s" data-ckcopy="${esc(c.id)}">Copy link</button><button class="btn s" data-ckmail="${esc(c.id)}">Copy email</button><a class="btn s" href="${esc(signLink(c))}" target="_blank" rel="noopener">Open</a>${c.status === 'sent' ? `<button class="btn s" data-ckvoid="${esc(c.id)}">Void</button>` : ''}</div>` : ''}
+    </div>`).join('');
+  return `<div class="pd-box" id="ck-box">
+    <div class="trow" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><b>Agreement</b>${list.some(c => c.status === 'signed') ? '<span class="tag" style="background:#0f7a4a;color:#fff">Signed</span>' : list.some(c => c.status === 'sent') ? '<span class="tag late">Waiting for signature</span>' : ''}</div>
+    ${rows || '<p class="m" style="margin:6px 0;color:var(--soft);font-size:14px">No agreement sent yet.</p>'}
+    <details id="ck-new"${ckOpenFor === p.id ? ' open' : ''} style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">New agreement</summary>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px">
+        ${fld('business', 'Business name', d.business, 'maxlength="200"')}
+        ${fld('contact', 'Contact name', d.contact, 'maxlength="120"')}
+        ${fld('email', 'Contact email', d.email, 'type="email" maxlength="200"')}
+        ${fld('phone', 'Contact phone', d.phone, 'maxlength="40"')}
+        <label style="display:grid;gap:4px;font-size:13px;font-weight:600">Package<select data-ck="package">${Object.entries(K.PACKAGES).map(([k, v]) => opt(k, d.package, `${v.en} · ${M(v.price)}`)).join('')}</select></label>
+        ${fld('price', 'Price (blank = list price)', d.price, `type="number" min="0" step="1" placeholder="${K.PACKAGES[d.package].price}"`)}
+        <label style="display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600"><input type="checkbox" data-ck="spanish"${d.spanish ? ' checked' : ''} style="width:auto;min-height:0"> Spanish version (+40%)</label>
+        <label style="display:grid;gap:4px;font-size:13px;font-weight:600">Built on<select data-ck="platform">${Object.entries(K.PLATFORMS).map(([k, v]) => opt(k, d.platform, k === 'custom' ? 'Custom site (we host)' : k[0].toUpperCase() + k.slice(1))).join('')}</select></label>
+        ${fld('addons_text', 'Add-ons (what)', d.addons_text, 'maxlength="300" placeholder="e.g. 2 extra pages, logo cleanup"')}
+        ${fld('addons_amount', 'Add-ons ($)', d.addons_amount, 'type="number" min="0" step="1"')}
+        ${fld('discount_text', 'Discount (why)', d.discount_text, 'maxlength="200" placeholder="e.g. founding client"')}
+        ${fld('discount', 'Discount ($)', d.discount, 'type="number" min="0" step="1"')}
+        <label style="display:grid;gap:4px;font-size:13px;font-weight:600">Care plan<select data-ck="care_plan">${Object.entries(K.PLANS).map(([k, v]) => opt(k, d.care_plan, v.price ? `${v.en} · ${M(v.price)}/mo` : v.en)).join('')}</select></label>
+        ${d.care_plan === 'custom' ? fld('care_price', 'Care price ($/mo)', d.care_price, 'type="number" min="0" step="1"') + fld('care_hours', 'Care hours/mo', d.care_hours, 'type="number" min="0" step="0.5"') : ''}
+        <label style="display:grid;gap:4px;font-size:13px;font-weight:600">Client reads it in<select data-ck="lang">${opt('en', d.lang, 'English')}${opt('es', d.lang, 'Spanish (English still binds)')}</select></label>
+        ${fld('provider', 'Signed for XIVIIV by', d.provider, 'maxlength="120" placeholder="Your full name"')}
+      </div>
+      <label style="display:grid;gap:4px;font-size:13px;font-weight:600;margin-top:10px">Extra scope notes (optional, shown in the agreement)<textarea data-ck="scope_notes" maxlength="1500" rows="2">${esc(d.scope_notes)}</textarea></label>
+      <p class="m" style="margin:10px 0;font-size:14px"><b>${M(t.total)}</b> total · ${M(t.deposit)} deposit at signing · ${M(t.balance)} at approval${t.carePrice ? ` · then ${M(t.carePrice)}/mo care plan` : ''}</p>
+      <div class="pd-link"><button class="btn s" data-ckprev>Preview</button><button class="btn s p" data-ckmake>Create signing link</button><button class="btn s" data-ckreset>Reset form</button></div>
+      <p class="m" style="margin:6px 0 0;color:var(--soft);font-size:13px">Creating the link saves this exact wording with the agreement and counts as your signature for XIVIIV. Check it with Preview first.</p>
+    </details>
+  </div>`;
+}
+function ckDoc(d) {
+  const c = {...d, agreement_date: today()};
+  return {c, en: K.render(c, 'en'), es: K.render(c, 'es')};
+}
+function ckPreview(d) {
+  const {en, es} = ckDoc(d), w = window.open('', '_blank');
+  if (!w) return toast('Allow pop-ups to see the preview');
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Preview: ${esc(d.business)}</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:800px;margin:24px auto;padding:0 20px;color:#06222e}h2{font-size:26px}h3{margin-top:22px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #cde}.k-fees td{text-align:right}.k-note{background:#ffe6ef;padding:8px 12px;border-radius:8px}hr{margin:40px 0}</style><p style="background:#fff3cd;padding:8px 12px;border-radius:8px"><b>Preview only.</b> Nothing has been sent.</p>${en}${d.lang === 'es' || d.spanish ? '<hr>' + es : ''}`);
+  w.document.close();
+}
+async function ckMake(p) {
+  const d = ckData(p);
+  if (!d.business.trim()) return toast('Add the business name');
+  if (!d.provider || d.provider.trim().length < 2) return toast('Type your full name in “Signed for XIVIIV by”');
+  if (d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return toast('That contact email doesn’t look right');
+  const {c, en, es} = ckDoc(d), t = K.totals(d);
+  const rec = {id: uid(), projectId: p.id, token: crypto.randomUUID(), status: 'sent', business: d.business.trim(), contact: d.contact.trim(), email: d.email.trim(), lang: d.lang,
+    data: c, total: t.total, deposit: t.deposit, carePlan: d.care_plan, carePrice: t.carePrice, termsVersion: K.TERMS_VERSION, htmlEn: en, htmlEs: es, providerName: d.provider.trim(),
+    providerAt: new Date().toISOString(), at: new Date().toISOString()};
+  if (sb) { const {error} = await sb.from('contracts').insert(toRow.contracts(rec)); if (error) return toast('Couldn’t create the agreement: ' + error.message); }
+  upsertLocal('contracts', rec, true); persistLocal();
+  delete ckDraft[p.id]; ckOpenFor = ''; render();
+  try { await navigator.clipboard.writeText(signLink(rec)); toast('Agreement created. Signing link copied.'); } catch { toast('Agreement created. Copy the signing link below.'); }
+}
+function ckEmail(c) {
+  const first = (c.contact || '').split(' ')[0], es = c.lang === 'es', link = signLink(c), M = K.money;
+  return es
+    ? `Hola${first ? ' ' + first : ''}:\n\nAquí está el acuerdo para su sitio web. Puede leerlo y firmarlo en línea en un par de minutos:\n${link}\n\nTotal del proyecto: ${M(c.total)}. Depósito al firmar: ${M(c.deposit)}.\nLa versión en español es una traducción de cortesía; la versión en inglés es la que tiene validez.\n\nCualquier pregunta, responda a este correo.\n\nGracias,\nXIVIIV Solutions`
+    : `Hi${first ? ' ' + first : ''},\n\nHere’s the agreement for your website. You can read and sign it online in a couple of minutes:\n${link}\n\nProject total: ${M(c.total)}. Deposit at signing: ${M(c.deposit)}.\n\nAny questions, just reply to this email.\n\nThanks,\nXIVIIV Solutions`;
+}
+$('pd').addEventListener('input', e => {
+  const el = e.target.closest('[data-ck]'); if (!el) return;
+  const p = byId('projects', projSel); if (!p) return;
+  const d = ckData(p), k = el.dataset.ck;
+  d[k] = el.type === 'checkbox' ? el.checked : el.value;
+  if (el.tagName === 'SELECT' || el.type === 'checkbox' || /^(price|addons_amount|discount|care_price)$/.test(k)) {
+    if (el.tagName === 'SELECT' || el.type === 'checkbox') { ckOpenFor = p.id; renderProject(); }
+    else { const t = K.totals(d), out = document.querySelector('#ck-new p.m b'); if (out) out.parentElement.innerHTML = `<b>${K.money(t.total)}</b> total · ${K.money(t.deposit)} deposit at signing · ${K.money(t.balance)} at approval${t.carePrice ? ` · then ${K.money(t.carePrice)}/mo care plan` : ''}`; }
+  }
+});
+document.addEventListener('toggle', e => { if (e.target.id === 'ck-new') ckOpenFor = e.target.open ? projSel : ''; }, true);
+$('pd').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b || !b.closest('#ck-box')) return;
+  const p = byId('projects', projSel); if (!p) return;
+  if (b.hasAttribute('data-ckprev')) return ckPreview(ckData(p));
+  if (b.hasAttribute('data-ckmake')) return ckMake(p);
+  if (b.hasAttribute('data-ckreset')) { delete ckDraft[p.id]; ckOpenFor = p.id; return renderProject(); }
+  const c = byId('contracts', b.dataset.ckcopy || b.dataset.ckmail || b.dataset.ckvoid); if (!c) return;
+  if (b.dataset.ckcopy) { try { await navigator.clipboard.writeText(signLink(c)); toast('Signing link copied'); } catch { toast('Couldn’t copy. Select the link and copy it.'); } return; }
+  if (b.dataset.ckmail) { try { await navigator.clipboard.writeText(ckEmail(c)); toast('Email copied. Paste it into a new message to ' + (c.email || 'the client')); } catch { toast('Couldn’t copy the email'); } return; }
+  if (b.dataset.ckvoid) {
+    if (!confirm('Void this agreement? The client’s link will stop working. This can’t be undone.')) return;
+    if (sb) { const {error} = await sb.from('contracts').update({status: 'void'}).eq('id', c.id).eq('status', 'sent'); if (error) return toast('Couldn’t void it: ' + error.message); }
+    upsertLocal('contracts', {...c, status: 'void'}); persistLocal(); render(); toast('Agreement voided');
+  }
+});
+
 function renderTicketsOpen() {
   const open = S.tickets.filter(t => t.status !== 'done').sort((a, b) => (b.urgency === 'urgent') - (a.urgency === 'urgent') || String(a.at).localeCompare(String(b.at)));
   $('tickets-open').innerHTML = open.length ? `<div class="pd-box"><b>Open change requests (${open.length})</b>${open.map(t => ticketHTML(t, true)).join('')}</div>` : '';
@@ -1010,6 +1129,7 @@ function renderProject() {
     <div class="pd-dates"><label>Start<input type="date" id="pd-start" value="${esc(p.start)}"></label><label>Target launch<input type="date" id="pd-due" value="${esc(p.due)}"></label></div>
     ${timeBox(p)}
     ${careBox(p)}
+    ${contractBox(p)}
     <div class="pd-box"><b>Client upload link</b>${link
       ? `<div class="pd-link"><code id="pd-ul">${esc(link)}</code><button class="btn s p" data-mailul>${lead?.email ? 'Email it to ' + esc(lead.contact?.split(' ')[0] || lead.email) : 'Email it'}${lead?.lang === 'es' ? ' (Español)' : ''}</button><button class="btn s" data-copyul>Copy link</button></div>`
       : `<p class="m" style="color:var(--soft);margin:4px 0 0">Add your upload form link to <code>uploadFormUrl</code> in config.js (with CLIENTNAME where the business name goes) and each client gets their own link here.</p>`}</div>
@@ -1629,7 +1749,7 @@ $('vb').addEventListener('click', () => { mode = 'board'; renderPipeline(); });
 $('vl').addEventListener('click', () => { mode = 'list'; renderPipeline(); });
 $('clear-sample').addEventListener('click', () => {
   const before = clone(S);
-  S = {sample:false, leads:[], projects:[], plays:S.plays, time_entries:[], tickets:[]}; persistLocal(); render();
+  S = {sample:false, leads:[], projects:[], plays:S.plays, time_entries:[], tickets:[], contracts:[]}; persistLocal(); render();
   toast('Sample data cleared. Playbook kept.', () => { S = before; persistLocal(); render(); });
 });
 
@@ -1685,7 +1805,7 @@ $('plays').addEventListener('click', async e => {
 
 /* ================================================================ backup */
 $('exp').addEventListener('click', () => {
-  const data = {leads:S.leads, projects:S.projects, plays:S.plays, time_entries:S.time_entries, tickets:S.tickets};
+  const data = {leads:S.leads, projects:S.projects, plays:S.plays, time_entries:S.time_entries, tickets:S.tickets, contracts:S.contracts};
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `xiviiv-hub-${today()}.json`;
@@ -2123,7 +2243,7 @@ if (REMOTE) bootRemote();
 else {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   if (!S || !Array.isArray(S.leads)) S = seed();
-  S.projects ||= []; S.plays ||= []; S.time_entries ||= []; S.tickets ||= [];
+  S.projects ||= []; S.plays ||= []; S.time_entries ||= []; S.tickets ||= []; S.contracts ||= [];
   TEAM = DEMO_TEAM; fillWho();
   started = true; persistLocal(); route();
 }

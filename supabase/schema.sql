@@ -460,3 +460,101 @@ grant insert (client_key) on public.tickets to anon, authenticated;
 drop policy if exists "clients submit tickets" on public.tickets;
 create policy "clients submit tickets" on public.tickets
   for insert to anon with check (status = 'new' and team_notes = '' and notified_at is null);
+
+-- ---------------------------------------------------------------- contracts (online signing)
+-- Team makes an agreement in the hub; the client opens sign.html?k=<token> and signs by typing their name.
+-- The finished text is saved with the row, so later wording changes never alter a sent or signed agreement.
+create table if not exists public.contracts (
+  id            uuid primary key default gen_random_uuid(),
+  project_id    uuid references public.projects(id) on delete set null,
+  token         uuid not null unique default gen_random_uuid(),
+  status        text not null default 'sent' check (status in ('sent','signed','void')),
+  business      text not null check (length(business) between 1 and 200),
+  contact       text not null default '' check (length(contact) <= 120),
+  email         text not null default '' check (length(email) <= 200),
+  lang          text not null default 'en' check (lang in ('en','es')),
+  data          jsonb not null default '{}'::jsonb,
+  total         numeric(10,2) not null default 0,
+  deposit       numeric(10,2) not null default 0,
+  care_plan     text not null default 'none',
+  care_price    numeric(10,2) not null default 0,
+  terms_version text not null,
+  html_en       text not null check (length(html_en) <= 200000),
+  html_es       text not null default '' check (length(html_es) <= 200000),
+  provider_name text not null check (length(provider_name) between 2 and 120),
+  provider_signed_at timestamptz not null default now(),
+  signer_name   text check (length(signer_name) <= 120),
+  signed_at     timestamptz,
+  signer_ip     text,
+  signer_agent  text,
+  doc_hash      text,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now(),
+  updated_by    text
+);
+create index if not exists contracts_project_idx on public.contracts (project_id);
+drop trigger if exists contracts_touch on public.contracts;
+create trigger contracts_touch before insert or update on public.contracts for each row execute function public.touch();
+create or replace function private.contract_lock()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if old.status = 'signed' and (
+       new.html_en is distinct from old.html_en or new.html_es is distinct from old.html_es
+    or new.data is distinct from old.data or new.total is distinct from old.total
+    or new.signer_name is distinct from old.signer_name or new.signed_at is distinct from old.signed_at
+    or new.signer_ip is distinct from old.signer_ip or new.doc_hash is distinct from old.doc_hash
+    or new.token is distinct from old.token or new.provider_name is distinct from old.provider_name
+    or new.status not in ('signed','void')) then
+    raise exception 'A signed agreement cannot be changed';
+  end if;
+  return new;
+end $$;
+revoke execute on function private.contract_lock() from public, anon, authenticated;
+drop trigger if exists contracts_lock on public.contracts;
+create trigger contracts_lock before update on public.contracts for each row execute function private.contract_lock();
+revoke all on public.contracts from anon, authenticated;
+grant select, insert, update, delete on public.contracts to authenticated;
+alter table public.contracts enable row level security;
+drop policy if exists "team manages contracts" on public.contracts;
+create policy "team manages contracts" on public.contracts
+  for all to authenticated using (private.is_team_member()) with check (private.is_team_member());
+drop policy if exists "team cannot delete signed contracts" on public.contracts;
+create policy "team cannot delete signed contracts" on public.contracts
+  as restrictive for delete to authenticated using (status <> 'signed');
+create or replace function public.contract_get(k uuid)
+returns table (business text, contact text, lang text, status text, html_en text, html_es text,
+               provider_name text, provider_signed_at timestamptz, signer_name text, signed_at timestamptz,
+               terms_version text, doc_hash text)
+language sql stable security definer set search_path = '' as $$
+  select c.business, c.contact, c.lang, c.status, c.html_en, c.html_es, c.provider_name, c.provider_signed_at,
+         c.signer_name, c.signed_at, c.terms_version, c.doc_hash
+  from public.contracts c where c.token = k and c.status <> 'void' limit 1;
+$$;
+revoke all on function public.contract_get(uuid) from public;
+grant execute on function public.contract_get(uuid) to anon, authenticated;
+create or replace function public.contract_sign(k uuid, signer text)
+returns timestamptz language plpgsql security definer set search_path = '' as $$
+declare h json; ip text; ua text; at timestamptz;
+begin
+  signer := btrim(coalesce(signer, ''));
+  if length(signer) < 2 or length(signer) > 120 then raise exception 'Please type your full name'; end if;
+  begin h := current_setting('request.headers', true)::json; exception when others then h := null; end;
+  ip := left(split_part(coalesce(h->>'x-forwarded-for', h->>'cf-connecting-ip', ''), ',', 1), 64);
+  ua := left(coalesce(h->>'user-agent', ''), 400);
+  update public.contracts c
+     set status = 'signed', signer_name = signer, signed_at = now(), signer_ip = nullif(btrim(ip), ''),
+         signer_agent = nullif(ua, ''), doc_hash = encode(sha256(convert_to(c.html_en || c.html_es, 'UTF8')), 'hex'),
+         updated_by = 'client signature'
+   where c.token = k and c.status = 'sent'
+   returning c.signed_at into at;
+  if at is null then raise exception 'This agreement is not open for signing'; end if;
+  return at;
+end $$;
+revoke all on function public.contract_sign(uuid, text) from public;
+grant execute on function public.contract_sign(uuid, text) to anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'contracts') then
+    alter publication supabase_realtime add table public.contracts;
+  end if;
+end $$;
