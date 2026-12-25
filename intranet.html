@@ -1597,6 +1597,7 @@ function siteFile(p, lead, name, got, both = true, tier = 'starter') {
     _help: 'Made by the XIVIIV hub from ' + name + '’s form answers on ' + today() + '. Replace every [FILL IN] and [TRANSLATE], then run npm run check. tier: starter = one page, business = 5 to 7 pages (Gallery, Reviews and FAQ pages appear once each has 3 or more entries).',
     _clientHours: hoursText || F('ask the client for their hours'),
     ...(KA(a, Q.offers) ? {_clientOffers: KA(a, Q.offers)} : {}),
+    _hubProject: p.id,
     tier,
     languages: both ? ['en', 'es'] : ['en'],
     url: dom,
