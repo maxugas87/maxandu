@@ -174,6 +174,18 @@ a.proj{color:inherit;text-decoration:none;cursor:pointer}a.proj:hover{border-col
 .play textarea{min-height:220px;font-size:15px;line-height:1.55}
 .play .acts{display:flex;gap:8px;justify-content:flex-end}
 
+/* select and delete */
+.selb{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:15;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;background:#06222e;color:#dff1f7;border:1px solid #4d7383;border-radius:22px;padding:10px 14px;width:max-content;max-width:calc(100vw - 20px);box-shadow:0 8px 24px #0006}
+.selb b{margin-right:6px}.selb .btn{background:transparent;color:#fff;border-color:#4d7383}.selb .btn.go{background:#c4262e;border-color:#c4262e}.selb .btn:disabled{opacity:.45;cursor:default}
+body.picking main{padding-bottom:140px}
+.picking .pickable{position:relative;cursor:pointer}.picking .lead.pickable,.picking .proj.pickable{padding-left:44px}
+.picking .lead.pickable::before,.picking .proj.pickable::before,.picking tr.pickable td:first-child::before{content:"";width:20px;height:20px;border:2px solid var(--soft);border-radius:6px;background:var(--card);display:grid;place-items:center;font:700 14px/1 Inter,sans-serif;color:#fff}
+.picking .lead.pickable::before,.picking .proj.pickable::before{position:absolute;left:12px;top:13px}.picking .proj.pickable::before{top:20px}
+.picking tr.pickable td:first-child::before{float:left;margin:2px 10px 12px 0}
+.picking .picked{outline:2px solid #c4262e;outline-offset:-2px}.picking .lead.picked::before,.picking .proj.picked::before,.picking tr.picked td:first-child::before{content:"✓";background:#c4262e;border-color:#c4262e}
+.xlist{margin:0;padding-left:20px;max-height:200px;overflow:auto}.xlist li{overflow-wrap:anywhere}
+.btn.del{background:#c4262e;border-color:#c4262e;color:#fff}
+
 /* calendar */
 .cal{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
 .cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -325,6 +337,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
       <div class="seg" role="group" aria-label="View">
         <button id="vb" aria-pressed="true">Board</button><button id="vl" aria-pressed="false">List</button>
       </div>
+      <button class="btn" id="sel-l" aria-pressed="false">Select</button>
       <button class="btn" id="findl">Find leads</button>
       <button class="btn p" id="add">+ Add lead</button>
     </div>
@@ -353,6 +366,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
     <div class="bar">
       <h1>Projects</h1>
       <select id="pf" aria-label="Show projects" style="width:auto"><option value="active">Active</option><option value="done">Finished</option><option value="all">All</option></select>
+      <button class="btn" id="sel-p" aria-pressed="false">Select</button>
       <button class="btn p" id="addp">+ New project</button>
     </div>
     <div id="tickets-open"></div>
@@ -507,6 +521,17 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
     <div class="foot"><button class="btn s x" type="button" data-signout>Sign out</button><button class="btn s" type="button" id="a-close">Close</button><button class="btn s p" type="submit">Change password</button></div>
   </form>
 </dialog>
+
+<dialog id="xdlg">
+  <form method="dialog">
+    <h2 class="full" id="x-h"></h2>
+    <ul class="full xlist" id="x-list"></ul>
+    <div class="full" id="x-note" style="display:grid;gap:6px;font-size:14px"></div>
+    <div class="foot"><button class="btn s" type="button" id="x-cancel">Keep them</button><button class="btn s del" type="button" id="x-go"></button></div>
+  </form>
+</dialog>
+
+<div class="selb" id="selb" role="region" aria-label="Selection" hidden><b id="sel-n" aria-live="polite"></b><button class="btn s" id="sel-all">Select all shown</button><button class="btn s" id="sel-x">Cancel</button><button class="btn s go" id="sel-d">Delete</button></div>
 
 <div id="toast" role="status"><span id="toast-t"></span><button id="undo">Undo</button></div>
 
@@ -701,6 +726,30 @@ function delMany(kind, ids) {
   S[kind] = S[kind].filter(x => !ids.includes(x.id)); persistLocal(); render();
   return ids.length ? remote(sb?.from(kind).delete().in('id', ids)) : true;
 }
+/* Delete leads or projects along with everything the database unlinks or removes with them, and
+   return a function that puts it all back: logged time, client links, tickets, agreements, appointments. */
+async function removeWithUndo(kind, ids) {
+  const has = id => ids.includes(id), isP = kind === 'projects';
+  const recs = clone(S[kind].filter(x => has(x.id)));
+  const time = isP ? clone(S.time_entries.filter(e => has(e.projectId))) : [];
+  const f = isP ? 'projectId' : 'leadId', col = isP ? 'project_id' : 'lead_id';
+  const links = (isP ? ['tickets','contracts','events'] : ['projects','events']).flatMap(k => S[k].filter(x => has(x[f])).map(x => [k, x.id, x[f]]));
+  const link = on => { for (const [k, id, to] of links) { const x = byId(k, id); if (x) x[f] = on ? to : ''; } };
+  link(false);
+  if (isP) S.time_entries = S.time_entries.filter(e => !has(e.projectId));
+  const ok = await delMany(kind, ids);
+  if (!ok) return null;
+  return async () => {
+    for (const r of recs) upsertLocal(kind, r); for (const e of time) upsertLocal('time_entries', e);
+    link(true); persistLocal(); render();
+    if (!sb) return;
+    const rows = recs.map(r => isP && r.key ? {...toRow.projects(r), request_token:r.key} : toRow[kind](r));
+    if (!await remote(sb.from(kind).upsert(rows))) return;
+    if (time.length && !await remote(sb.from('time_entries').upsert(time.map(toRow.time_entries)))) return;
+    for (const k of new Set(links.map(l => l[0]))) for (const to of new Set(links.filter(l => l[0] === k).map(l => l[2])))
+      if (!await remote(sb.from(k).update({[col]:to}).in('id', links.filter(l => l[0] === k && l[2] === to).map(l => l[1])))) return;
+  };
+}
 let playTimers = {};
 function putPlayDebounced(rec) {
   persistLocal();
@@ -747,13 +796,13 @@ document.addEventListener('focusout', () => setTimeout(() => {
 }, 0));
 
 /* ================================================================ toast + undo */
-function toast(msg, undo) {
+function toast(msg, undo, ms = 6000) {
   undoFn = undo || null;
   $('toast-t').textContent = msg;
   $('undo').hidden = !undo;
   $('toast').classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 6000);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), ms);
 }
 $('undo').addEventListener('click', () => { const f = undoFn; undoFn = null; $('toast').classList.remove('show'); f?.(); });
 
@@ -766,7 +815,7 @@ function render() {
   for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.v === (view === 'project' ? (isClient(byId('projects', projSel)) ? 'clients' : 'projects') : view));
   for (const v of VIEWS) $('v-'+v).hidden = v !== view;
   ({pipeline:renderPipeline, followups:renderFollowups, calendar:renderCalendar, projects:renderProjects, project:renderProject, clients:renderClients, playbook:renderPlays, check:renderCheck})[view]();
-  drawTimerChip();
+  drawSel(); drawTimerChip();
 }
 
 function filtered() {
@@ -805,7 +854,62 @@ function renderPipeline() {
       sorted.map(l => `<tr data-id="${esc(l.id)}" tabindex="0"><td><b>${esc(l.biz)}</b><br><span style="color:var(--soft)">${esc(l.contact)}</span></td><td><span class="pill ${l.stage==='Won'?'won':l.stage==='Lost'?'lost':''}">${esc(l.stage)}</span></td><td>${l.owner?esc(label(l.owner)):'<span style="color:var(--soft)">Unassigned</span>'}</td><td>${esc(l.ind)}</td><td>${l.next?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}</td><td>${l.value!==''?money(l.value):''}</td></tr>`).join('') || '<tr><td colspan="6">No leads match.</td></tr>'
     }</tbody></table>`;
   }
+  drawSel();
 }
+
+/* ---------------------------------------------------------------- select and delete
+   Only what is on screen can be selected, so a filter never hides something about to be deleted. */
+let picking = false, picked = new Set();
+const pickKind = () => view === 'projects' ? 'projects' : 'leads';
+const pickEls = () => [...document.querySelectorAll(view === 'projects' ? '#projects .proj' : mode === 'board' ? '#board .lead' : '#list tr[data-id]')];
+const pickId = el => el.dataset.id || el.getAttribute('href').slice(9);
+function drawSel() {
+  document.body.classList.toggle('picking', picking); $('selb').hidden = !picking;
+  for (const b of ['sel-l','sel-p']) $(b).setAttribute('aria-pressed', picking);
+  if (!picking) return;
+  const els = pickEls(), ids = new Set(els.map(pickId));
+  for (const id of [...picked]) if (!ids.has(id)) picked.delete(id);
+  for (const el of els) {
+    const on = picked.has(pickId(el)); el.classList.add('pickable'); el.classList.toggle('picked', on); el.draggable = false;
+    if (el.tagName === 'TR') el.setAttribute('aria-selected', on); else { el.setAttribute('role', 'checkbox'); el.setAttribute('aria-checked', on); }
+  }
+  $('sel-n').textContent = picked.size + ' selected'; $('sel-d').disabled = !picked.size;
+  $('sel-all').textContent = els.length && picked.size === els.length ? 'Select none' : `Select all shown (${els.length})`;
+}
+function setPicking(on) { picking = on; picked.clear(); render(); }
+function askDelete() {
+  const kind = pickKind(), ids = [...picked], recs = ids.map(id => byId(kind, id)).filter(Boolean), n = recs.length; if (!n) return;
+  const word = (c, w) => `${c} ${w}${c === 1 ? '' : 's'}`, one = kind === 'projects' ? 'project' : 'lead', note = [];
+  if (kind === 'projects') {
+    const ms = ids.reduce((t, id) => t + projMs(id), 0), signed = S.contracts.filter(c => c.status === 'signed' && ids.includes(c.projectId)).length, live = recs.filter(isClient).length;
+    if (live) note.push(`<b class="err">${word(live, 'launched client')} included. Deleting removes them from the Clients page and their care plan.</b>`);
+    if (S.time_entries.some(e => ids.includes(e.projectId))) note.push(`${hm(ms)} of logged time will be deleted too.`);
+    if (signed) note.push(`${word(signed, 'signed agreement')} will stay in the database but no longer show on a project.`);
+    note.push('Their leads stay in the pipeline.');
+  } else {
+    const won = recs.filter(l => projOf(l)).length;
+    if (won) note.push(`${won} ${won === 1 ? 'has a project' : 'have projects'}. The project stays but loses its contact details.`);
+    note.push('Their notes and activity will be deleted too.');
+  }
+  note.push('You can undo for 20 seconds. After that it’s permanent.');
+  $('x-h').textContent = `Delete ${word(n, one)}?`; $('x-list').innerHTML = recs.map(r => `<li>${esc(r.biz || r.name)}</li>`).join('');
+  $('x-note').innerHTML = note.map(t => `<p>${t}</p>`).join(''); $('x-go').textContent = `Delete ${word(n, one)}`;
+  $('x-go').onclick = async () => {
+    $('xdlg').close(); picking = false; picked.clear();
+    const undo = await removeWithUndo(kind, recs.map(r => r.id));
+    if (undo) toast(`${word(n, one)} deleted`, undo, 20000);
+  };
+  $('xdlg').showModal(); $('x-cancel').focus();
+}
+$('sel-l').addEventListener('click', () => setPicking(!picking)); $('sel-p').addEventListener('click', () => setPicking(!picking));
+$('sel-x').addEventListener('click', () => setPicking(false)); $('sel-d').addEventListener('click', askDelete);
+$('x-cancel').addEventListener('click', () => $('xdlg').close());
+$('sel-all').addEventListener('click', () => { const ids = pickEls().map(pickId); picked = picked.size === ids.length ? new Set() : new Set(ids); drawSel(); });
+/* Runs before the normal click handlers, so a tap selects instead of opening. */
+for (const box of ['board','list','projects']) for (const type of ['click','keydown']) $(box).addEventListener(type, e => {
+  const el = picking && e.target.closest('.pickable'); if (!el || type === 'keydown' && e.key !== ' ' && e.key !== 'Enter') return;
+  e.preventDefault(); e.stopImmediatePropagation(); const id = pickId(el); picked.has(id) ? picked.delete(id) : picked.add(id); drawSel();
+}, true);
 
 function renderFollowups() {
   const t = today(), wk = addDays(7);
@@ -1254,6 +1358,7 @@ function renderProjects() {
       ${projMs(p.id) ? `<span class="m" style="color:var(--soft);font-size:13px">⏱ ${hm(projMs(p.id))} logged${myRunning()?.projectId === p.id ? ' · timer running' : ''}</span>` : ''}
     </a>`;
   }).join('') || `<p class="empty">No ${f==='done'?'finished':f==='active'?'active':''} projects. Win a lead, then start a project from it.</p>`;
+  drawSel();
 }
 
 function renderProject() {
@@ -1374,7 +1479,7 @@ $('pd').addEventListener('click', async e => {
     return;
   }
   if (b.hasAttribute('data-copyul')) { try { await navigator.clipboard.writeText($('pd-ul').textContent); toast('Upload link copied'); } catch { toast('Couldn’t copy. Select the link and copy it.'); } return; }
-  if (b.hasAttribute('data-delp')) { const old = clone(byId('projects', projSel)); location.hash = 'projects'; del('projects', old.id); toast('Project deleted', () => put('projects', old, true)); }
+  if (b.hasAttribute('data-delp')) { const old = clone(byId('projects', projSel)); location.hash = 'projects'; removeWithUndo('projects', [old.id]).then(undo => undo && toast('Project deleted', undo, 20000)); }
 });
 
 function renderPlays() {
@@ -1447,8 +1552,7 @@ function saveLead(keepOpen) {
 $('l-cancel').addEventListener('click', () => $('dlg').close());
 $('l-del').addEventListener('click', () => {
   const old = clone(editing);
-  $('dlg').close(); del('leads', old.id);
-  toast('Lead deleted', () => put('leads', old));
+  $('dlg').close(); removeWithUndo('leads', [old.id]).then(undo => undo && toast('Lead deleted', undo, 20000));
 });
 $('l-proj').addEventListener('click', () => { const id = editing.id, p = projOf(editing); $('dlg').close(); if (p) location.hash = 'project-' + p.id; else openProject(id); });
 function syncCheckBtn() { const v = $('l-site').value.trim(); $('l-check').hidden = !(editing && v && !/^(none|n\/a|-)$/i.test(v)); }
@@ -2344,6 +2448,7 @@ function route() {
   const h = location.hash.slice(1);
   if (h.startsWith('project-')) { const id = h.slice(8); if (id !== projSel) openPh = new Set(); projSel = id; view = 'project'; }
   else view = VIEWS.includes(h) && h !== 'project' ? h : 'pipeline';
+  picking = false; picked.clear();
   render();
 }
 addEventListener('hashchange', route);

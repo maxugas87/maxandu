@@ -46,6 +46,10 @@ To remove someone, delete their row from `team_members`. They lose access immedi
 
 Every lead has an **Assigned to** field. New leads you create are assigned to you; leads from the website form start unassigned. Use the **All leads / Assigned to me / Unassigned** filter on the Pipeline and Follow-ups pages; the hub remembers your choice. The Follow-ups count in the menu follows the same filter, so with "Assigned to me" it shows only your overdue and due-today follow-ups. Unassigned leads in Follow-ups have an **Assign to me** button.
 
+## Deleting several at once
+
+**Select** on the Pipeline and Projects pages lets you tick what's on screen and delete it together, with a confirmation and 20 seconds to undo. Undo also restores a project's logged time, its client's change-request link, and links to tickets, agreements and appointments.
+
 ## Calendar
 
 The **Calendar** page shows appointments (the `events` table) beside dates already in the hub: lead follow-ups, launch dates, the current build phase's target and domain renewals. Booking an appointment from a lead can also move it to Meeting booked. The hub sends no reminders itself: **Add to Google Calendar** opens the appointment in Google, which does.
