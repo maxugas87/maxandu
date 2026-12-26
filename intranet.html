@@ -84,6 +84,10 @@ main.wrap{padding-top:28px;padding-bottom:48px}
 
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,1fr);gap:12px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x mandatory}
 .colm{background:var(--col);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:300px;scroll-snap-align:start;transition:outline .1s}
+.colm{max-height:max(340px,calc(100dvh - 100px))}
+.cards{display:grid;gap:10px;align-content:start;flex:1;overflow-y:auto;margin:0 -8px -6px;padding:2px 8px 8px;scrollbar-width:thin;scrollbar-color:var(--soft) transparent}
+@media(max-width:760px){.colm{max-height:max(340px,calc(100dvh - 180px))}}
+body.picking .colm{max-height:max(300px,calc(100dvh - 210px))}@media(max-width:760px){body.picking .colm{max-height:max(280px,calc(100dvh - 270px))}}
 .colm.over{outline:2px dashed var(--pink)}
 .colm h2{display:flex;justify-content:space-between;gap:8px;font-size:15px;padding:4px 4px 2px}
 .colm h2 small{font:500 13px Inter,sans-serif;color:var(--soft)}
@@ -840,14 +844,16 @@ function renderPipeline() {
   $('vb').setAttribute('aria-pressed', mode==='board'); $('vl').setAttribute('aria-pressed', mode==='list');
 
   if (mode === 'board') {
+    const tops = Object.fromEntries([...$('board').children].map(c => [c.dataset.stage, c.querySelector('.cards')?.scrollTop || 0]));  // keep each column where it was scrolled
     $('board').innerHTML = STAGES.map(st => {
       const ls = rows.filter(l => l.stage === st && !(st === 'Won' && isClient(projOf(l))));
       const gone = st === 'Won' ? rows.filter(l => l.stage === 'Won' && isClient(projOf(l))).length : 0;
       const sum = ls.reduce((s,l)=>s+(+l.value||0),0);
-      return `<div class="colm" data-stage="${esc(st)}"><h2>${esc(st)} <small>${ls.length} · ${money(sum)}</small></h2>${gone ? `<a class="m" href="#clients" style="display:block;margin:0 0 8px;font-size:13px">${gone} launched → Clients</a>` : ''}${
+      return `<div class="colm" data-stage="${esc(st)}"><h2>${esc(st)} <small>${ls.length} · ${money(sum)}</small></h2>${gone ? `<a class="m" href="#clients" style="display:block;margin:0 0 8px;font-size:13px">${gone} launched → Clients</a>` : ''}<div class="cards">${
         ls.map(l => `<button class="lead" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.biz)}</b>${prodChip(l)}<span class="m">${esc(l.ind)}${l.contact?' · '+esc(l.contact):''}${l.lang==='es'?' · Español':''}</span><span class="r"><span>${l.value!==''?money(l.value):''}</span><span class="rt">${scChip(l)}${l.next && OPEN.includes(l.stage)?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}${av(l.owner)}</span></span></button>`).join('') || '<p class="empty">Nothing here</p>'
-      }</div>`;
+      }</div></div>`;
     }).join('');
+    for (const c of $('board').children) c.querySelector('.cards').scrollTop = tops[c.dataset.stage] || 0;
   } else {
     const sorted = rows.slice().sort((a,b) => STAGES.indexOf(a.stage)-STAGES.indexOf(b.stage) || (a.next||'9').localeCompare(b.next||'9'));
     $('list').innerHTML = `<table><thead><tr><th>Business</th><th>Stage</th><th>Assigned to</th><th>Industry</th><th>Next follow-up</th><th>Value</th></tr></thead><tbody>${
