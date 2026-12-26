@@ -46,6 +46,10 @@ To remove someone, delete their row from `team_members`. They lose access immedi
 
 Every lead has an **Assigned to** field. New leads you create are assigned to you; leads from the website form start unassigned. Use the **All leads / Assigned to me / Unassigned** filter on the Pipeline and Follow-ups pages; the hub remembers your choice. The Follow-ups count in the menu follows the same filter, so with "Assigned to me" it shows only your overdue and due-today follow-ups. Unassigned leads in Follow-ups have an **Assign to me** button.
 
+## Calendar
+
+The **Calendar** page shows appointments (the `events` table) beside dates already in the hub: lead follow-ups, launch dates, the current build phase's target and domain renewals. Booking an appointment from a lead can also move it to Meeting booked. The hub sends no reminders itself: **Add to Google Calendar** opens the appointment in Google, which does.
+
 ## Hosting on GitHub Pages at elevensixfour.com
 
 The site is served at `https://elevensixfour.com` (the `CNAME` file sets this; `www` and the old `maxugas87.github.io/maxandu/` address redirect there). `.nojekyll` makes GitHub serve every file as is. The DNS records below are set in Squarespace (account.squarespace.com → Domains → elevensixfour.com → DNS → Custom records). Leave the Google Workspace records (MX, SPF, DKIM and the cal/docs/mail CNAMEs) alone.

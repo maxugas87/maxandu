@@ -558,3 +558,42 @@ do $$ begin
     alter publication supabase_realtime add table public.contracts;
   end if;
 end $$;
+
+-- ---------------------------------------------------------------- calendar
+-- Appointments only. Follow-ups, launch dates and domain renewals are read from leads and projects.
+-- day and at are the wall-clock date and time the team typed; an empty at means all day.
+create table if not exists public.events (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null check (length(title) between 1 and 200),
+  kind        text not null default 'Meeting' check (kind in ('Meeting','Call','Visit','Task','Other')),
+  day         date not null,
+  at          time,
+  minutes     integer not null default 30 check (minutes between 5 and 1440),
+  place       text not null default '' check (length(place) <= 300),
+  notes       text not null default '' check (length(notes) <= 4000),
+  lead_id     uuid references public.leads(id) on delete set null,
+  project_id  uuid references public.projects(id) on delete set null,
+  who         text check (length(who) <= 200),
+  done        boolean not null default false,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  updated_by  text
+);
+create index if not exists events_day_idx on public.events (day);
+create index if not exists events_lead_idx on public.events (lead_id);
+create index if not exists events_project_idx on public.events (project_id);
+drop trigger if exists events_touch on public.events;
+create trigger events_touch before insert or update on public.events
+  for each row execute function public.touch();
+revoke all on public.events from anon, authenticated;
+grant select, insert, update, delete on public.events to authenticated;
+alter table public.events enable row level security;
+drop policy if exists "team manages events" on public.events;
+create policy "team manages events" on public.events
+  for all to authenticated using (private.is_team_member()) with check (private.is_team_member());
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'events') then
+    alter publication supabase_realtime add table public.events;
+  end if;
+end $$;
