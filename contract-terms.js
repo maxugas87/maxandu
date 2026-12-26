@@ -4,7 +4,7 @@
    so later edits here never change an agreement that was already sent or signed.
    Change TERMS_VERSION whenever the wording changes. */
 (function () {
-const TERMS_VERSION = '2026-12-24b';
+const TERMS_VERSION = '2026-12-26';
 
 // Edit these to match your registered business before sending real contracts.
 const PROVIDER = {
@@ -24,8 +24,8 @@ const PACKAGES = {
 const PLANS = {
   none: {en: 'No care plan', es: 'Sin plan de mantenimiento'},
   essentials: {price: 59, hours: 0.5, en: 'Essentials', es: 'Esencial', replyEn: 'within 3 business days', replyEs: 'en un plazo de 3 días hábiles'},
-  standard: {price: 119, hours: 2, en: 'Standard', es: 'Estándar', replyEn: 'within 2 business days', replyEs: 'en un plazo de 2 días hábiles'},
-  pro: {price: 229, hours: 4, en: 'Pro', es: 'Pro', replyEn: 'the same business day when the request arrives before 3pm', replyEs: 'el mismo día hábil si la solicitud llega antes de las 3 p. m.'},
+  standard: {price: 119, hours: 2, report: true, en: 'Standard', es: 'Estándar', replyEn: 'within 2 business days', replyEs: 'en un plazo de 2 días hábiles'},
+  pro: {price: 229, hours: 4, report: true, posts: 2, en: 'Pro', es: 'Pro', replyEn: 'the same business day when the request arrives before 3pm', replyEs: 'el mismo día hábil si la solicitud llega antes de las 3 p. m.'},
   custom: {en: 'Custom', es: 'Personalizado', replyEn: 'within 2 business days', replyEs: 'en un plazo de 2 días hábiles'}
 };
 const PLATFORMS = {
@@ -130,9 +130,15 @@ ${row(L('Plan', 'Plan'), esc(L(plan.en, plan.es)))}
 ${row(L('Monthly fee', 'Tarifa mensual'), money(t.carePrice))}
 ${row(L('Changes included each month', 'Cambios incluidos cada mes'), hrs(t.careHours, lang))}
 ${row(L('Reply to requests', 'Respuesta a solicitudes'), esc(L(plan.replyEn, plan.replyEs)))}
+${plan.report ? row(L('Monthly report', 'Informe mensual'), L('Included', 'Incluido')) : ''}
+${plan.posts ? row(L('Google Business Profile posts', 'Publicaciones en el Perfil de Empresa de Google'), L(`${plan.posts} each month`, `${plan.posts} cada mes`)) : ''}
 </tbody></table>
 <p>${L(`The care plan starts when the 14-day fix period after launch ends, and is billed monthly in advance. It includes monthly checkups, updates, and changes up to the time shown above. Unused time does not carry over to the next month. Work beyond the included time is billed at $${H} per hour, only with Client’s approval in advance.`,
 `El plan de mantenimiento comienza cuando termina el período de arreglos de 14 días después del lanzamiento, y se cobra mensualmente por adelantado. Incluye revisiones mensuales, actualizaciones y cambios hasta el tiempo indicado arriba. El tiempo no usado no pasa al mes siguiente. El trabajo que exceda el tiempo incluido se cobra a $${H} por hora, solo con la aprobación previa del Cliente.`)}</p>
+${plan.report ? `<p>${L('The monthly report is a short email listing the changes made, the time used and what the monthly checkup found. Preparing it does not use up the time included for changes.',
+'El informe mensual es un correo breve con los cambios realizados, el tiempo usado y lo que se encontró en la revisión mensual. Prepararlo no consume el tiempo incluido para cambios.')}</p>` : ''}
+${plan.posts ? `<p>${L('Google Business Profile posts are short updates, such as an offer, event or news, that Provider writes and publishes on Client’s profile using information Client provides. Client gives Provider manager access to the profile and approves each post before it is published. Posts do not use up the time included for changes, and unused posts do not carry over to the next month. Google may reject or remove a post, and Provider does not control that.',
+'Las publicaciones en el Perfil de Empresa de Google son novedades breves, como una oferta, un evento o una noticia, que el Proveedor redacta y publica en el perfil del Cliente con la información que el Cliente le proporcione. El Cliente le da al Proveedor acceso de administrador al perfil y aprueba cada publicación antes de que se publique. Las publicaciones no consumen el tiempo incluido para cambios, y las no usadas no pasan al mes siguiente. Google puede rechazar o eliminar una publicación, y el Proveedor no controla esa decisión.')}</p>` : ''}
 <p>${L('The plan has a 3-month minimum. After that, either party can cancel with 30 days’ written notice; email counts. Provider may change the plan’s price with 30 days’ written notice. If a monthly payment is more than 15 days late, Provider may pause the plan until it is paid.',
 'El plan tiene un mínimo de 3 meses. Después, cualquiera de las partes puede cancelarlo con 30 días de aviso por escrito; el correo electrónico es válido. El Proveedor puede cambiar el precio del plan con 30 días de aviso por escrito. Si un pago mensual se atrasa más de 15 días, el Proveedor puede pausar el plan hasta que se pague.')}</p>`
 : `<p>${L(`Client has not chosen a care plan. Client can add one at any time. Without a plan, changes after the 14-day fix period are quoted or billed at $${H} per hour, with Client’s approval in advance.`,
