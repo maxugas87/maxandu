@@ -40,10 +40,10 @@ Deno.serve(async (req) => {
 
   const who = e.business || e.name || 'someone';
   const rows: [string, string][] = [['Name', e.name], ['Business', e.business], ['Email', e.email], ['Phone', e.phone], ['Website', e.website]];
-  const text = `New website check request from ${who}\n\n` +
+  const text = `New website enquiry from ${who}\n\n` +
     rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n') +
     `\n\nMessage:\n${e.message || '(none)'}\n\nIt is already in the pipeline: ${HUB}\nReply to this email to answer them directly.`;
-  const html = `<div style="font:15px/1.5 Arial,sans-serif;color:#06222e"><p style="font-size:18px;margin:0 0 12px"><b>New website check request</b> from ${esc(who)}</p>` +
+  const html = `<div style="font:15px/1.5 Arial,sans-serif;color:#06222e"><p style="font-size:18px;margin:0 0 12px"><b>New website enquiry</b> from ${esc(who)}</p>` +
     `<table style="border-collapse:collapse">${rows.filter(([, v]) => v).map(([k, v]) => `<tr><td style="padding:3px 14px 3px 0;color:#3d5a66">${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>` +
     `<p style="margin:14px 0 4px;color:#3d5a66">Message</p><p style="margin:0;white-space:pre-wrap">${esc(e.message || '(none)')}</p>` +
     `<p style="margin:20px 0"><a href="${esc(HUB)}" style="background:#ff2e7e;color:#fff;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:bold">Open the pipeline</a></p>` +

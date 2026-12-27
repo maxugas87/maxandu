@@ -54,6 +54,16 @@ Every lead has an **Assigned to** field. New leads you create are assigned to yo
 
 The **Calendar** page shows appointments (the `events` table) beside dates already in the hub: lead follow-ups, launch dates, the current build phase's target and domain renewals. Booking an appointment from a lead can also move it to Meeting booked. The hub sends no reminders itself: **Add to Google Calendar** opens the appointment in Google, which does.
 
+### Google Calendar and call booking
+
+The `calendar` Edge Function (deploy with verify_jwt off) links the hub to one Google account and runs the call picker on the public site (`booking.js`).
+
+- **Secrets** (Supabase → Edge Functions → Secrets): `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, from an *Internal* OAuth app of type *Web application*. Its redirect address is `https://bpmkwxeahpgkcozzroon.supabase.co/functions/v1/calendar/callback`. Turn on the Google Calendar API in the same Google Cloud project.
+- **Hub to Google:** adding, changing or deleting an appointment sets `events.sync_dirty`, and a database trigger tells the function to copy it. Edits made in Google to a copied appointment don't come back.
+- **Google to hub:** events from the chosen calendars show on the Calendar page and block call times.
+- **Booking** is off until someone turns it on under Calendar. Hours, notice and days are saved in `booking_settings`. If Google can't answer, the site shows the plain contact form instead of risking a double booking.
+- **Token:** `google_link` holds the Google token. Only the function can read it.
+
 ## Hosting on GitHub Pages at elevensixfour.com
 
 The site is served at `https://elevensixfour.com` (the `CNAME` file sets this; `www` and the old `maxugas87.github.io/maxandu/` address redirect there). `.nojekyll` makes GitHub serve every file as is. The DNS records below are set in Squarespace (account.squarespace.com → Domains → elevensixfour.com → DNS → Custom records). Leave the Google Workspace records (MX, SPF, DKIM and the cal/docs/mail CNAMEs) alone.

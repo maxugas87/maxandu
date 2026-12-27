@@ -167,7 +167,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
       <li><a href="#packages">Packages</a></li>
       <li><a href="#faq">FAQ</a></li>
     </ul>
-    <a class="btn p" data-book href="#contact">Book a free 15-minute call</a>
+    <a class="btn p" href="#contact">Book a free 15-minute call</a>
     <a class="lang" href="es.html" hreflang="es" lang="es" aria-label="Español"><span class="l">Español</span><span class="s">ES</span></a>
     <button id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="links">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -182,7 +182,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
       <h1>Your barbershop deserves a website that <em>brings in new clients.</em></h1>
       <p class="lede">We build fast, mobile-first websites for barbershops in Broward County — fixed price, no surprises, live in two weeks.</p>
       <div class="cta">
-        <a class="btn p" data-book href="#contact">Book a free 15-minute call</a>
+        <a class="btn p" href="#contact">Book a free 15-minute call</a>
         <a class="btn g" href="#process">See how it works</a>
       </div>
       <ul class="chips" aria-label="What your site can include">
@@ -318,7 +318,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
   <div class="wrap split">
     <div>
       <h2>Find out what your shop is missing online.</h2>
-      <p style="margin-top:26px"><a class="btn p" data-book href="#f">Book a free 15-minute call</a></p>
+      <p style="margin-top:26px"><a class="btn p" href="#f">Book a free 15-minute call</a></p>
       <p class="lede">We’ll look at your current online presence, tell you what’s missing, and show you what a site for your shop would look like. No obligation.</p>
       <div class="meta">
         <div><a href="mailto:info@elevensixfour.com">info@elevensixfour.com</a></div>
@@ -394,7 +394,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
       ['Everything in Starter','Up to 1 hour of small edits per month','Monthly site health check'],true]
   ];
   const ul = a => `<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
-  $('models').innerHTML = models.map(([tag,t,pr,best,build,month,f]) => `<article class="model${f?' feat':''}"><div class="tag">${tag}</div><h3>${t}</h3><div class="price">${pr}</div><p><b>Best for:</b> ${best}</p><h4>Included in the build</h4>${ul(build)}<h4>Included every month</h4>${ul(month)}<a class="btn ${f?'p':'g'}" data-book href="#contact">Book a free 15-minute call</a></article>`).join('');
+  $('models').innerHTML = models.map(([tag,t,pr,best,build,month,f]) => `<article class="model${f?' feat':''}"><div class="tag">${tag}</div><h3>${t}</h3><div class="price">${pr}</div><p><b>Best for:</b> ${best}</p><h4>Included in the build</h4>${ul(build)}<h4>Included every month</h4>${ul(month)}<a class="btn ${f?'p':'g'}" href="#contact">Book a free 15-minute call</a></article>`).join('');
 
   const faqs = [
     ['How much does a website cost?','Starter is $600 to build and $150 a month. Growth is $1,000 to build and $200 a month. You pay 50% to start and 50% at launch. Pay for a year of your monthly plan up front and it costs 20% less.'],
@@ -407,10 +407,6 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
     ['Do I keep my domain name and email?','Yes. Your domain and email stay yours. We handle the switch-over.']
   ];
   $('faqs').innerHTML = faqs.map(([q,a],i) => `<details${i?'':' open'}><summary>${q}</summary><p>${a}</p></details>`).join('');
-
-  // Paste the Calendly link here. While it is empty, every booking button goes to the contact form.
-  const BOOK_URL = '';
-  if (BOOK_URL) document.querySelectorAll('[data-book]').forEach(a => { a.href = BOOK_URL; });
 
   $('yr').textContent = new Date().getFullYear();
 
@@ -459,6 +455,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
 
 }
 </script>
+<script src="booking.js?v=1"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

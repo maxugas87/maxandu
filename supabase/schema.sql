@@ -597,3 +597,92 @@ do $$ begin
     alter publication supabase_realtime add table public.events;
   end if;
 end $$;
+
+-- ---------------------------------------------------------------- call booking + Google Calendar
+-- The calendar Edge Function (supabase/functions/calendar) does all the work with the service role.
+-- Visitors never touch these tables: they only see open times the function works out.
+alter table public.events add column if not exists source text not null default 'hub' check (source in ('hub','site'));
+alter table public.events add column if not exists sync_dirty boolean not null default true;  -- still to be copied to Google
+-- Two visitors can never take the same time.
+create unique index if not exists events_site_slot on public.events (day, at) where source = 'site' and not done;
+
+create table if not exists public.booking_settings (
+  id           integer primary key default 1 check (id = 1),
+  enabled      boolean not null default false,          -- shows the call picker on the public site
+  days         integer[] not null default '{2,3}' check (days <@ '{0,1,2,3,4,5,6}'::integer[]),  -- 0 = Sunday
+  from_min     integer not null default 540 check (from_min between 0 and 1425),   -- minutes after midnight, Eastern
+  to_min       integer not null default 1020 check (to_min between 15 and 1440),
+  call_min     integer not null default 15 check (call_min between 5 and 120),
+  every_min    integer not null default 30 check (every_min between 15 and 240),
+  gap_min      integer not null default 15 check (gap_min between 0 and 120),
+  notice_hours integer not null default 24 check (notice_hours between 0 and 336),
+  days_out     integer not null default 14 check (days_out between 1 and 60),
+  updated_at   timestamptz not null default now(),
+  check (from_min < to_min)
+);
+insert into public.booking_settings (id) values (1) on conflict do nothing;
+alter table public.booking_settings enable row level security;
+revoke all on public.booking_settings from anon, authenticated;
+grant select, update on public.booking_settings to authenticated;
+grant all on public.booking_settings to service_role;
+drop policy if exists "team reads booking settings" on public.booking_settings;
+create policy "team reads booking settings" on public.booking_settings for select to authenticated using (private.is_team_member());
+drop policy if exists "team changes booking settings" on public.booking_settings;
+create policy "team changes booking settings" on public.booking_settings for update to authenticated
+  using (private.is_team_member()) with check (private.is_team_member());
+
+-- Server only: no policies and no grants, so not even the team can read the Google token.
+create table if not exists public.google_link (
+  id            integer primary key default 1 check (id = 1),
+  email         text not null,
+  refresh_token text not null,
+  calendars     text[] not null default '{primary}',     -- calendars that block call times and show in the hub
+  last_error    text,
+  connected_by  text,
+  connected_at  timestamptz not null default now()
+);
+create table if not exists public.google_states (state text primary key, email text not null, created_at timestamptz not null default now());
+create table if not exists public.google_deletes (event_id uuid primary key, created_at timestamptz not null default now());
+alter table public.google_link    enable row level security;
+alter table public.google_states  enable row level security;
+alter table public.google_deletes enable row level security;
+revoke all on public.google_link, public.google_states, public.google_deletes from anon, authenticated;
+grant all on public.google_link, public.google_states, public.google_deletes to service_role;
+
+create or replace function private.event_mark_dirty()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if (new.title, new.kind, new.day, new.at, new.minutes, new.place, new.notes, new.done)
+     is distinct from (old.title, old.kind, old.day, old.at, old.minutes, old.place, old.notes, old.done) then
+    new.sync_dirty := true;
+  end if;
+  return new;
+end $$;
+drop trigger if exists events_mark_dirty on public.events;
+create trigger events_mark_dirty before update on public.events for each row execute function private.event_mark_dirty();
+
+-- Tells the function that something changed. It carries no data: the function reads what is waiting itself.
+create or replace function private.event_sync()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.google_link) then return null; end if;
+  if tg_op = 'DELETE' then
+    insert into public.google_deletes (event_id) values (old.id) on conflict do nothing;
+  else
+    delete from public.google_deletes where event_id = new.id;   -- undo of a delete
+    if not new.sync_dirty then return null; end if;
+  end if;
+  perform net.http_post(
+    url := 'https://bpmkwxeahpgkcozzroon.supabase.co/functions/v1/calendar',
+    body := '{"action":"sync"}'::jsonb,
+    headers := '{"Content-Type":"application/json"}'::jsonb,
+    timeout_milliseconds := 15000);
+  return null;
+exception when others then
+  return null;  -- never lose an appointment because Google could not be told
+end $$;
+revoke execute on function private.event_sync() from public, anon, authenticated;
+revoke execute on function private.event_mark_dirty() from public, anon;
+drop trigger if exists events_sync on public.events;
+create trigger events_sync after insert or update or delete on public.events
+  for each row execute function private.event_sync();

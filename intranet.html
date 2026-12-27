@@ -202,7 +202,7 @@ body.picking main{padding-bottom:140px}
 .cday:focus-visible{outline-offset:-3px}
 .cev{border-radius:6px;padding:2px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:var(--col);font-weight:500}
 /* One color per category, dark enough for white text in both themes. */
-.k-Meeting{--k:#1f5fbf}.k-Call{--k:#7440c4}.k-Visit{--k:#137a4b}.k-Task{--k:#a35a00}.k-Other{--k:#4d6470}.k-proj{--k:#d4145f}.k-fu{--k:light-dark(#8fb9c9,#3c6b7d)}
+.k-Meeting{--k:#1f5fbf}.k-Call{--k:#7440c4}.k-Visit{--k:#137a4b}.k-Task{--k:#a35a00}.k-Other{--k:#4d6470}.k-google{--k:#0f7285}.k-proj{--k:#d4145f}.k-fu{--k:light-dark(#8fb9c9,#3c6b7d)}
 .cev{background:var(--k);color:#fff;display:block}.cev.k-fu{background:var(--col);color:var(--ink)}.cev.off{text-decoration:line-through;opacity:.6}
 .cside{display:grid;gap:16px}.cside .card{gap:4px;padding:16px 18px}.cside h2{margin-bottom:6px}
 .cit{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;padding:9px 0;border-top:1px solid var(--line)}
@@ -364,8 +364,9 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
       <select id="fw3" aria-label="Filter by who it’s assigned to" data-who></select>
       <button class="btn p" id="cal-add">+ Appointment</button>
     </div>
-    <div class="ctog" role="group" aria-label="Color key: tick what to show"><label class="k-Meeting"><input type="checkbox" id="cs-Meeting" checked>Meetings</label><label class="k-Call"><input type="checkbox" id="cs-Call" checked>Calls</label><label class="k-Visit"><input type="checkbox" id="cs-Visit" checked>Visits</label><label class="k-Task"><input type="checkbox" id="cs-Task" checked>Tasks</label><label class="k-Other"><input type="checkbox" id="cs-Other" checked>Other</label><label class="k-proj"><input type="checkbox" id="cs-proj" checked>Project dates</label><label class="k-fu"><input type="checkbox" id="cs-fu" checked>Lead follow-ups</label></div>
+    <div class="ctog" role="group" aria-label="Color key: tick what to show"><label class="k-Meeting"><input type="checkbox" id="cs-Meeting" checked>Meetings</label><label class="k-Call"><input type="checkbox" id="cs-Call" checked>Calls</label><label class="k-Visit"><input type="checkbox" id="cs-Visit" checked>Visits</label><label class="k-Task"><input type="checkbox" id="cs-Task" checked>Tasks</label><label class="k-Other"><input type="checkbox" id="cs-Other" checked>Other</label><label class="k-google" id="cs-gw" hidden><input type="checkbox" id="cs-google" checked>Google</label><label class="k-proj"><input type="checkbox" id="cs-proj" checked>Project dates</label><label class="k-fu"><input type="checkbox" id="cs-fu" checked>Lead follow-ups</label></div>
     <div class="cal"><div class="cgrid" id="cal-g"></div><div class="cside" id="cal-s"></div></div>
+    <div class="card" id="cal-x" style="margin-top:20px;gap:12px;padding:18px 20px" hidden></div>
   </section>
 
   <section id="v-projects" hidden>
@@ -961,14 +962,16 @@ function calItems() {
     add(p.domainRenews, {k:'proj', id:p.id, t:'Domain renews: ' + p.name, s:'Domain renewal'});
   }
   if ($('cs-fu').checked) for (const l of S.leads) if (OPEN.includes(l.stage) && l.next && ownerMatch(l)) add(l.next, {k:'fu', id:l.id, t:l.biz, s:['Follow-up', l.stage, l.phone].filter(Boolean).join(' · '), who:l.owner});
-  const rank = {appt:0, proj:1, fu:2};
+  if (GC.linked && $('cs-google').checked) for (const e of GC.events) add(e.day, {k:'google', id:e.id, url:e.url, at:e.at, t:e.title, s:(e.at ? evClock(e.at) + ', ' + e.minutes + ' min' : 'All day') + ' · Google Calendar'});
+  const rank = {appt:0, google:0, proj:1, fu:2};
   for (const d in out) out[d].sort((a,b) => rank[a.k] - rank[b.k] || (a.at||'').localeCompare(b.at||''));
   return out;
 }
 function calRow(x) {
-  return `<div class="cit k-${x.c || x.k}${x.off ? ' off' : ''}">${x.k === 'appt' ? `<input type="checkbox" data-evd="${esc(x.id)}" ${x.off ? 'checked' : ''} aria-label="Done: ${esc(x.t)}">` : `<i></i>`}<button type="button" data-ck="${x.k}" data-id="${esc(x.id)}"><b>${esc(x.t)}</b><span class="m">${x.c ? `<em>${x.c}</em> ` : ''}${esc(x.s)}</span></button></div>`;
+  return `<div class="cit k-${x.c || x.k}${x.off ? ' off' : ''}">${x.k === 'appt' ? `<input type="checkbox" data-evd="${esc(x.id)}" ${x.off ? 'checked' : ''} aria-label="Done: ${esc(x.t)}">` : `<i></i>`}<button type="button" data-ck="${x.k}" data-id="${esc(x.k === 'google' ? x.url : x.id)}"><b>${esc(x.t)}</b><span class="m">${x.c ? `<em>${x.c}</em> ` : ''}${esc(x.s)}</span></button></div>`;
 }
 function renderCalendar() {
+  gcMonth();
   const items = calItems(), first = parse(calM + '-01'), t = today(), cells = [];
   $('cal-t').textContent = first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
   const start = new Date(first); start.setDate(1 - first.getDay());
@@ -987,6 +990,69 @@ function renderCalendar() {
     (late.length ? `<div class="card"><h2>Past, not marked done</h2>${late.map(e => calRow({k:'appt', c:evC(e), id:e.id, t:e.title, s:[nice(e.day), evLink(e)].filter(Boolean).join(' · ')})).join('')}</div>` : '') +
     `<div class="card"><h2>Next 7 days</h2>${up.map(calRow).join('') || '<p class="empty">No other appointments or project dates.</p>'}</div>`;
 }
+/* ---------------------------------------------------------------- Google Calendar + call booking
+   The calendar Edge Function holds the Google connection. The hub only asks it for a status,
+   Google's events for the month on screen, and saves the booking hours. */
+const GC = {got:false, linked:false, events:[], month:'', at:0, bs:null, cals:null, msg:''};
+async function gcCall(action, body = {}) {
+  const {data, error} = await sb.functions.invoke('calendar', {body:{action, ...body}});
+  if (error) { let m = ''; try { m = (await error.context.json()).error; } catch {} throw new Error(m || 'Couldn’t reach the calendar service.'); }
+  return data;
+}
+async function gcMonth(force) {
+  if (!sb || !started) return;
+  if (!GC.got) {
+    GC.got = true;
+    try { const [st, bs] = await Promise.all([gcCall('status'), sb.from('booking_settings').select('*').eq('id', 1).single()]); Object.assign(GC, st, {bs:bs.data, msg:st.error || ''}); }
+    catch (e) { GC.msg = e.message; GC.got = false; GC.fail = Date.now(); return gcDraw(); }
+    $('cs-gw').hidden = !GC.linked; gcDraw();
+  }
+  if (!GC.linked || (!force && GC.month === calM && Date.now() - GC.at < 12e4)) return;
+  const m = GC.month = calM; GC.at = Date.now();
+  const a = parse(m + '-01'), b = parse(m + '-01'); a.setDate(-6); b.setMonth(b.getMonth() + 1); b.setDate(b.getDate() + 13);
+  try { const d = await gcCall('list', {from:ymd(a), to:ymd(b)}); if (GC.month === m) { GC.events = d.events || []; GC.msg = ''; } }
+  catch (e) { GC.msg = e.message; }
+  gcDraw(); if (view === 'calendar') renderCalendar();
+}
+function gcDraw() {
+  const x = $('cal-x'), s = GC.bs; x.hidden = !sb; if (!sb) return;
+  const hh = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60), num = (k, l, min, max) => `<label style="display:grid;gap:4px;font-size:13px;font-weight:600">${l}<input type="number" data-bs="${k}" min="${min}" max="${max}" value="${s[k]}"></label>`;
+  x.innerHTML = `<h2>Google Calendar</h2>
+    ${GC.msg ? `<p class="err">${esc(GC.msg)}</p>` : ''}
+    ${GC.linked ? `<p>Connected to <b>${esc(GC.email)}</b>. Hub appointments copy to Google, and Google events show here and block call times.</p>
+      <p class="m">Change hub appointments here, not in Google. Changes made to them in Google don’t come back.</p>
+      ${GC.cals ? `<div role="group" aria-label="Calendars to check" style="display:grid;gap:6px">${GC.cals.map(c => `<label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" data-gcal="${esc(c.id)}"${c.on || c.id === 'primary' ? ' checked' : ''}${c.id === 'primary' ? ' disabled' : ''} style="width:20px;min-height:0;height:20px">${esc(c.name)}</label>`).join('')}</div>` : ''}
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${GC.cals ? '<button class="btn s p" data-gc="save">Save calendars</button>' : '<button class="btn s" data-gc="cals">Choose calendars to check</button>'}<button class="btn s x" data-gc="off">Disconnect</button></div>`
+    : GC.ready ? `<p>Connect it so Google events block call times, and booked calls show on your phone.</p><div><button class="btn s p" data-gc="on">Connect Google Calendar</button></div>`
+    : `<p>Not set up yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Supabase, then reload this page.</p>`}
+    ${s ? `<h2 style="margin-top:8px">Call booking on the website</h2>
+      <label style="display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600"><input type="checkbox" data-bs="enabled"${s.enabled ? ' checked' : ''} style="width:22px;height:22px;min-height:0"> ${s.enabled ? 'On: visitors can book a call' : 'Off: visitors see the contact form only'}</label>
+      <div role="group" aria-label="Days for calls" style="display:flex;gap:6px 14px;flex-wrap:wrap">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((d, i) => `<label style="display:flex;gap:6px;align-items:center;min-height:40px"><input type="checkbox" data-bday="${i}"${s.days.includes(i) ? ' checked' : ''} style="width:20px;height:20px;min-height:0">${d}</label>`).join('')}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
+        <label style="display:grid;gap:4px;font-size:13px;font-weight:600">From (Eastern)<input type="time" data-bs="from_min" value="${hh(s.from_min)}"></label>
+        <label style="display:grid;gap:4px;font-size:13px;font-weight:600">To<input type="time" data-bs="to_min" value="${hh(s.to_min)}"></label>
+        ${num('notice_hours', 'Hours of notice', 0, 336)}${num('days_out', 'Days ahead', 1, 60)}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn s p" data-gc="hours">Save booking settings</button><a class="btn s" href="./?preview=1#contact" target="_blank" rel="noopener">Test in English</a><a class="btn s" href="es.html?preview=1#contact" target="_blank" rel="noopener">Test in Spanish</a></div>` : ''}`;
+}
+$('cal-x').addEventListener('click', async e => {
+  const b = e.target.closest('[data-gc]'); if (!b || b.disabled) return;
+  const k = b.dataset.gc; b.disabled = true;
+  try {
+    if (k === 'on') { location.href = (await gcCall('connect')).url; return; }
+    if (k === 'cals') { GC.cals = (await gcCall('calendars')).calendars; gcDraw(); }
+    if (k === 'save') { await gcCall('setcalendars', {calendars:[...$('cal-x').querySelectorAll('[data-gcal]:checked')].map(x => x.dataset.gcal)}); GC.cals = null; toast('Calendars saved'); gcDraw(); await gcMonth(true); }
+    if (k === 'off') { if (!confirm('Disconnect Google Calendar? Copied appointments stay in Google, and Google events will stop blocking call times.')) return; await gcCall('disconnect'); Object.assign(GC, {got:false, linked:false, events:[], cals:null}); renderCalendar(); toast('Google Calendar disconnected'); }
+    if (k === 'hours') {
+      const q = n => $('cal-x').querySelector(`[data-bs="${n}"]`), days = [...$('cal-x').querySelectorAll('[data-bday]:checked')].map(x => +x.dataset.bday), up = {enabled:q('enabled').checked, days, from_min:evMins(q('from_min').value || '09:00'), to_min:evMins(q('to_min').value || '17:00'), notice_hours:+q('notice_hours').value, days_out:+q('days_out').value};
+      if (!days.length) return toast('Pick at least one day');
+      if (up.from_min >= up.to_min) return toast('The end time must be after the start time');
+      if (up.enabled && !GC.bs.enabled && !confirm('Turn on call booking for everyone who visits elevensixfour.com?')) return;
+      const {data, error} = await sb.from('booking_settings').update(up).eq('id', 1).select().single(); if (error) throw error;
+      GC.bs = data; gcDraw(); toast(data.enabled ? 'Saved. Booking is on' : 'Saved. Booking is off');
+    }
+  } catch (err) { toast(err.message || 'That didn’t work'); } finally { b.disabled = false; }
+});
+
 function openEvent(id, pre = {}) {
   evFrom = id ? byId('events', id) : null; if (id && !evFrom) return;
   const e = evEdit = evFrom ? clone(evFrom) : {id:uid(), title:'', type:'Meeting', day:calD < today() ? today() : calD, at:'', minutes:30, place:'', notes:'', leadId:'', projectId:'', who:myEmail(), done:false, ...pre};
@@ -2049,12 +2115,13 @@ const calGo = n => { const d = parse(calM + '-01'); d.setMonth(d.getMonth() + n)
 $('cal-p').addEventListener('click', () => calGo(-1)); $('cal-n').addEventListener('click', () => calGo(1));
 $('cal-0').addEventListener('click', () => { calD = today(); calM = calD.slice(0,7); renderCalendar(); });
 $('cal-add').addEventListener('click', () => openEvent());
-for (const k of [...EV_TYPES,'proj','fu']) $('cs-' + k).addEventListener('change', renderCalendar);
+for (const k of [...EV_TYPES,'proj','fu','google']) $('cs-' + k).addEventListener('change', renderCalendar);
 $('cal-g').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (!b) return; calD = b.dataset.day; calM = calD.slice(0,7); renderCalendar(); $('cd-' + calD)?.focus({preventScroll:true}); });
 $('cal-s').addEventListener('click', e => {
   if (e.target.closest('#cal-add2')) return openEvent(null, {day:calD});
   const b = e.target.closest('[data-ck]'); if (!b) return;
-  if (b.dataset.ck === 'appt') openEvent(b.dataset.id); else if (b.dataset.ck === 'fu') openLead(b.dataset.id); else location.hash = 'project-' + b.dataset.id;
+  if (b.dataset.ck === 'google') { if (/^https:\/\/(www|calendar)\.google\.com\//.test(b.dataset.id)) window.open(b.dataset.id, '_blank', 'noopener'); }
+  else if (b.dataset.ck === 'appt') openEvent(b.dataset.id); else if (b.dataset.ck === 'fu') openLead(b.dataset.id); else location.hash = 'project-' + b.dataset.id;
 });
 $('cal-s').addEventListener('change', e => { const id = e.target.dataset.evd; if (!id) return; const prev = clone(byId('events', id)); put('events', {...prev, done:e.target.checked}); toast(e.target.checked ? 'Marked done' : 'Marked not done', () => put('events', prev)); });
 $('eform').addEventListener('submit', evSave); $('eform').addEventListener('change', evSync);
@@ -2466,6 +2533,7 @@ function route() {
   render();
 }
 addEventListener('hashchange', route);
+{ const q = new URLSearchParams(location.search).get('google'), m = {connected:'Google Calendar connected', partial:'Google wasn’t given every permission. Connect again and tick all the boxes.', cancelled:'Google Calendar wasn’t connected', failed:'Google didn’t finish connecting. Try again.'}[q]; if (m) { history.replaceState(null, '', location.pathname + '#calendar'); setTimeout(() => toast(m), 1500); } }
 
 /* ================================================================ auth (team mode) */
 const here = () => location.origin + location.pathname;
