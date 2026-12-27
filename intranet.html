@@ -542,7 +542,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
 <div id="toast" role="status"><span id="toast-t"></span><button id="undo">Undo</button></div>
 
 <script src="config.js?v=20261224c"></script>
-<script src="contract-terms.js?v=20261226"></script>
+<script src="contract-terms.js?v=20261227"></script>
 <script>
 {
 /* ================================================================ config */
@@ -588,7 +588,7 @@ TPL.code = PHASES.flatMap((ph,i) => (CODE_PHASES[i] || ph.k).map(([t,n,c]) => ({
 const COLD_RULES = `Not legal advice. Rules depend on where you and the business are, so check before sending in bulk.\n\nEvery cold email must:\n• Come from your real name and a real XIVIIV Solutions address\n• Have an honest subject line (no fake “Re:” or “Invoice”)\n• Include our business mailing address (it’s in the team Gmail signature: make sure yours is set up)\n• Tell them how to opt out (“reply ‘no thanks’ and I won’t email again”)\n\nOnly email:\n• Addresses the business publishes itself (its website, Google listing, signs), about their business. Never personal addresses\n• Not addresses posted with a note like “no unsolicited email”\n• Canada (CASL): the address must be openly published and your email must relate to their business or role\n\nWhen someone opts out:\n• Stop right away (the legal maximum is 10 business days in the US and Canada)\n• Move the lead to Lost, write “Do not contact” in Notes, clear the follow-up date\n\nNever buy or scrape email lists.`;
 const STARTER = [
   ['How we work: new client, start to finish', `1. LEAD\n• Add the lead with their business name, contact person and email.\n• Set "Language for emails" to Español for Spanish-speaking clients. Every template and the upload email follow it.\n• Run Site check on their current website and save it to the lead.\n\n2. OUTREACH\n• Lead window › Email ▾ › pick a template. Gmail opens with everything filled in.\n• Fill in any [brackets] left in the draft before sending.\n• Log every call or visit under Activity, and always set a Next follow-up date.\n\n3. WON\n• Drag the lead to Won. The New project window opens: keep "Full build tracker" and set the launch date.\n• From now on, clicking the client on the pipeline opens their build tracker.\n\n4. GET THEIR FILES\n• Build tracker › Email it to [name]. Follow the popup: Open Gmail, click in the message, paste (Ctrl+V or Cmd+V).\n• Always send this email or the Copy link button. Never send the plain form link: the tracker's link fills in their business name so their files land in the right Drive folder.\n• You get an email when they upload. Their files are in Drive › XIVIIV Clients › their business name.\n\n5. BUILD\n• Tick tasks as you go. "Client" tags show what we're waiting on. Chase those first.\n• Red "Behind" or "Overdue" means the launch date is at risk. Tell the client early.\n\n6. LAUNCH\n• Final invoice paid and logins handed over before the project counts as Launched.\n• 30 days later: check-in call and ask for a review.\n\nNever: put passwords in the upload form, email anyone who asked us to stop, or send a draft with [brackets] still in it.`],
-  ['Cold email: first touch', `Subject: Quick idea for [Business name]’s website\n\nHi [Name],\n\nI was looking up [Business name] on my phone and noticed [one specific issue: the menu is a PDF / the site is hard to read on mobile / hours aren't listed].\n\nWe help local businesses like yours fix exactly that, usually in 2–4 weeks for a fixed price.\n\nWould it help if I sent you a free 1-page review of your site, with what I'd change first? No obligation.\n\nThanks,\n[Your name]\n\nNot interested? Just reply “no thanks” and I won’t email you again.`],
+  ['Cold email: first touch', `Subject: Quick idea for [Business name]’s website\n\nHi [Name],\n\nI was looking up [Business name] on my phone and noticed [one specific issue: the menu is a PDF / the site is hard to read on mobile / hours aren't listed].\n\nWe help local businesses like yours fix exactly that, usually in two weeks for a fixed price.\n\nWould it help if I sent you a free 1-page review of your site, with what I'd change first? No obligation.\n\nThanks,\n[Your name]\n\nNot interested? Just reply “no thanks” and I won’t email you again.`],
   ['Phone call script', `1. Intro (10 sec): “Hi, this is [name] from XIVIIV Solutions, a local web studio. Is this the owner or manager?”\n2. Reason: “I noticed [specific issue] on your website and wanted to offer a free review. Do you have 30 seconds?”\n3. Question: “How do most new customers find you right now?”\n4. Offer: “I can send a one-page review by email. No cost, no obligation. What’s the best address?”\n5. Close: Book a 15-minute call or a walk-in visit. Log it and set a follow-up date.\n\nIf “not interested”: thank them, ask if you can check back in 6 months, and set the follow-up.`],
   ['Walk-in visit checklist', `Before:\n• Check their site on your phone and note 2–3 specific issues\n• Check Google Maps listing: hours, photos, reviews\n• Print the one-page review\n\nAt the visit:\n• Go at a quiet time (mid-afternoon for restaurants)\n• Ask for the owner by name\n• Leave the review and a card even if they're busy\n\nAfter:\n• Log the visit and set a follow-up in 3 days`],
   ['Follow-up cadence', `Day 0: first email or call\nDay 3: follow-up call\nDay 7: short email with one useful tip\nDay 14: final check-in (“Should I close your file?”)\nThen: move to Lost with a reason, and set a 6-month follow-up\n\nIf they ask you to stop at any point: stop right away, move them to Lost, write “Do not contact” in Notes and clear the follow-up date.`],
@@ -1108,7 +1108,7 @@ function ticketHTML(t, showProject) {
   </div>`;
 }
 const requestLink = p => { const lead = byId('leads', p.leadId), u = new URL('request.html', location.href); if (p.key) u.searchParams.set('k', p.key); else u.searchParams.set('b', lead?.biz || p.name); if (lead?.lang === 'es') u.searchParams.set('lang', 'es'); return u.toString(); };
-const CARE_PLANS = [{n:'Essentials', h:0.5, price:59}, {n:'Standard', h:2, price:119}, {n:'Pro', h:4, price:229}];
+const CARE_PLANS = [{n:'Starter', h:0.5, price:150}, {n:'Growth', h:1, price:200}];
 const planOf = p => CARE_PLANS.find(c => c.h === +careH(p) && c.price === +p.carePrice)?.n || '';
 function careBox(p) {
   const L = launchOf(p), days = L ? Math.floor((Date.now() - parse(L)) / 864e5) : null;
@@ -1145,9 +1145,9 @@ const signLink = c => { const u = new URL('sign.html', location.href); u.searchP
 function ckDefaults(p) {
   const lead = byId('leads', p.leadId) || {};
   const plat = /wix/i.test(p.platform) ? 'wix' : /squarespace/i.test(p.platform) ? 'squarespace' : 'custom';
-  const plan = p.care ? (planOf(p) || 'custom').toLowerCase() : 'none';
+  const plan = p.care ? (planOf(p) || 'custom').toLowerCase() : 'starter';
   return {business: lead.biz || p.name, contact: lead.contact || '', email: lead.email || '', phone: lead.phone || '', lang: lead.lang === 'es' ? 'es' : 'en',
-    package: 'starter', price: '', spanish: lead.lang === 'es', addons_text: '', addons_amount: '', discount_text: '', discount: '',
+    package: plan === 'growth' ? 'growth' : 'starter', price: '', spanish: lead.lang === 'es', addons_text: '', addons_amount: '', discount_text: '', discount: '',
     platform: plat, care_plan: plan, care_price: plan === 'custom' ? (p.carePrice || '') : '', care_hours: plan === 'custom' ? careH(p) : '',
     scope_notes: '', provider: sb ? label(myEmail()) : ''};
 }
@@ -1175,7 +1175,7 @@ function contractBox(p) {
         ${fld('phone', 'Contact phone', d.phone, 'maxlength="40"')}
         <label style="display:grid;gap:4px;font-size:13px;font-weight:600">Package<select data-ck="package">${Object.entries(K.PACKAGES).map(([k, v]) => opt(k, d.package, `${v.en} · ${M(v.price)}`)).join('')}</select></label>
         ${fld('price', 'Price (blank = list price)', d.price, `type="number" min="0" step="1" placeholder="${K.PACKAGES[d.package].price}"`)}
-        <label style="display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600"><input type="checkbox" data-ck="spanish"${d.spanish ? ' checked' : ''} style="width:auto;min-height:0"> Spanish version (+40%)</label>
+        <label style="display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600"><input type="checkbox" data-ck="spanish"${d.spanish ? ' checked' : ''} style="width:auto;min-height:0"> Spanish version (+${M(K.SPANISH_FEE)})</label>
         <label style="display:grid;gap:4px;font-size:13px;font-weight:600">Built on<select data-ck="platform">${Object.entries(K.PLATFORMS).map(([k, v]) => opt(k, d.platform, k === 'custom' ? 'Custom site (we host)' : k[0].toUpperCase() + k.slice(1))).join('')}</select></label>
         ${fld('addons_text', 'Add-ons (what)', d.addons_text, 'maxlength="300" placeholder="e.g. 2 extra pages, logo cleanup"')}
         ${fld('addons_amount', 'Add-ons ($)', d.addons_amount, 'type="number" min="0" step="1"')}
@@ -1228,6 +1228,7 @@ $('pd').addEventListener('input', e => {
   const p = byId('projects', projSel); if (!p) return;
   const d = ckData(p), k = el.dataset.ck;
   d[k] = el.type === 'checkbox' ? el.checked : el.value;
+  if (k === 'package' && ['starter', 'growth'].includes(d.care_plan)) d.care_plan = K.PACKAGES[d.package].plan;  // the monthly plan follows the package
   if (el.tagName === 'SELECT' || el.type === 'checkbox' || /^(price|addons_amount|discount|care_price)$/.test(k)) {
     if (el.tagName === 'SELECT' || el.type === 'checkbox') { ckOpenFor = p.id; renderProject(); }
     else { const t = K.totals(d), out = document.querySelector('#ck-new p.m b'); if (out) out.parentElement.innerHTML = `<b>${K.money(t.total)}</b> total · ${K.money(t.deposit)} deposit at signing · ${K.money(t.balance)} at approval${t.carePrice ? ` · then ${K.money(t.carePrice)}/mo care plan` : ''}`; }
@@ -1911,9 +1912,8 @@ async function downloadSiteFile(p) {
   if (!p) return;
   const lead = byId('leads', p.leadId), name = lead?.biz || p.name;
   const sold = soldTo(p);
-  const pack = sold ? sold.pack : confirm('No agreement found for ' + name + '.\n\nWhich package did they buy?\nOK = Business (5–7 pages)\nCancel = Starter') ? 'business' : 'starter';
+  const pack = sold ? sold.pack : confirm('No agreement found for ' + name + '.\n\nWhich package did they buy?\nOK = Growth (5 pages)\nCancel = Starter (3 pages)') ? 'growth' : 'starter';
   const both = sold ? sold.both : confirm('Did ' + name + ' buy the Spanish version too?\n\nOK = English and Spanish\nCancel = English only');
-  if (pack === 'growth') alert('Growth sites (8–12 pages) aren’t covered by the starter template. This file is set up as Business; the extra pages need custom work.');
   const ref = (prompt('Optional: a website whose look you like, and what you like about it.\nExample: apple.com, clean, lots of white space, big photos\n\nLeave empty for the usual look.', '') || '').trim().slice(0, 300);
   const {got, note} = await loadAnswers(name);
   if (note) toast(note);
@@ -2208,7 +2208,7 @@ function renderCheck() {
     <div style="display:grid;gap:16px">
       <div class="card">
         <h2>What to tell them${scES() ? ' <span class="m" style="font:400 14px Inter,sans-serif">(en español)</span>' : ''}</h2>
-        ${bad.length ? `<ul class="rows">${bad.map(c => `<li class="bad"><i aria-hidden="true">!</i><div>${esc(pitchOf(c))}</div></li>`).join('')}</ul>` : '<p class="m">This site is in decent shape. Lead with a design refresh or online booking instead of fixes.</p>'}
+        ${bad.length ? `<ul class="rows">${bad.map(c => `<li class="bad"><i aria-hidden="true">!</i><div>${esc(pitchOf(c))}</div></li>`).join('')}</ul>` : '<p class="m">This site is in decent shape. Lead with online booking or the Spanish version instead of fixes.</p>'}
         <div style="display:flex;flex-wrap:wrap;gap:8px">
           <button class="btn s p" id="sc-review" type="button">One-page review</button>
           <button class="btn s" id="sc-copy" type="button"${bad.length ? '' : ' disabled'}>Copy as email</button>
@@ -2345,12 +2345,10 @@ function openReview() {
   const lead = byId('leads', $('sc-lead').value), g = chk.g;
   const bad = r.checks.filter(c => c.ok === false), good = r.checks.filter(c => c.ok === true);
   const host = hostOf(r.finalUrl), who = lead?.biz || host;
-  const rebuild = r.score < 50 || bad.some(c => ['mobile','old','status'].includes(c.id));
   const es = scES();
   const T = es ? {
-    care:['Plan de mantenimiento', 'Su sitio está en buen estado. Un plan de mantenimiento lo mantiene así: actualizaciones, copias de seguridad y pequeños cambios, todo hecho por nosotros.'],
-    rebuild:['Sitio nuevo', 'Una página web nueva, pensada primero para teléfonos, resuelve todos los problemas de arriba de una vez, y usted podrá actualizarla por su cuenta.'],
-    refresh:['Renovación', 'Conservamos su sitio actual y arreglamos lo que lo frena. La mayoría de las renovaciones toman de una a dos semanas.'],
+    care:['Plan mensual', 'Su sitio está en buen estado. Un plan mensual lo mantiene así: actualizaciones, copias de seguridad y pequeños cambios, todo hecho por nosotros.'],
+    rebuild:['Sitio nuevo', 'Una página web nueva, pensada primero para teléfonos, resuelve todos los problemas de arriba de una vez, y después nosotros hacemos los cambios con un plan mensual.'],
     good:'En buen estado', some:'Necesita algunos ajustes', attn:'Necesita atención', review:'Revisión de sitio web', built:'hecho con',
     intro:n => `Revisamos su página web como lo hacen sus clientes: en un teléfono. Encontramos ${n} ${n > 1 ? 'cosas que probablemente le están' : 'cosa que probablemente le está'} costando llamadas, reservas o visitas, y cada una tiene un arreglo sencillo.`,
     introOk:'Revisamos su página web como lo hacen sus clientes: en un teléfono. Está en buen estado: esto es lo que funciona y cómo mantenerlo así.',
@@ -2359,9 +2357,8 @@ function openReview() {
     rec:'Lo que le recomendamos', cta:'Contáctenos y le mostramos cómo podría verse. Sin compromiso.', prep:'Preparado por', free:'Esta revisión es gratuita.', checked:'Revisado el', phone:'Su sitio en un teléfono',
     tools:'Haga clic en cualquier texto para editarlo. Luego imprima, o elija “Guardar como PDF” para adjuntarlo a un correo.', print:'Imprimir o guardar como PDF'
   } : {
-    care:['Care plan', 'Your site is in good shape. A care plan keeps it that way: updates, backups and small changes handled for you.'],
-    rebuild:['Rebuild', 'A brand-new, phone-first website fixes all of the issues above at once, and you’ll be able to update it yourself.'],
-    refresh:['Refresh', 'Keep your current site and fix what’s holding it back. Most refreshes take one to two weeks.'],
+    care:['Monthly plan', 'Your site is in good shape. A monthly plan keeps it that way: updates, backups and small changes handled for you.'],
+    rebuild:['New website', 'A new, phone-first website fixes all of the issues above at once. After launch, we handle updates through a monthly plan.'],
     good:'In good shape', some:'Needs some work', attn:'Needs attention', review:'Website review', built:'built with',
     intro:n => `We looked at your website the way your customers do, on a phone. We found ${n} thing${n > 1 ? 's' : ''} that ${n > 1 ? 'are' : 'is'} likely costing you calls, bookings or visits, and each one has a straightforward fix.`,
     introOk:'We looked at your website the way your customers do, on a phone. It’s in good shape: here’s what’s working and how to keep it that way.',
@@ -2370,7 +2367,7 @@ function openReview() {
     rec:'What we’d recommend', cta:'Get in touch and we’ll show you what it could look like. No obligation.', prep:'Prepared by', free:'This review is free.', checked:'Checked', phone:'Your site on a phone',
     tools:'Click any text to edit it. Then print, or choose “Save as PDF” to attach it to an email.', print:'Print or save as PDF'
   };
-  const plan = !bad.length ? T.care : rebuild ? T.rebuild : T.refresh;
+  const plan = !bad.length ? T.care : T.rebuild;
   const verdict = r.score >= 80 ? T.good : r.score >= 50 ? T.some : T.attn;
   const date = new Date().toLocaleDateString(es ? 'es' : undefined, {year:'numeric', month:'long', day:'numeric'});
   const me = sb ? label(myEmail()) : '[Your name]', meMail = sb ? myEmail() : 'info@elevensixfour.com';

@@ -3,9 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>XIVIIV Solutions — Websites for local businesses</title>
-<meta name="claude:search" content="A one-page marketing website for a small web studio that redesigns outdated websites for local businesses such as restaurants, salons, trades and clinics. Visitors see a before-and-after illustration, services, a four-step process, packages and FAQ, then request a free website check through a contact form. Ice-blue and deep ink design with a hot pink accent. A small agency or freelancer landing page.">
-<meta name="description" content="XIVIIV Solutions rebuilds outdated websites for local businesses — mobile-friendly, fast, and easy to find on Google.">
+<title>Barbershop websites in Broward County — XIVIIV Solutions</title>
+<meta name="claude:search" content="A one-page marketing website for a small web studio that builds websites for barbershops in Broward County, Florida. Visitors see a before-and-after illustration, services, a four-step process, two packages with prices and an FAQ, then book a free 15-minute call or send a form. Ice-blue and deep ink design with a hot pink accent. A small agency landing page.">
+<meta name="description" content="Fast, mobile-first websites for barbershops in Broward County. Fixed price from $600, live in two weeks. Spanish version available.">
+<link rel="alternate" hreflang="en" href="https://elevensixfour.com/">
+<link rel="alternate" hreflang="es" href="https://elevensixfour.com/es.html">
+<link rel="alternate" hreflang="x-default" href="https://elevensixfour.com/">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="assets/xiviiv-favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
@@ -56,6 +59,10 @@ nav ul a{text-decoration:none;font-weight:500;color:var(--soft)}
 nav ul a:hover{color:var(--ink)}
 nav .btn{min-height:42px;padding:0 18px;font-size:15px}
 #menu{display:none;background:none;border:0;color:inherit;width:44px;height:44px;cursor:pointer}
+nav ul a,nav .btn{white-space:nowrap}
+@media(max-width:1100px){nav>.btn{display:none}}
+.lang{font-weight:600;text-decoration:none;color:var(--soft);padding:10px 0}.lang:hover{color:var(--ink)}.lang .s{display:none}
+@media(max-width:860px){nav{gap:12px}.lang{padding:10px 8px}.lang .s{display:inline}.lang .l{display:none}}
 @media(max-width:860px){
   nav ul{display:none;position:absolute;top:68px;left:0;right:0;flex-direction:column;gap:0;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px 16px}
   nav ul.open{display:flex}
@@ -108,6 +115,10 @@ nav .btn{min-height:42px;padding:0 18px;font-size:15px}
 .model .tag{font:600 14px var(--head);color:var(--pink)}
 .model p,.model li{color:var(--soft)}
 .model ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:15px}
+.model .price{font:600 26px/1.15 var(--head);color:inherit}
+.model.feat .price{color:var(--ice)}.model:not(.feat) .price{color:var(--ink)}
+.model h4{margin:4px 0 -6px;font:600 15px var(--head)}
+.terms{margin-top:28px;display:grid;gap:10px;color:var(--soft)}.terms b{color:var(--ink)}
 .model .btn{margin-top:auto;align-self:flex-start}
 
 details{border-bottom:1px solid var(--line)}
@@ -156,7 +167,8 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
       <li><a href="#packages">Packages</a></li>
       <li><a href="#faq">FAQ</a></li>
     </ul>
-    <a class="btn p" href="#contact">Free website check</a>
+    <a class="btn p" data-book href="#contact">Book a free 15-minute call</a>
+    <a class="lang" href="es.html" hreflang="es" lang="es" aria-label="Español"><span class="l">Español</span><span class="s">ES</span></a>
     <button id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="links">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
@@ -167,20 +179,20 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
 <section class="hero">
   <div class="wrap">
     <div>
-      <h1>Your customers judge your business by your website. <em>Make it count.</em></h1>
-      <p class="lede">We rebuild outdated websites for local businesses so they look great on a phone, load fast and show up when people nearby search for what you do. You get a fixed price, and you can update it yourself afterwards.</p>
+      <h1>Your barbershop deserves a website that <em>brings in new clients.</em></h1>
+      <p class="lede">We build fast, mobile-first websites for barbershops in Broward County — fixed price, no surprises, live in two weeks.</p>
       <div class="cta">
-        <a class="btn p" href="#contact">Get a free website check</a>
+        <a class="btn p" data-book href="#contact">Book a free 15-minute call</a>
         <a class="btn g" href="#process">See how it works</a>
       </div>
-      <ul class="chips" aria-label="Businesses we work with">
-        <li>Restaurants &amp; cafés</li><li>Salons &amp; barbers</li><li>Trades &amp; contractors</li><li>Clinics &amp; dentists</li><li>Shops</li><li>Gyms &amp; studios</li>
+      <ul class="chips" aria-label="What your site can include">
+        <li>Services &amp; prices</li><li>Hours</li><li>Click to call</li><li>Directions</li><li>Online booking</li><li>Spanish version</li>
       </ul>
     </div>
 
     <div class="hero-art">
       <svg viewBox="0 0 640 520" role="img" aria-labelledby="art-t">
-        <title id="art-t">Before and after: an outdated desktop website for a local bakery next to its new mobile-friendly version on a phone</title>
+        <title id="art-t">Before and after: an outdated desktop website for a barbershop next to its new mobile-friendly version on a phone</title>
         <defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#1a4c5f"/></pattern></defs>
         <rect width="640" height="520" rx="28" fill="#06222e"/>
         <rect width="640" height="520" rx="28" fill="url(#grid)" opacity=".55"/>
@@ -191,14 +203,14 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
           <rect x="40" y="96" width="300" height="22" rx="6" fill="#9a9a9a"/>
           <circle cx="54" cy="107" r="4" fill="#e8452c"/><circle cx="66" cy="107" r="4" fill="#ffb347"/><circle cx="78" cy="107" r="4" fill="#8fe39d"/>
           <rect x="48" y="126" width="284" height="252" fill="#f4f0c8"/>
-          <text x="190" y="156" text-anchor="middle" font-size="24" fill="#8b1a1a" font-style="italic">Rosa's Bakery</text>
-          <text x="190" y="174" text-anchor="middle" font-size="11" fill="#1a1aa6" text-decoration="underline">Welcome to our homepage!!</text>
+          <text x="190" y="156" text-anchor="middle" font-size="24" fill="#8b1a1a" font-style="italic">Your Barbershop</text>
+          <text x="190" y="174" text-anchor="middle" font-size="11" fill="#1a1aa6" text-decoration="underline">Welcome to our homepage</text>
           <rect x="58" y="186" width="70" height="80" fill="#b5a890"/>
           <path d="M66 254l18-26 14 16 10-10 14 20z" fill="#8a7d66"/>
           <g fill="#555"><rect x="138" y="190" width="186" height="5"/><rect x="138" y="202" width="170" height="5"/><rect x="138" y="214" width="180" height="5"/><rect x="138" y="226" width="150" height="5"/><rect x="138" y="238" width="176" height="5"/><rect x="138" y="250" width="120" height="5"/></g>
           <rect x="58" y="282" width="264" height="26" fill="#d9d9d9" stroke="#999"/>
           <text x="190" y="300" text-anchor="middle" font-size="11" fill="#333">Best viewed in Internet Explorer 6</text>
-          <text x="190" y="332" text-anchor="middle" font-size="11" fill="#1a1aa6" text-decoration="underline">Click here for menu (PDF)</text>
+          <text x="190" y="332" text-anchor="middle" font-size="11" fill="#1a1aa6" text-decoration="underline">Click here for prices (PDF)</text>
           <text x="190" y="362" text-anchor="middle" font-size="10" fill="#666">© 2009 · Visitors: 004213</text>
           <text x="190" y="416" text-anchor="middle" fill="#9fbfcb" font-family="Inter,sans-serif" font-size="15" font-weight="600">Before</text>
         </g>
@@ -212,15 +224,18 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
           <rect x="414" y="56" width="190" height="380" rx="30" fill="#0f2c37" stroke="#4fb6d1" stroke-width="3"/>
           <rect x="426" y="70" width="166" height="352" rx="20" fill="#fff6f0"/>
           <rect x="484" y="76" width="50" height="8" rx="4" fill="#0f2c37"/>
-          <text x="440" y="110" font-size="13" font-weight="700" fill="#06222e">Rosa’s Bakery</text>
+          <text x="440" y="110" font-size="13" font-weight="700" fill="#06222e">Your Barbershop</text>
           <g fill="#06222e"><rect x="560" y="100" width="18" height="2.5" rx="1"/><rect x="560" y="106" width="18" height="2.5" rx="1"/><rect x="560" y="112" width="18" height="2.5" rx="1"/></g>
-          <rect x="436" y="124" width="146" height="96" rx="12" fill="#f2b880"/>
-          <circle cx="474" cy="176" r="22" fill="#c9773b"/><circle cx="474" cy="176" r="10" fill="#e8a868"/>
-          <ellipse cx="532" cy="186" rx="30" ry="16" fill="#d98c4a"/><path d="M510 182q22-12 44 0" stroke="#f6d3a8" stroke-width="3" fill="none"/>
-          <text x="440" y="244" font-size="15" font-weight="700" fill="#06222e">Fresh bread daily</text>
-          <text x="440" y="262" font-size="11" fill="#6b5a50">Open today · 7am – 6pm</text>
+          <rect x="436" y="124" width="146" height="96" rx="12" fill="#cfe6ee"/>
+          <clipPath id="pole"><rect x="462" y="146" width="22" height="52"/></clipPath>
+          <rect x="462" y="146" width="22" height="52" fill="#fff"/>
+          <g clip-path="url(#pole)" stroke-width="7"><path d="M456 164l34-20M456 192l34-20M456 220l34-20" stroke="#ff2e7e"/><path d="M456 178l34-20M456 206l34-20" stroke="#1f6f8b"/></g>
+          <rect x="458" y="138" width="30" height="9" rx="4" fill="#06222e"/><rect x="458" y="197" width="30" height="9" rx="4" fill="#06222e"/>
+          <g fill="none" stroke="#06222e" stroke-width="4" stroke-linecap="round"><path d="M526 142l20 42M556 142l-20 42"/><circle cx="531" cy="193" r="8"/><circle cx="551" cy="193" r="8"/></g>
+          <text x="440" y="244" font-size="15" font-weight="700" fill="#06222e">Cuts, fades, beards</text>
+          <text x="440" y="262" font-size="11" fill="#6b5a50">Open today · 9am – 7pm</text>
           <rect x="440" y="276" width="138" height="36" rx="18" fill="#ff2e7e"/>
-          <text x="509" y="299" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Order for pickup</text>
+          <text x="509" y="299" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Book a cut</text>
           <rect x="440" y="320" width="66" height="32" rx="16" fill="none" stroke="#06222e" stroke-width="1.5"/>
           <text x="473" y="340" text-anchor="middle" font-size="11" font-weight="600" fill="#06222e">Call</text>
           <rect x="512" y="320" width="66" height="32" rx="16" fill="none" stroke="#06222e" stroke-width="1.5"/>
@@ -245,11 +260,11 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
 <section class="band">
   <div class="wrap split">
     <div>
-      <h2>An outdated website quietly sends customers to the competitor down the street.</h2>
-      <p class="lede" style="margin-top:22px">Most people find local businesses on their phone, often while they’re ready to buy. If your site is hard to use, slow or missing basic information, they go somewhere else, and you never find out.</p>
+      <h2>No website, or a bad one, sends clients to the barbershop down the street.</h2>
+      <p class="lede" style="margin-top:22px">Most people in Broward County search for a barbershop on their phone before they ever walk in. If your shop doesn’t have a website — or has one that’s hard to use — you’re invisible to that search. We fix that with a site built around what new clients need: your services, your prices, your hours, and a button to book or call.</p>
     </div>
     <div>
-      <h3 style="margin-bottom:24px">Signs your site is costing you customers</h3>
+      <h3 style="margin-bottom:24px">Signs your shop is losing clients online</h3>
       <ul class="signs" id="signs"></ul>
     </div>
   </div>
@@ -259,7 +274,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
   <div class="wrap">
     <div class="head">
       <h2>What we do</h2>
-      <p class="lede">Everything a local business needs online, from one small team you can actually call.</p>
+      <p class="lede">What a barbershop needs online. Nothing you don’t.</p>
     </div>
     <div class="grid" id="svc"></div>
   </div>
@@ -267,8 +282,8 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
 
 <section id="process" style="padding-top:0">
   <div class="wrap">
-    <h2>Simple, fixed-price, no surprises</h2>
-    <p class="lede" style="margin-top:18px">You’ll know exactly what you’re getting and what it costs before any work starts.</p>
+    <h2>Fixed price. No surprises.</h2>
+    <p class="lede" style="margin-top:18px">You know what you get and what it costs before any work starts.</p>
     <div class="steps" id="steps"></div>
   </div>
 </section>
@@ -277,16 +292,20 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
   <div class="wrap">
     <div class="head">
       <h2>Packages</h2>
-      <p class="lede">Every quote is fixed after your free website check, so you only pay for what your business needs.</p>
+      <p class="lede">Two packages. The price you see is the price you pay.</p>
     </div>
     <div class="grid" id="models"></div>
+    <div class="terms">
+      <p><b>Add-on: Spanish language version, +$200 on any build.</b> A fully translated Spanish version of the site, served at the same domain.</p>
+      <p><b>Payment terms:</b> 50% deposit to start, 50% at launch. Monthly plans have a 3-month minimum, then month-to-month.</p>
+    </div>
   </div>
 </section>
 
 <section id="faq">
   <div class="wrap split">
     <div>
-      <h2>Questions business owners ask us</h2>
+      <h2>Questions barbershop owners ask us</h2>
       <p class="lede" style="margin-top:18px">Something else on your mind? <a href="#contact">Ask us directly</a>.</p>
     </div>
     <div id="faqs"></div>
@@ -296,22 +315,23 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
 <section class="contact" id="contact">
   <div class="wrap split">
     <div>
-      <h2>Get a free check of your current website.</h2>
-      <p class="lede">Send us your web address. Within two business days we’ll send a short, plain-English review of what’s working, what’s costing you customers, and what fixing it would cost. There’s no obligation.</p>
+      <h2>Find out what your shop is missing online.</h2>
+      <p style="margin-top:26px"><a class="btn p" data-book href="#f">Book a free 15-minute call</a></p>
+      <p class="lede">We’ll look at your current online presence, tell you what’s missing, and show you what a site for your shop would look like. No obligation.</p>
       <div class="meta">
         <div><a href="mailto:info@elevensixfour.com">info@elevensixfour.com</a></div>
-        <div>Serving local businesses in our area and nearby towns</div>
+        <div>Serving barbershops in Fort Lauderdale, Hollywood, Pembroke Pines, Miramar, Sunrise and surrounding Broward County.</div>
       </div>
     </div>
     <form id="f" novalidate>
       <label>Your name<input id="f-name" name="name" autocomplete="name" required></label>
-      <label>Business name<input id="f-biz" name="business" autocomplete="organization"></label>
+      <label>Barbershop name<input id="f-biz" name="business" autocomplete="organization"></label>
       <label>Email<input id="f-email" name="email" type="email" autocomplete="email" required></label>
       <label>Phone<input id="f-phone" name="phone" type="tel" autocomplete="tel"></label>
-      <label class="full">Current website (if you have one)<input id="f-site" name="website" inputmode="url" autocomplete="url" placeholder="www.yourbusiness.com"></label>
-      <label class="full">What would you like to improve?<textarea id="f-msg" name="message" placeholder="e.g. Our site doesn’t work on phones and customers keep calling to ask for our hours."></textarea></label>
+      <label class="full">Current website (if you have one)<input id="f-site" name="website" inputmode="url" autocomplete="url" placeholder="www.yourbarbershop.com"></label>
+      <label class="full">What do you need?<textarea id="f-msg" name="message" placeholder="e.g. We only have Instagram and clients keep calling to ask for prices."></textarea></label>
       <label class="hp" aria-hidden="true">Leave this empty<input id="f-hp" name="company_website" tabindex="-1" autocomplete="off"></label>
-      <div class="full"><button class="btn p" type="submit" id="f-send">Request my free check</button></div>
+      <div class="full"><button class="btn p" type="submit" id="f-send">Request my free call</button></div>
       <p class="full fine">We only use your details to reply about your website. See our <a href="privacy.html">privacy policy</a>.</p>
       <p class="ok" id="ok" role="status"></p>
     </form>
@@ -321,7 +341,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
 
 <footer>
   <div class="wrap">
-    <span>© <span id="yr"></span> XIVIIV Solutions. Websites for local businesses.</span>
+    <span>© <span id="yr"></span> XIVIIV Solutions. Websites for barbershops in Broward County.</span>
     <ul><li><a href="#services">Services</a></li><li><a href="#process">How it works</a></li><li><a href="#packages">Packages</a></li><li><a href="#contact">Contact</a></li><li><a href="privacy.html">Privacy</a></li></ul>
   </div>
 </footer>
@@ -339,45 +359,55 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
   const svg = k => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[k]}</svg>`;
 
   const signs = [
-    'You have to pinch and zoom to read it on a phone',
-    'Your hours, menu or prices live in a PDF, or are out of date',
-    'Customers call to ask things the site should answer',
-    'It takes more than a few seconds to load',
-    'You can’t remember how to update it, or who built it'
+    'You only have Instagram, and your prices are buried in old posts',
+    'People have to pinch and zoom to read your site on a phone',
+    'Your hours or prices are missing or out of date',
+    'Clients call to ask things a website should answer',
+    'There is no button to book, call or get directions'
   ];
   $('signs').innerHTML = signs.map(s => `<li>${s}</li>`).join('');
 
   const svc = [
-    ['web','Website redesign','A modern, professional site built around what your customers actually need to find: what you offer, where you are, and how to reach you.',['Custom design, not a stock template','Your photos, menu, services and prices','Easy editing you can do yourself']],
-    ['phone','Mobile and speed fixes','Already happy with your design? We make it work properly on phones and load quickly, without starting over.',['Mobile-friendly layout','Faster pages and images','Click-to-call and maps']],
-    ['pin','Get found locally','Help people nearby find you when they search for what you do.',['Google Business Profile setup','Local search basics done right','Reviews shown on your site']],
-    ['care','Care plan','We keep your site secure, backed up and up to date, so you can run your business.',['Hosting, updates and backups','Small content changes included','A real person to call']]
+    ['web','Barbershop websites','A clean site built around what a new client wants to know: what you do, what it costs, when you’re open and where you are.',['Your services and prices','Your photos and your barbers','Built for phones first']],
+    ['phone','Book or call in one tap','A client finds you and acts right then. No searching for your number.',['Click-to-call and click-to-text','Directions to your shop','Square or StyleSeat booking with Growth']],
+    ['pin','Get found on Google','We set up the basics so people nearby can find your shop when they search.',['Local SEO on every site','Google Business Profile setup with Growth','Reviews section with Growth']],
+    ['care','Monthly plan','We run the site for you. Send us the change and we make it.',['Hosting, SSL and security updates','Weekly backups','Small edits every month']]
   ];
   $('svc').innerHTML = svc.map(([k,t,d,li]) => `<article class="svc"><div class="ic">${svg(k)}</div><h3>${t}</h3><p>${d}</p><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul></article>`).join('');
 
   const steps = [
-    ['Free website check','Day 1–2','We review your current site and how you show up on Google, then send a short report with clear recommendations.'],
-    ['Fixed quote','Same week','A one-page proposal with what we’ll build, a fixed price and a launch date. No hourly billing.'],
-    ['Build and review','2–4 weeks','We design and build your new site and you review it as we go. We gather content with you, so you don’t have to write it all.'],
-    ['Launch and support','Launch day','We take it live, show you how to make edits, and stay on hand if anything comes up.']
+    ['Free call','15 minutes','We look at your current online presence, tell you what’s missing, and show you what a site for your shop would look like.'],
+    ['Pick a package','You decide','Starter or Growth. The price is fixed. A 50% deposit starts the work.'],
+    ['Build and review','Two weeks','We build the site and you review it. We help you gather your photos, services and prices.'],
+    ['Launch','Launch day','You pay the other 50% and the site goes live. After that, we handle updates through your monthly plan.']
   ];
   $('steps').innerHTML = steps.map(([t,d,p]) => `<div class="step"><div class="dur">${d}</div><h3>${t}</h3><p>${p}</p></div>`).join('');
 
   const models = [
-    ['Quick win','Refresh','Keep your current site, fix what’s holding it back.',['Mobile and speed fixes','Updated content and photos','Google Business Profile tune-up'],'Ask about a refresh'],
-    ['Most popular','Rebuild','A brand-new website designed for your business and your customers.',['Up to 6 custom pages','Contact, booking or order forms','Local search setup included','Training so you can edit it yourself'],'Start with a free check',true],
-    ['Peace of mind','Care plan','Monthly support, so your site never goes stale again.',['Hosting, security and backups','Monthly content updates','Priority help by phone or email'],'Ask about care plans']
+    ['Get online','Starter','$600 build / $150/month','Shops that need a clean, professional presence online fast.',
+      ['3-page site: home, services, contact','Click-to-call and click-to-text buttons','Hours, location and directions','Basic local SEO (title tags, meta, Google indexing)','Mobile-first, responsive design'],
+      ['Hosting, SSL and security updates','Weekly backups','Up to 30 minutes of small edits per month']],
+    ['Get booked','Growth','$1,000 build / $200/month','Shops ready to grow and want online booking and a stronger Google presence.',
+      ['5-page site: home, services, gallery, about/team, contact','Online booking integration (Square or StyleSeat)','Google Business Profile setup','Reviews section','Click-to-call, hours, location, local SEO','Mobile-first, responsive design'],
+      ['Everything in Starter','Up to 1 hour of small edits per month','Monthly site health check'],true]
   ];
-  $('models').innerHTML = models.map(([tag,t,d,li,c,f]) => `<article class="model${f?' feat':''}"><div class="tag">${tag}</div><h3>${t}</h3><p>${d}</p><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul><a class="btn ${f?'p':'g'}" href="#contact">${c}</a></article>`).join('');
+  const ul = a => `<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  $('models').innerHTML = models.map(([tag,t,pr,best,build,month,f]) => `<article class="model${f?' feat':''}"><div class="tag">${tag}</div><h3>${t}</h3><div class="price">${pr}</div><p><b>Best for:</b> ${best}</p><h4>Included in the build</h4>${ul(build)}<h4>Included every month</h4>${ul(month)}<a class="btn ${f?'p':'g'}" data-book href="#contact">Book a free 15-minute call</a></article>`).join('');
 
   const faqs = [
-    ['How much does a new website cost?','It depends on how many pages and features you need, so every quote is fixed after the free check. You’ll know the full price before we start, with no hourly billing.'],
-    ['How long does it take?','Most rebuilds go live in two to four weeks. The biggest factor is usually gathering photos and content, which we help with.'],
-    ['Will I be able to update it myself?','Yes. We build on tools that are easy to edit and show you how at launch. If you’d rather not, a care plan covers updates for you.'],
-    ['Do I keep my domain name and email?','Yes. Your domain and email stay yours. We handle the switch-over so there’s no downtime.'],
-    ['I don’t have a website at all. Can you help?','Yes. We’ll set up your domain, website and Google Business Profile from scratch.']
+    ['How much does a website cost?','Starter is $600 to build and $150 a month. Growth is $1,000 to build and $200 a month. You pay 50% to start and 50% at launch.'],
+    ['How long does it take?','Two weeks. The biggest factor is usually gathering photos and prices, which we help with.'],
+    ['Do you work with barbershops that have no website at all?','Yes. We’ll set up your domain and website from scratch. Growth also includes your Google Business Profile.'],
+    ['Can you add a Spanish version of the site?','Yes. A full Spanish translation is available as an add-on for $200 on any build.'],
+    ['What booking systems do you work with?','We integrate with Square and StyleSeat. If your shop uses something else, let us know and we’ll check if it’s supported.'],
+    ['Who updates the site after launch?','We do. Send us the change and we make it. Starter covers up to 30 minutes of small edits a month. Growth covers up to 1 hour.'],
+    ['Do I keep my domain name and email?','Yes. Your domain and email stay yours. We handle the switch-over.']
   ];
   $('faqs').innerHTML = faqs.map(([q,a],i) => `<details${i?'':' open'}><summary>${q}</summary><p>${a}</p></details>`).join('');
+
+  // Paste the Calendly link here. While it is empty, every booking button goes to the contact form.
+  const BOOK_URL = '';
+  if (BOOK_URL) document.querySelectorAll('[data-book]').forEach(a => { a.href = BOOK_URL; });
 
   $('yr').textContent = new Date().getFullYear();
 

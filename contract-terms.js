@@ -4,7 +4,7 @@
    so later edits here never change an agreement that was already sent or signed.
    Change TERMS_VERSION whenever the wording changes. */
 (function () {
-const TERMS_VERSION = '2026-12-26';
+const TERMS_VERSION = '2026-12-27';
 
 // Edit these to match your registered business before sending real contracts.
 const PROVIDER = {
@@ -16,17 +16,17 @@ const PROVIDER = {
   hourly: 85
 };
 
+// Prices here must match the packages section of index.html and es.html.
+const SPANISH_FEE = 200;
 const PACKAGES = {
-  starter: {price: 750, en: 'Starter (1–3 pages)', es: 'Inicial (1–3 páginas)', days: '5–7', pagesEn: 'up to 3 pages, or one scrolling page with up to 6 sections', pagesEs: 'hasta 3 páginas, o una página continua con hasta 6 secciones'},
-  business: {price: 1800, en: 'Business (5–7 pages)', es: 'Negocio (5–7 páginas)', days: '10–15', pagesEn: 'up to 7 pages', pagesEs: 'hasta 7 páginas'},
-  growth: {price: 3500, en: 'Growth (8–12 pages)', es: 'Crecimiento (8–12 páginas)', days: '20–30', pagesEn: 'up to 12 pages', pagesEs: 'hasta 12 páginas'}
+  starter: {price: 600, plan: 'starter', en: 'Starter (3 pages)', es: 'Starter (3 páginas)', days: '5–7', pagesEn: 'up to 3 pages (home, services, contact)', pagesEs: 'hasta 3 páginas (inicio, servicios, contacto)'},
+  growth: {price: 1000, plan: 'growth', en: 'Growth (5 pages)', es: 'Growth (5 páginas)', days: '5–7', pagesEn: 'up to 5 pages (home, services, gallery, about/team, contact)', pagesEs: 'hasta 5 páginas (inicio, servicios, galería, nosotros/equipo, contacto)'}
 };
 const PLANS = {
-  none: {en: 'No care plan', es: 'Sin plan de mantenimiento'},
-  essentials: {price: 59, hours: 0.5, en: 'Essentials', es: 'Esencial', replyEn: 'within 3 business days', replyEs: 'en un plazo de 3 días hábiles'},
-  standard: {price: 119, hours: 2, report: true, en: 'Standard', es: 'Estándar', replyEn: 'within 2 business days', replyEs: 'en un plazo de 2 días hábiles'},
-  pro: {price: 229, hours: 4, report: true, posts: 2, en: 'Pro', es: 'Pro', replyEn: 'the same business day when the request arrives before 3pm', replyEs: 'el mismo día hábil si la solicitud llega antes de las 3 p. m.'},
-  custom: {en: 'Custom', es: 'Personalizado', replyEn: 'within 2 business days', replyEs: 'en un plazo de 2 días hábiles'}
+  starter: {price: 150, hours: 0.5, en: 'Starter monthly plan', es: 'Plan mensual Starter', replyEn: 'within 3 business days', replyEs: 'en un plazo de 3 días hábiles'},
+  growth: {price: 200, hours: 1, health: true, en: 'Growth monthly plan', es: 'Plan mensual Growth', replyEn: 'within 2 business days', replyEs: 'en un plazo de 2 días hábiles'},
+  custom: {en: 'Custom', es: 'Personalizado', replyEn: 'within 2 business days', replyEs: 'en un plazo de 2 días hábiles'},
+  none: {en: 'No monthly plan', es: 'Sin plan mensual'}
 };
 const PLATFORMS = {
   custom: {en: 'a custom-coded website hosted by Provider', es: 'un sitio web programado a medida y alojado por el Proveedor'},
@@ -43,7 +43,7 @@ const day = (iso, lang) => { if (!iso) return '—'; const d = new Date(iso + (i
 function totals(c) {
   const p = PACKAGES[c.package] || PACKAGES.starter;
   const base = c.price != null && c.price !== '' ? Number(c.price) : p.price;
-  const spanish = c.spanish ? Math.round(base * 0.4) : 0;
+  const spanish = c.spanish ? SPANISH_FEE : 0;
   const addons = Number(c.addons_amount || 0);
   const discount = Number(c.discount || 0);
   const total = Math.max(0, base + spanish + addons - discount);
@@ -69,7 +69,7 @@ function render(c, lang) {
 
   const fees = [
     row(L(`${esc(p.en)} website`, `Sitio web ${esc(p.es)}`), money(t.base)),
-    c.spanish ? row(L('Spanish version (40%)', 'Versión en español (40%)'), money(t.spanish)) : '',
+    c.spanish ? row(L('Spanish version', 'Versión en español'), money(t.spanish)) : '',
     t.addons ? row(L('Add-ons', 'Adicionales') + (c.addons_text ? `: ${esc(c.addons_text)}` : ''), money(t.addons)) : '',
     t.discount ? row(L('Discount', 'Descuento') + (c.discount_text ? `: ${esc(c.discount_text)}` : ''), '−' + money(t.discount)) : '',
     `<tr class="tot"><th scope="row">${L('Total project fee', 'Tarifa total del proyecto')}</th><td>${money(t.total)}</td></tr>`,
@@ -92,10 +92,13 @@ ${sec('What Provider will build', 'Lo que construirá el Proveedor')}
 `El Proveedor diseñará, construirá y publicará un sitio web optimizado para celulares para el Cliente: el paquete <strong>${esc(p.es)}</strong>, ${p.pagesEs}, construido como ${plat.es}.`)}</p>
 <p>${L('The build includes:', 'La construcción incluye:')}</p>
 <ul>
-<li>${L('A design that works on phones, tablets and computers, with a tap-to-call button and directions.', 'Un diseño que funciona en celulares, tabletas y computadoras, con botón para llamar y para cómo llegar.')}</li>
+<li>${L('A design that works on phones, tablets and computers, with click-to-call and click-to-text buttons and directions.', 'Un diseño que funciona en celulares, tabletas y computadoras, con botones para llamar y enviar mensajes, y cómo llegar.')}</li>
 <li>${L('A contact form or contact buttons, business hours, address and a map.', 'Un formulario o botones de contacto, horario, dirección y mapa.')}</li>
 <li>${L('Basic search setup: page titles, descriptions, business details for Google, a sitemap, and a link to Client’s Google Business Profile.', 'Configuración básica para buscadores: títulos y descripciones de las páginas, datos del negocio para Google, un mapa del sitio y un enlace al Perfil de Negocio de Google del Cliente.')}</li>
 <li>${L('Connecting Client’s domain and secure (https) access at launch.', 'La conexión del dominio del Cliente y el acceso seguro (https) al publicar.')}</li>
+${c.package === 'growth' ? `<li>${L('Online booking integration with Client’s Square or StyleSeat account.', 'Integración de citas en línea con la cuenta de Square o StyleSeat del Cliente.')}</li>
+<li>${L('Google Business Profile setup.', 'Configuración del Perfil de Negocio de Google.')}</li>
+<li>${L('A reviews section.', 'Una sección de reseñas.')}</li>` : ''}
 ${c.spanish ? `<li>${L('A complete Spanish version of the site, with a language switch.', 'Una versión completa del sitio en español, con un botón para cambiar de idioma.')}</li>` : ''}
 ${c.addons_text ? `<li>${L('Add-ons', 'Adicionales')}: ${esc(c.addons_text)}</li>` : ''}
 </ul>
@@ -130,15 +133,10 @@ ${row(L('Plan', 'Plan'), esc(L(plan.en, plan.es)))}
 ${row(L('Monthly fee', 'Tarifa mensual'), money(t.carePrice))}
 ${row(L('Changes included each month', 'Cambios incluidos cada mes'), hrs(t.careHours, lang))}
 ${row(L('Reply to requests', 'Respuesta a solicitudes'), esc(L(plan.replyEn, plan.replyEs)))}
-${plan.report ? row(L('Monthly report', 'Informe mensual'), L('Included', 'Incluido')) : ''}
-${plan.posts ? row(L('Google Business Profile posts', 'Publicaciones en el Perfil de Empresa de Google'), L(`${plan.posts} each month`, `${plan.posts} cada mes`)) : ''}
+${plan.health ? row(L('Monthly site health check', 'Revisión mensual del sitio'), L('Included', 'Incluida')) : ''}
 </tbody></table>
-<p>${L(`The care plan starts when the 14-day fix period after launch ends, and is billed monthly in advance. It includes monthly checkups, updates, and changes up to the time shown above. Unused time does not carry over to the next month. Work beyond the included time is billed at $${H} per hour, only with Client’s approval in advance.`,
-`El plan de mantenimiento comienza cuando termina el período de arreglos de 14 días después del lanzamiento, y se cobra mensualmente por adelantado. Incluye revisiones mensuales, actualizaciones y cambios hasta el tiempo indicado arriba. El tiempo no usado no pasa al mes siguiente. El trabajo que exceda el tiempo incluido se cobra a $${H} por hora, solo con la aprobación previa del Cliente.`)}</p>
-${plan.report ? `<p>${L('The monthly report is a short email listing the changes made, the time used and what the monthly checkup found. Preparing it does not use up the time included for changes.',
-'El informe mensual es un correo breve con los cambios realizados, el tiempo usado y lo que se encontró en la revisión mensual. Prepararlo no consume el tiempo incluido para cambios.')}</p>` : ''}
-${plan.posts ? `<p>${L('Google Business Profile posts are short updates, such as an offer, event or news, that Provider writes and publishes on Client’s profile using information Client provides. Client gives Provider manager access to the profile and approves each post before it is published. Posts do not use up the time included for changes, and unused posts do not carry over to the next month. Google may reject or remove a post, and Provider does not control that.',
-'Las publicaciones en el Perfil de Empresa de Google son novedades breves, como una oferta, un evento o una noticia, que el Proveedor redacta y publica en el perfil del Cliente con la información que el Cliente le proporcione. El Cliente le da al Proveedor acceso de administrador al perfil y aprueba cada publicación antes de que se publique. Las publicaciones no consumen el tiempo incluido para cambios, y las no usadas no pasan al mes siguiente. Google puede rechazar o eliminar una publicación, y el Proveedor no controla esa decisión.')}</p>` : ''}
+<p>${L(`The care plan starts when the 14-day fix period after launch ends, and is billed monthly in advance. It includes ${hosted ? 'hosting, SSL, ' : ''}security updates, weekly backups, and changes up to the time shown above. Unused time does not carry over to the next month. Work beyond the included time is billed at $${H} per hour, only with Client’s approval in advance.`,
+`El plan de mantenimiento comienza cuando termina el período de arreglos de 14 días después del lanzamiento, y se cobra mensualmente por adelantado. Incluye ${hosted ? 'alojamiento, SSL, ' : ''}actualizaciones de seguridad, copias de seguridad semanales y cambios hasta el tiempo indicado arriba. El tiempo no usado no pasa al mes siguiente. El trabajo que exceda el tiempo incluido se cobra a $${H} por hora, solo con la aprobación previa del Cliente.`)}</p>
 <p>${L('The plan has a 3-month minimum. After that, either party can cancel with 30 days’ written notice; email counts. Provider may change the plan’s price with 30 days’ written notice. If a monthly payment is more than 15 days late, Provider may pause the plan until it is paid.',
 'El plan tiene un mínimo de 3 meses. Después, cualquiera de las partes puede cancelarlo con 30 días de aviso por escrito; el correo electrónico es válido. El Proveedor puede cambiar el precio del plan con 30 días de aviso por escrito. Si un pago mensual se atrasa más de 15 días, el Proveedor puede pausar el plan hasta que se pague.')}</p>`
 : `<p>${L(`Client has not chosen a care plan. Client can add one at any time. Without a plan, changes after the 14-day fix period are quoted or billed at $${H} per hour, with Client’s approval in advance.`,
@@ -174,5 +172,5 @@ ${sec('General', 'Disposiciones generales')}
 </div>`;
 }
 
-window.XIVIIV_CONTRACT = {TERMS_VERSION, PROVIDER, PACKAGES, PLANS, PLATFORMS, totals, render, money, day, esc};
+window.XIVIIV_CONTRACT = {TERMS_VERSION, PROVIDER, SPANISH_FEE, PACKAGES, PLANS, PLATFORMS, totals, render, money, day, esc};
 })();
