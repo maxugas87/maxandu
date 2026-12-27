@@ -297,6 +297,8 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
     <div class="grid" id="models"></div>
     <div class="terms">
       <p><b>Adicional: versión en español, +$200 con cualquier paquete.</b> Una versión del sitio traducida por completo al español, en el mismo dominio.</p>
+      <p><b>Alojamiento gratis el primer año</b> con un plan mensual. Después, el alojamiento sigue incluido en su plan.</p>
+      <p><b>Pague un año por adelantado y ahorre 20%.</b> Starter cuesta $1,440 por el año en lugar de $1,800. Growth cuesta $1,920 en lugar de $2,400. Los pagos anuales no son reembolsables.</p>
       <p><b>Forma de pago:</b> 50% de depósito para empezar y 50% al publicar el sitio. Los planes mensuales tienen un mínimo de 3 meses; después, son mes a mes.</p>
     </div>
   </div>
@@ -395,12 +397,13 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
   $('models').innerHTML = models.map(([tag,t,pr,best,build,month,f]) => `<article class="model${f?' feat':''}"><div class="tag">${tag}</div><h3>${t}</h3><div class="price">${pr}</div><p><b>Ideal para:</b> ${best}</p><h4>Incluido en la creación del sitio</h4>${ul(build)}<h4>Incluido cada mes</h4>${ul(month)}<a class="btn ${f?'p':'g'}" data-book href="#contact">Llamada gratis de 15 minutos</a></article>`).join('');
 
   const faqs = [
-    ['¿Cuánto cuesta un sitio web?','Starter cuesta $600 por la creación y $150 al mes. Growth cuesta $1,000 por la creación y $200 al mes. Usted paga 50% para empezar y 50% al publicar el sitio.'],
+    ['¿Cuánto cuesta un sitio web?','Starter cuesta $600 por la creación y $150 al mes. Growth cuesta $1,000 por la creación y $200 al mes. Usted paga 50% para empezar y 50% al publicar el sitio. Si paga por adelantado un año del plan mensual, le cuesta 20% menos.'],
     ['¿Cuánto tarda?','Dos semanas. Lo que más tiempo toma suele ser reunir las fotos y los precios, y en eso le ayudamos.'],
     ['¿Trabajan con barberías que no tienen sitio web?','Sí. Configuramos su dominio y su sitio web desde cero. Growth también incluye su Perfil de Empresa en Google.'],
     ['¿Pueden agregar una versión en español del sitio?','Sí. La traducción completa al español es un adicional de $200 con cualquier paquete.'],
     ['¿Con qué sistemas de citas trabajan?','Trabajamos con Square y StyleSeat. Si su barbería usa otro, díganos cuál y verificamos si es compatible.'],
     ['¿Quién actualiza el sitio después de publicarlo?','Nosotros. Envíenos el cambio y lo hacemos. Starter incluye hasta 30 minutos de cambios pequeños al mes. Growth incluye hasta 1 hora.'],
+    ['¿Tengo que pagar el alojamiento?','No durante el primer año, siempre que tenga un plan mensual. Después, el alojamiento sigue incluido en su plan. Sin un plan, usted contrata su propio alojamiento y le damos los archivos del sitio.'],
     ['¿Conservo mi dominio y mi correo?','Sí. Su dominio y su correo siguen siendo suyos. Nosotros nos encargamos del cambio.']
   ];
   $('faqs').innerHTML = faqs.map(([q,a],i) => `<details${i?'':' open'}><summary>${q}</summary><p>${a}</p></details>`).join('');

@@ -4,7 +4,7 @@
    so later edits here never change an agreement that was already sent or signed.
    Change TERMS_VERSION whenever the wording changes. */
 (function () {
-const TERMS_VERSION = '2026-12-27';
+const TERMS_VERSION = '2026-12-27.2';
 
 // Edit these to match your registered business before sending real contracts.
 const PROVIDER = {
@@ -18,6 +18,7 @@ const PROVIDER = {
 
 // Prices here must match the packages section of index.html and es.html.
 const SPANISH_FEE = 200;
+const YEARLY_OFF = 0.2;   // discount for paying a monthly plan 12 months up front
 const PACKAGES = {
   starter: {price: 600, plan: 'starter', en: 'Starter (3 pages)', es: 'Starter (3 páginas)', days: '5–7', pagesEn: 'up to 3 pages (home, services, contact)', pagesEs: 'hasta 3 páginas (inicio, servicios, contacto)'},
   growth: {price: 1000, plan: 'growth', en: 'Growth (5 pages)', es: 'Growth (5 páginas)', days: '5–7', pagesEn: 'up to 5 pages (home, services, gallery, about/team, contact)', pagesEs: 'hasta 5 páginas (inicio, servicios, galería, nosotros/equipo, contacto)'}
@@ -51,7 +52,9 @@ function totals(c) {
   const plan = PLANS[c.care_plan] || PLANS.none;
   const carePrice = c.care_plan === 'custom' ? Number(c.care_price || 0) : (plan.price || 0);
   const careHours = c.care_plan === 'custom' ? Number(c.care_hours || 0) : (plan.hours || 0);
-  return {base, spanish, addons, discount, total, deposit, balance: Math.round((total - deposit) * 100) / 100, carePrice, careHours};
+  const careYearly = c.care_billing === 'yearly' && carePrice > 0;
+  const careYear = Math.round(carePrice * 12 * (1 - YEARLY_OFF) * 100) / 100;
+  return {careYearly, careYear, base, spanish, addons, discount, total, deposit, balance: Math.round((total - deposit) * 100) / 100, carePrice, careHours};
 }
 
 function render(c, lang) {
@@ -121,8 +124,8 @@ ${sec('Fees and payment', 'Tarifas y pagos')}
 <p>${L('The deposit reserves Client’s place in Provider’s schedule. It can be refunded in full until the Start Date and cannot be refunded after it, because work has begun. The site goes live, and access is handed over, only after the balance is paid.',
 'El depósito reserva el lugar del Cliente en la agenda del Proveedor. Se puede reembolsar por completo hasta la Fecha de Inicio y no es reembolsable después, porque el trabajo ya comenzó. El sitio se publica, y se entregan los accesos, solo después de pagar el saldo.')}</p>
 <p>${hosted
-? L('Client pays its own domain name registration directly. Provider hosts the site at no extra charge while Client has an active care plan. Without a care plan, Provider hosts it at no charge for the first 12 months after launch; after that, Provider may ask Client to move the site and will hand over a copy of the site files.',
-'El Cliente paga directamente el registro de su nombre de dominio. El Proveedor aloja el sitio sin costo adicional mientras el Cliente tenga un plan de mantenimiento activo. Sin plan de mantenimiento, el Proveedor lo aloja sin costo durante los primeros 12 meses después del lanzamiento; después de eso, el Proveedor puede pedirle al Cliente que traslade el sitio y le entregará una copia de los archivos del sitio.')
+? L('Client pays its own domain name registration directly. Hosting is free for the first 12 months after launch while Client has an active care plan, and stays included in the plan after that. Hosting is not included without a care plan. If Client has no plan, or when the plan ends, Provider hands over a copy of the site files, and Client arranges its own hosting within 30 days.',
+'El Cliente paga directamente el registro de su nombre de dominio. El alojamiento es gratis durante los primeros 12 meses después del lanzamiento mientras el Cliente tenga un plan de mantenimiento activo, y después sigue incluido en el plan. Sin un plan de mantenimiento, el alojamiento no está incluido. Si el Cliente no tiene plan, o cuando el plan termine, el Proveedor entrega una copia de los archivos del sitio y el Cliente contrata su propio alojamiento en un plazo de 30 días.')
 : L('Client pays directly for its own domain name and its website builder subscription. Those costs are not part of Provider’s fee.',
 'El Cliente paga directamente su nombre de dominio y la suscripción de su plataforma de sitios web. Esos costos no forman parte de la tarifa del Proveedor.')}</p>
 
@@ -130,15 +133,16 @@ ${sec('Care plan', 'Plan de mantenimiento')}
 ${hasPlan ? `
 <table class="k-fees"><tbody>
 ${row(L('Plan', 'Plan'), esc(L(plan.en, plan.es)))}
-${row(L('Monthly fee', 'Tarifa mensual'), money(t.carePrice))}
+${t.careYearly ? row(L('Yearly fee, paid up front (20% off)', 'Tarifa anual, por adelantado (20% de descuento)'), `${money(t.careYear)} ${L(`instead of ${money(t.carePrice * 12)}`, `en lugar de ${money(t.carePrice * 12)}`)}`) : row(L('Monthly fee', 'Tarifa mensual'), money(t.carePrice))}
 ${row(L('Changes included each month', 'Cambios incluidos cada mes'), hrs(t.careHours, lang))}
 ${row(L('Reply to requests', 'Respuesta a solicitudes'), esc(L(plan.replyEn, plan.replyEs)))}
 ${plan.health ? row(L('Monthly site health check', 'Revisión mensual del sitio'), L('Included', 'Incluida')) : ''}
 </tbody></table>
-<p>${L(`The care plan starts when the 14-day fix period after launch ends, and is billed monthly in advance. It includes ${hosted ? 'hosting, SSL, ' : ''}security updates, weekly backups, and changes up to the time shown above. Unused time does not carry over to the next month. Work beyond the included time is billed at $${H} per hour, only with Client’s approval in advance.`,
-`El plan de mantenimiento comienza cuando termina el período de arreglos de 14 días después del lanzamiento, y se cobra mensualmente por adelantado. Incluye ${hosted ? 'alojamiento, SSL, ' : ''}actualizaciones de seguridad, copias de seguridad semanales y cambios hasta el tiempo indicado arriba. El tiempo no usado no pasa al mes siguiente. El trabajo que exceda el tiempo incluido se cobra a $${H} por hora, solo con la aprobación previa del Cliente.`)}</p>
-<p>${L('The plan has a 3-month minimum. After that, either party can cancel with 30 days’ written notice; email counts. Provider may change the plan’s price with 30 days’ written notice. If a monthly payment is more than 15 days late, Provider may pause the plan until it is paid.',
-'El plan tiene un mínimo de 3 meses. Después, cualquiera de las partes puede cancelarlo con 30 días de aviso por escrito; el correo electrónico es válido. El Proveedor puede cambiar el precio del plan con 30 días de aviso por escrito. Si un pago mensual se atrasa más de 15 días, el Proveedor puede pausar el plan hasta que se pague.')}</p>`
+<p>${L(`The care plan starts when the 14-day fix period after launch ends, and is billed ${t.careYearly ? 'once, in advance, for 12 months' : 'monthly in advance'}. It includes ${hosted ? 'hosting, SSL, ' : ''}security updates, weekly backups, and changes up to the time shown above. Unused time does not carry over to the next month. Work beyond the included time is billed at $${H} per hour, only with Client’s approval in advance.`,
+`El plan de mantenimiento comienza cuando termina el período de arreglos de 14 días después del lanzamiento, y se cobra ${t.careYearly ? 'una sola vez, por adelantado, por 12 meses' : 'mensualmente por adelantado'}. Incluye ${hosted ? 'alojamiento, SSL, ' : ''}actualizaciones de seguridad, copias de seguridad semanales y cambios hasta el tiempo indicado arriba. El tiempo no usado no pasa al mes siguiente. El trabajo que exceda el tiempo incluido se cobra a $${H} por hora, solo con la aprobación previa del Cliente.`)}</p>
+${t.careYearly ? `<p>${L(`The yearly fee covers 12 months and cannot be refunded if Client cancels early. If Provider ends the plan early without cause, Provider refunds the unused months. The price does not change during the 12 months. After that, the plan continues month to month at Provider’s monthly price, unless Client pays for another year or cancels. Provider will email a reminder with that price at least 30 days before the 12 months end. Either party can cancel the month-to-month plan with 30 days’ written notice; email counts.`,
+`La tarifa anual cubre 12 meses y no es reembolsable si el Cliente cancela antes. Si el Proveedor termina el plan antes sin causa, reembolsa los meses no usados. El precio no cambia durante los 12 meses. Después, el plan continúa mes a mes al precio mensual del Proveedor, salvo que el Cliente pague otro año o cancele. El Proveedor enviará un recordatorio por correo electrónico con ese precio al menos 30 días antes de que terminen los 12 meses. Cualquiera de las partes puede cancelar el plan mes a mes con 30 días de aviso por escrito; el correo electrónico es válido.`)}</p>` : `<p>${L('The plan has a 3-month minimum. After that, either party can cancel with 30 days’ written notice; email counts. Provider may change the plan’s price with 30 days’ written notice. If a monthly payment is more than 15 days late, Provider may pause the plan until it is paid.',
+'El plan tiene un mínimo de 3 meses. Después, cualquiera de las partes puede cancelarlo con 30 días de aviso por escrito; el correo electrónico es válido. El Proveedor puede cambiar el precio del plan con 30 días de aviso por escrito. Si un pago mensual se atrasa más de 15 días, el Proveedor puede pausar el plan hasta que se pague.')}</p>`}`
 : `<p>${L(`Client has not chosen a care plan. Client can add one at any time. Without a plan, changes after the 14-day fix period are quoted or billed at $${H} per hour, with Client’s approval in advance.`,
 `El Cliente no ha elegido un plan de mantenimiento. Puede agregar uno en cualquier momento. Sin plan, los cambios después del período de arreglos de 14 días se cotizan o se cobran a $${H} por hora, con la aprobación previa del Cliente.`)}</p>`}
 
@@ -172,5 +176,5 @@ ${sec('General', 'Disposiciones generales')}
 </div>`;
 }
 
-window.XIVIIV_CONTRACT = {TERMS_VERSION, PROVIDER, SPANISH_FEE, PACKAGES, PLANS, PLATFORMS, totals, render, money, day, esc};
+window.XIVIIV_CONTRACT = {TERMS_VERSION, PROVIDER, SPANISH_FEE, YEARLY_OFF, PACKAGES, PLANS, PLATFORMS, totals, render, money, day, esc};
 })();

@@ -297,6 +297,8 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
     <div class="grid" id="models"></div>
     <div class="terms">
       <p><b>Add-on: Spanish language version, +$200 on any build.</b> A fully translated Spanish version of the site, served at the same domain.</p>
+      <p><b>Free hosting for the first year</b> with a monthly plan. After that, hosting stays included in your plan.</p>
+      <p><b>Pay for a year up front and save 20%.</b> Starter is $1,440 for the year instead of $1,800. Growth is $1,920 instead of $2,400. Yearly payments are not refundable.</p>
       <p><b>Payment terms:</b> 50% deposit to start, 50% at launch. Monthly plans have a 3-month minimum, then month-to-month.</p>
     </div>
   </div>
@@ -395,12 +397,13 @@ footer ul{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:
   $('models').innerHTML = models.map(([tag,t,pr,best,build,month,f]) => `<article class="model${f?' feat':''}"><div class="tag">${tag}</div><h3>${t}</h3><div class="price">${pr}</div><p><b>Best for:</b> ${best}</p><h4>Included in the build</h4>${ul(build)}<h4>Included every month</h4>${ul(month)}<a class="btn ${f?'p':'g'}" data-book href="#contact">Book a free 15-minute call</a></article>`).join('');
 
   const faqs = [
-    ['How much does a website cost?','Starter is $600 to build and $150 a month. Growth is $1,000 to build and $200 a month. You pay 50% to start and 50% at launch.'],
+    ['How much does a website cost?','Starter is $600 to build and $150 a month. Growth is $1,000 to build and $200 a month. You pay 50% to start and 50% at launch. Pay for a year of your monthly plan up front and it costs 20% less.'],
     ['How long does it take?','Two weeks. The biggest factor is usually gathering photos and prices, which we help with.'],
     ['Do you work with barbershops that have no website at all?','Yes. We’ll set up your domain and website from scratch. Growth also includes your Google Business Profile.'],
     ['Can you add a Spanish version of the site?','Yes. A full Spanish translation is available as an add-on for $200 on any build.'],
     ['What booking systems do you work with?','We integrate with Square and StyleSeat. If your shop uses something else, let us know and we’ll check if it’s supported.'],
     ['Who updates the site after launch?','We do. Send us the change and we make it. Starter covers up to 30 minutes of small edits a month. Growth covers up to 1 hour.'],
+    ['Do I pay for hosting?','Not in the first year, as long as you have a monthly plan. After that, hosting stays included in your plan. Without a plan, you arrange your own hosting and we give you the site files.'],
     ['Do I keep my domain name and email?','Yes. Your domain and email stay yours. We handle the switch-over.']
   ];
   $('faqs').innerHTML = faqs.map(([q,a],i) => `<details${i?'':' open'}><summary>${q}</summary><p>${a}</p></details>`).join('');

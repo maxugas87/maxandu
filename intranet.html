@@ -542,7 +542,7 @@ body.gated .tabs,body.gated #acct,body.gated main,body.gated footer{display:none
 <div id="toast" role="status"><span id="toast-t"></span><button id="undo">Undo</button></div>
 
 <script src="config.js?v=20261224c"></script>
-<script src="contract-terms.js?v=20261227b"></script>
+<script src="contract-terms.js?v=20261227c"></script>
 <script>
 {
 /* ================================================================ config */
@@ -1147,10 +1147,11 @@ function ckDefaults(p) {
   const plat = /wix/i.test(p.platform) ? 'wix' : /squarespace/i.test(p.platform) ? 'squarespace' : 'custom';
   const plan = p.care ? (planOf(p) || 'custom').toLowerCase() : 'starter';
   return {business: lead.biz || p.name, contact: lead.contact || '', email: lead.email || '', phone: lead.phone || '', lang: lead.lang === 'es' ? 'es' : 'en',
-    package: plan === 'growth' ? 'growth' : 'starter', price: '', spanish: lead.lang === 'es', addons_text: '', addons_amount: '', discount_text: '', discount: '',
+    care_billing: 'monthly', package: plan === 'growth' ? 'growth' : 'starter', price: '', spanish: lead.lang === 'es', addons_text: '', addons_amount: '', discount_text: '', discount: '',
     platform: plat, care_plan: plan, care_price: plan === 'custom' ? (p.carePrice || '') : '', care_hours: plan === 'custom' ? careH(p) : '',
     scope_notes: '', provider: sb ? label(myEmail()) : ''};
 }
+const careNote = t => !t.carePrice ? '' : t.careYearly ? ` · then ${K.money(t.careYear)} for a year of the plan` : ` · then ${K.money(t.carePrice)}/mo plan`;
 const ckData = p => ckDraft[p.id] ||= ckDefaults(p);
 function contractBox(p) {
   if (!K) return '';
@@ -1160,7 +1161,7 @@ function contractBox(p) {
   const opt = (v, cur, label) => `<option value="${esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${esc(label)}</option>`;
   const fld = (id, lab, v, extra = '') => `<label style="display:grid;gap:4px;font-size:13px;font-weight:600">${lab}<input data-ck="${id}" value="${esc(v)}" ${extra}></label>`;
   const rows = list.map(c => `<div class="tk" style="border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${st(c)}<b>${esc(K.PACKAGES[c.data.package]?.en || 'Agreement')}</b><span class="m">${M(c.total)}${c.carePlan !== 'none' ? ` + ${M(c.carePrice)}/mo care` : ''} · sent ${nice(c.at ? ymd(new Date(c.at)) : '')}</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${st(c)}<b>${esc(K.PACKAGES[c.data.package]?.en || 'Agreement')}</b><span class="m">${M(c.total)}${c.carePlan !== 'none' ? (c.data.care_billing === 'yearly' ? ` + ${M(c.carePrice * 12)}/yr plan` : ` + ${M(c.carePrice)}/mo plan`) : ''} · sent ${nice(c.at ? ymd(new Date(c.at)) : '')}</span></div>
       ${c.status === 'signed' ? `<span class="m" style="font-size:14px">Signed by <b>${esc(c.signer)}</b> on ${esc(new Date(c.signedAt).toLocaleString('en-US', {dateStyle: 'medium', timeStyle: 'short'}))}${c.ip ? ' · IP ' + esc(c.ip) : ''}</span>` : ''}
       ${c.status !== 'void' ? `<div class="pd-link"><code>${esc(signLink(c))}</code><button class="btn s" data-ckcopy="${esc(c.id)}">Copy link</button><button class="btn s" data-ckmail="${esc(c.id)}">Copy email</button><a class="btn s" href="${esc(signLink(c))}" target="_blank" rel="noopener">Open</a>${c.status === 'sent' ? `<button class="btn s" data-ckvoid="${esc(c.id)}">Void</button>` : ''}</div>` : ''}
     </div>`).join('');
@@ -1182,12 +1183,13 @@ function contractBox(p) {
         ${fld('discount_text', 'Discount (why)', d.discount_text, 'maxlength="200" placeholder="e.g. founding client"')}
         ${fld('discount', 'Discount ($)', d.discount, 'type="number" min="0" step="1"')}
         <label style="display:grid;gap:4px;font-size:13px;font-weight:600">Care plan<select data-ck="care_plan">${Object.entries(K.PLANS).map(([k, v]) => opt(k, d.care_plan, v.price ? `${v.en} · ${M(v.price)}/mo` : v.en)).join('')}</select></label>
+        ${d.care_plan !== 'none' ? `<label style="display:grid;gap:4px;font-size:13px;font-weight:600">Plan is paid<select data-ck="care_billing">${opt('monthly', d.care_billing, 'Monthly')}${opt('yearly', d.care_billing, 'Yearly, up front (20% off)')}</select></label>` : ''}
         ${d.care_plan === 'custom' ? fld('care_price', 'Care price ($/mo)', d.care_price, 'type="number" min="0" step="1"') + fld('care_hours', 'Care hours/mo', d.care_hours, 'type="number" min="0" step="0.5"') : ''}
         <label style="display:grid;gap:4px;font-size:13px;font-weight:600">Client reads it in<select data-ck="lang">${opt('en', d.lang, 'English')}${opt('es', d.lang, 'Spanish (English still binds)')}</select></label>
         ${fld('provider', 'Signed for XIVIIV by', d.provider, 'maxlength="120" placeholder="Your full name"')}
       </div>
       <label style="display:grid;gap:4px;font-size:13px;font-weight:600;margin-top:10px">Extra scope notes (optional, shown in the agreement)<textarea data-ck="scope_notes" maxlength="1500" rows="2">${esc(d.scope_notes)}</textarea></label>
-      <p class="m" style="margin:10px 0;font-size:14px"><b>${M(t.total)}</b> total · ${M(t.deposit)} deposit at signing · ${M(t.balance)} at approval${t.carePrice ? ` · then ${M(t.carePrice)}/mo care plan` : ''}</p>
+      <p class="m" style="margin:10px 0;font-size:14px"><b>${M(t.total)}</b> total · ${M(t.deposit)} deposit at signing · ${M(t.balance)} at approval${careNote(t)}</p>
       <div class="pd-link"><button class="btn s" data-ckprev>Preview</button><button class="btn s p" data-ckmake>Create signing link</button><button class="btn s" data-ckreset>Reset form</button></div>
       <p class="m" style="margin:6px 0 0;color:var(--soft);font-size:13px">Creating the link saves this exact wording with the agreement and counts as your signature for XIVIIV. Check it with Preview first.</p>
     </details>
@@ -1210,7 +1212,7 @@ async function ckMake(p) {
   if (d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return toast('That contact email doesn’t look right');
   const {c, en, es} = ckDoc(d), t = K.totals(d);
   const rec = {id: uid(), projectId: p.id, token: crypto.randomUUID(), status: 'sent', business: d.business.trim(), contact: d.contact.trim(), email: d.email.trim(), lang: d.lang,
-    data: c, total: t.total, deposit: t.deposit, carePlan: d.care_plan, carePrice: t.carePrice, termsVersion: K.TERMS_VERSION, htmlEn: en, htmlEs: es, providerName: d.provider.trim(),
+    data: c, total: t.total, deposit: t.deposit, carePlan: d.care_plan, carePrice: t.careYearly ? Math.round(t.careYear / 12 * 100) / 100 : t.carePrice, termsVersion: K.TERMS_VERSION, htmlEn: en, htmlEs: es, providerName: d.provider.trim(),
     providerAt: new Date().toISOString(), at: new Date().toISOString()};
   if (sb) { const {error} = await sb.from('contracts').insert(toRow.contracts(rec)); if (error) return toast('Couldn’t create the agreement: ' + error.message); }
   upsertLocal('contracts', rec, true); persistLocal();
@@ -1231,7 +1233,7 @@ $('pd').addEventListener('input', e => {
   if (k === 'package' && ['starter', 'growth'].includes(d.care_plan)) d.care_plan = K.PACKAGES[d.package].plan;  // the monthly plan follows the package
   if (el.tagName === 'SELECT' || el.type === 'checkbox' || /^(price|addons_amount|discount|care_price)$/.test(k)) {
     if (el.tagName === 'SELECT' || el.type === 'checkbox') { ckOpenFor = p.id; renderProject(); }
-    else { const t = K.totals(d), out = document.querySelector('#ck-new p.m b'); if (out) out.parentElement.innerHTML = `<b>${K.money(t.total)}</b> total · ${K.money(t.deposit)} deposit at signing · ${K.money(t.balance)} at approval${t.carePrice ? ` · then ${K.money(t.carePrice)}/mo care plan` : ''}`; }
+    else { const t = K.totals(d), out = document.querySelector('#ck-new p.m b'); if (out) out.parentElement.innerHTML = `<b>${K.money(t.total)}</b> total · ${K.money(t.deposit)} deposit at signing · ${K.money(t.balance)} at approval${careNote(t)}`; }
   }
 });
 document.addEventListener('toggle', e => { if (e.target.id === 'ck-new') ckOpenFor = e.target.open ? projSel : ''; }, true);
