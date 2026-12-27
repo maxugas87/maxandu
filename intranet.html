@@ -94,6 +94,8 @@ body.picking .colm{max-height:max(300px,calc(100dvh - 210px))}@media(max-width:7
 .lead{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;display:grid;gap:4px;text-align:left;width:100%}
 .lead:hover{border-color:var(--ink)}
 .lead.dragging{opacity:.4}
+.age{justify-self:start;display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}.lead .age{margin-left:0}
+.age.g{background:#dcf5e3;color:#14612d}.age.y{background:#fff3c4;color:#6b5100}.age.o{background:#ffe1c7;color:#8a3d00}.age.r{background:#fde0e1;color:#a3141c}
 .lead b{font-size:15px}
 .lead .m{font-size:13px;color:var(--soft)}
 .lead .r{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;font-size:13px}
@@ -694,7 +696,7 @@ const toRow = {
   contracts: c => ({id:c.id, project_id:c.projectId||null, token:c.token, status:'sent', business:c.business, contact:c.contact||'', email:c.email||'', lang:c.lang||'en', data:c.data||{}, total:c.total||0, deposit:c.deposit||0, care_plan:c.carePlan||'none', care_price:c.carePrice||0, terms_version:c.termsVersion, html_en:c.htmlEn, html_es:c.htmlEs||'', provider_name:c.providerName})
 };
 const fromRow = {
-  leads: r => ({id:r.id, lang:r.lang || 'en', biz:r.biz, contact:r.contact, ind:r.ind, phone:r.phone, email:r.email, site:r.site, stage:r.stage, value:r.value ?? '', next:r.next || '', src:r.src, notes:r.notes, owner:r.owner || '', log:r.log || [], siteCheck:r.site_check || null, updatedBy:r.updated_by || '', updatedAt:r.updated_at || ''}),
+  leads: r => ({id:r.id, lang:r.lang || 'en', biz:r.biz, contact:r.contact, ind:r.ind, phone:r.phone, email:r.email, site:r.site, stage:r.stage, value:r.value ?? '', next:r.next || '', src:r.src, notes:r.notes, owner:r.owner || '', log:r.log || [], siteCheck:r.site_check || null, updatedBy:r.updated_by || '', updatedAt:r.updated_at || '', created:(r.created_at || '').slice(0,10)}),
   projects: r => ({id:r.id, name:r.name, leadId:r.lead_id || '', start:r.start || (r.created_at||'').slice(0,10), due:r.due || '', steps:r.steps || [], care:!!r.care_plan, careHours:r.care_hours ?? 1, launched:r.launched_on || '', carePrice:r.care_price ?? '', domainRenews:r.domain_renews || '', platform:r.platform || '', accountNotes:r.account_notes || '', key:r.request_token || ''}),
   plays: r => ({id:r.id, t:r.t, b:r.b}),
   time_entries: r => ({id:r.id, projectId:r.project_id, who:r.who || '', start:r.started_at, end:r.ended_at || '', note:r.note || ''}),
@@ -827,6 +829,13 @@ function filtered() {
   return S.leads.filter(l => ownerMatch(l) && (!ind || l.ind === ind) && (!q || [l.biz,l.contact,l.notes,l.email,l.phone,l.site].join(' ').toLowerCase().includes(q)));
 }
 
+/* New leads change color with age: green up to 7 days, yellow to 14, orange to 21, red after 21. */
+function ageChip(l) {
+  if (l.stage !== 'New lead' || !l.created) return '';
+  const d = Math.max(0, Math.round((parse(today()) - parse(l.created)) / 864e5));
+  const c = d <= 7 ? 'g' : d <= 14 ? 'y' : d <= 21 ? 'o' : 'r';
+  return `<span class="age ${c}" title="Added ${esc(nice(l.created))}. Green up to 7 days, yellow to 14, orange to 21, red after.">${d ? d + (d === 1 ? ' day' : ' days') : 'Today'}</span>`;
+}
 function renderPipeline() {
   const open = S.leads.filter(l => OPEN.includes(l.stage));
   const won = S.leads.filter(l => l.stage === 'Won');
@@ -850,14 +859,14 @@ function renderPipeline() {
       const gone = st === 'Won' ? rows.filter(l => l.stage === 'Won' && isClient(projOf(l))).length : 0;
       const sum = ls.reduce((s,l)=>s+(+l.value||0),0);
       return `<div class="colm" data-stage="${esc(st)}"><h2>${esc(st)} <small>${ls.length} · ${money(sum)}</small></h2>${gone ? `<a class="m" href="#clients" style="display:block;margin:0 0 8px;font-size:13px">${gone} launched → Clients</a>` : ''}<div class="cards">${
-        ls.map(l => `<button class="lead" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.biz)}</b>${prodChip(l)}<span class="m">${esc(l.ind)}${l.contact?' · '+esc(l.contact):''}${l.lang==='es'?' · Español':''}</span><span class="r"><span>${l.value!==''?money(l.value):''}</span><span class="rt">${scChip(l)}${l.next && OPEN.includes(l.stage)?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}${av(l.owner)}</span></span></button>`).join('') || '<p class="empty">Nothing here</p>'
+        ls.map(l => `<button class="lead" draggable="true" data-id="${esc(l.id)}"><b>${esc(l.biz)}</b>${prodChip(l)}${ageChip(l)}<span class="m">${esc(l.ind)}${l.contact?' · '+esc(l.contact):''}${l.lang==='es'?' · Español':''}</span><span class="r"><span>${l.value!==''?money(l.value):''}</span><span class="rt">${scChip(l)}${l.next && OPEN.includes(l.stage)?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}${av(l.owner)}</span></span></button>`).join('') || '<p class="empty">Nothing here</p>'
       }</div></div>`;
     }).join('');
     for (const c of $('board').children) c.querySelector('.cards').scrollTop = tops[c.dataset.stage] || 0;
   } else {
     const sorted = rows.slice().sort((a,b) => STAGES.indexOf(a.stage)-STAGES.indexOf(b.stage) || (a.next||'9').localeCompare(b.next||'9'));
     $('list').innerHTML = `<table><thead><tr><th>Business</th><th>Stage</th><th>Assigned to</th><th>Industry</th><th>Next follow-up</th><th>Value</th></tr></thead><tbody>${
-      sorted.map(l => `<tr data-id="${esc(l.id)}" tabindex="0"><td><b>${esc(l.biz)}</b><br><span style="color:var(--soft)">${esc(l.contact)}</span></td><td><span class="pill ${l.stage==='Won'?'won':l.stage==='Lost'?'lost':''}">${esc(l.stage)}</span></td><td>${l.owner?esc(label(l.owner)):'<span style="color:var(--soft)">Unassigned</span>'}</td><td>${esc(l.ind)}</td><td>${l.next?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}</td><td>${l.value!==''?money(l.value):''}</td></tr>`).join('') || '<tr><td colspan="6">No leads match.</td></tr>'
+      sorted.map(l => `<tr data-id="${esc(l.id)}" tabindex="0"><td><b>${esc(l.biz)}</b><br><span style="color:var(--soft)">${esc(l.contact)}</span></td><td><span class="pill ${l.stage==='Won'?'won':l.stage==='Lost'?'lost':''}">${esc(l.stage)}</span>${ageChip(l)}</td><td>${l.owner?esc(label(l.owner)):'<span style="color:var(--soft)">Unassigned</span>'}</td><td>${esc(l.ind)}</td><td>${l.next?`<span class="due ${dueClass(l.next)}">${esc(dueLabel(l.next))}</span>`:''}</td><td>${l.value!==''?money(l.value):''}</td></tr>`).join('') || '<tr><td colspan="6">No leads match.</td></tr>'
     }</tbody></table>`;
   }
   drawSel();
@@ -1507,7 +1516,7 @@ let logDraft = [];
 
 function openLead(id) {
   editing = id ? byId('leads', id) : null;
-  const l = editing || {stage:'New lead', ind:INDUSTRIES[0], src:SOURCES[0], next:addDays(1), owner:myEmail()};
+  const l = editing || {stage:'New lead', ind:INDUSTRIES[0], src:SOURCES[0], next:addDays(1), owner:myEmail(), created:today()};
   $('l-ind').innerHTML = opt(INDUSTRIES.includes(l.ind) || !l.ind ? INDUSTRIES : [...INDUSTRIES, l.ind], l.ind);
   $('l-stage').innerHTML = opt(STAGES, l.stage);
   const people = TEAM.map(t => t.email); if (l.owner && !people.includes(l.owner)) people.push(l.owner);
