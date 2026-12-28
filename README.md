@@ -116,6 +116,15 @@ Each form enquiry emails info@elevensixfour.com with the details, plus a button 
 - Optional settings: `ALERT_TO` (to send to more people, separated by commas) and `HUB_URL`.
 - If an email fails, the enquiry is still saved and still appears in the pipeline.
 
+## Signed agreement copy
+
+When a client signs an agreement, the team gets an email with the signed copy attached. The client gets one too, in the agreement's language. That way a signed copy exists outside the database, in Gmail.
+- **Attachments:** `Agreement - <business> - signed <date>.html` is the agreement as the client saw it, with both signatures and the signing record. Open it in a browser to print it or save it as a PDF. The team email also has a `record.json` with the exact stored text, so the fingerprint can be checked later. Neither one contains the signing link.
+- **Fingerprint:** the email says whether the text still matches the fingerprint saved at signing. A subject starting with **CHECK** means it doesn't, so look at that agreement in the hub.
+- **How it works:** the `contract_copy` trigger (in `supabase/schema.sql`) calls the Edge Function in `supabase/functions/notify-contract/` (deploy with `verify_jwt` off). It uses the same `SMTP_PASS` secret as the enquiry email. `contracts.copy_sent_at` records when the copy went out.
+- **Team only:** to stop the client copy, set the secret `CONTRACT_COPY_CLIENT` to `off`.
+- **If it fails:** the signature still counts. If the team email can't be sent, `copy_sent_at` stays empty. Open the signing link and use **Print or save as PDF** instead. Agreements signed before this was set up have no emailed copy, so save those the same way.
+
 ## Site check
 
 The **Site check** tab in the hub checks a prospect's website and explains what's wrong in plain English, ready for a call or an email.

@@ -559,6 +559,29 @@ do $$ begin
   end if;
 end $$;
 
+-- Signed copy by email: when a client signs, contract_copy asks the notify-contract
+-- Edge Function to email the signed agreement to the team (and the client), so a signed
+-- copy exists outside the database. copy_sent_at records when it went out.
+-- Deploy that function first; it uses the same SMTP_PASS secret as notify-enquiry.
+alter table public.contracts add column if not exists copy_sent_at timestamptz;
+create or replace function private.contract_copy()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform net.http_post(
+    url := 'https://bpmkwxeahpgkcozzroon.supabase.co/functions/v1/notify-contract',
+    body := jsonb_build_object('id', new.id),
+    headers := '{"Content-Type":"application/json"}'::jsonb,
+    timeout_milliseconds := 10000);
+  return new;
+exception when others then
+  return new;  -- never block a signature because the copy could not be queued
+end $$;
+revoke execute on function private.contract_copy() from public, anon, authenticated;
+drop trigger if exists contract_copy on public.contracts;
+create trigger contract_copy after update of status on public.contracts
+  for each row when (old.status = 'sent' and new.status = 'signed')
+  execute function private.contract_copy();
+
 -- ---------------------------------------------------------------- calendar
 -- Appointments only. Follow-ups, launch dates and domain renewals are read from leads and projects.
 -- day and at are the wall-clock date and time the team typed; an empty at means all day.
