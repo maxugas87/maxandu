@@ -18,6 +18,7 @@
 //   CONTRACT_COPY_CLIENT  optional: set to "off" to email only the team
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import nodemailer from 'npm:nodemailer@6.9.16';
+import { LOGO_SVG } from './logo.ts';
 
 const USER = Deno.env.get('SMTP_USER') ?? 'info@elevensixfour.com';
 const TO = Deno.env.get('ALERT_TO') ?? 'info@elevensixfour.com';
@@ -68,6 +69,7 @@ function agreementPage(c: Row) {
 <style>
 body{margin:0;background:#fff;color:#06222e;font:16px/1.6 Inter,Arial,system-ui,sans-serif}
 main{max-width:820px;margin:0 auto;padding:28px 20px 48px}
+.logo svg{height:64px;width:auto;display:block;margin:0 0 18px}
 .k-doc h2{font:700 30px/1.15 "Space Grotesk",Arial,sans-serif;margin:0 0 6px}
 .k-doc h3{font:600 19px/1.3 "Space Grotesk",Arial,sans-serif;margin:26px 0 6px}
 .k-doc p{margin:0 0 10px}.k-doc ul{margin:0 0 10px;padding-left:22px}
@@ -90,6 +92,7 @@ main{max-width:820px;margin:0 auto;padding:28px 20px 48px}
 @media(max-width:600px){.sig{grid-template-columns:1fr}}
 @media print{body{font-size:12pt}main{padding:0;max-width:none}.k-doc h3{break-after:avoid}}
 </style></head><body><main>
+<div class="logo">${LOGO_SVG}</div>
 ${versions.join('\n')}
 <div class="rec"><h3>${L.en.rec}</h3><table>${record.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>
 </main></body></html>`;

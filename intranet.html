@@ -1281,7 +1281,7 @@ function ckDoc(d) {
 function ckPreview(d) {
   const {en, es} = ckDoc(d), w = window.open('', '_blank');
   if (!w) return toast('Allow pop-ups to see the preview');
-  w.document.write(`<!doctype html><meta charset="utf-8"><title>Preview: ${esc(d.business)}</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:800px;margin:24px auto;padding:0 20px;color:#06222e}h2{font-size:26px}h3{margin-top:22px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #cde}.k-fees td{text-align:right}.k-note{background:#ffe6ef;padding:8px 12px;border-radius:8px}hr{margin:40px 0}</style><p style="background:#fff3cd;padding:8px 12px;border-radius:8px"><b>Preview only.</b> Nothing has been sent.</p>${en}${d.lang === 'es' || d.spanish ? '<hr>' + es : ''}`);
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Preview: ${esc(d.business)}</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:800px;margin:24px auto;padding:0 20px;color:#06222e}h2{font-size:26px}h3{margin-top:22px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #cde}.k-fees td{text-align:right}.k-note{background:#ffe6ef;padding:8px 12px;border-radius:8px}hr{margin:40px 0}</style><p style="background:#fff3cd;padding:8px 12px;border-radius:8px"><b>Preview only.</b> Nothing has been sent.</p><img src="${esc(new URL('assets/xiviiv-logo.svg', location.href).href)}" alt="XIVIIV Solutions" style="height:64px;display:block;margin:8px 0 18px">${en}${d.lang === 'es' || d.spanish ? '<hr>' + es : ''}`);
   w.document.close();
 }
 async function ckMake(p) {
