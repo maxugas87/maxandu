@@ -1347,7 +1347,7 @@ function billBox(p) {
       ${live ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">${tag(live.status)}<span class="m">${m2(live.price)}/${live.cadence === 'ANNUAL' ? 'year' : 'month'} since ${esc(nice(live.start))} · Square emails each invoice to ${esc(live.email)}</span><button class="btn s" data-sqstop="${esc(live.id)}"${dis}>Stop care plan</button></div>`
         : offer ? `<div class="pd-link" style="flex-wrap:wrap;align-items:end"><label style="display:grid;gap:4px;font-size:13px;font-weight:600">First invoice on<input id="sq-start" type="date" value="${esc(today())}" min="${esc(today())}"></label><button class="btn s p" data-sqcare${dis}>Start care plan · ${m2(offer.price)}/${offer.cadence === 'ANNUAL' ? 'year' : 'month'}</button></div>`
         : '<p class="m" style="color:var(--soft);font-size:14px;margin:6px 0 0">No care plan price on this project or its agreement.</p>'}
-      ${subs.filter(s => !['starting', 'active'].includes(s.status)).slice(0, 3).map(s => `<p class="m" style="font-size:13px;margin:6px 0 0">${tag(s.status)} ${m2(s.price)}/${s.cadence === 'ANNUAL' ? 'year' : 'month'}${s.until ? ' · ended ' + esc(nice(s.until)) : ''}${s.error ? ' · ' + esc(s.error) : ''}</p>`).join('')}
+      ${subs.filter(s => !['starting', 'active'].includes(s.status)).slice(0, 3).map(s => `<p class="m" style="font-size:13px;margin:6px 0 0">${tag(s.status)} ${m2(s.price)}/${s.cadence === 'ANNUAL' ? 'year' : 'month'}${s.until ? (s.until > today() ? ' · billing stops ' : ' · ended ') + esc(nice(s.until)) : ''}${s.error ? ' · ' + esc(s.error) : ''}</p>`).join('')}
     </div>
   </div>`;
 }

@@ -67,7 +67,8 @@ async function onInvoice(sent: any) {
 // deno-lint-ignore no-explicit-any
 async function onSubscription(s: any) {
   if (!s?.id) return;
-  const status = s.status === 'ACTIVE' || s.status === 'PENDING' ? 'active' : s.status === 'CANCELED' || s.status === 'DEACTIVATED' ? 'canceled' : null;
+  // A stopped plan stays ACTIVE at Square until its last paid period ends; it then has a canceled_date.
+  const status = s.canceled_date || s.status === 'CANCELED' || s.status === 'DEACTIVATED' ? 'canceled' : s.status === 'ACTIVE' || s.status === 'PENDING' ? 'active' : null;
   if (!status) return;
   const patch: Record<string, unknown> = { status, updated_by: 'square' };
   if (s.canceled_date) patch.canceled_on = s.canceled_date;
