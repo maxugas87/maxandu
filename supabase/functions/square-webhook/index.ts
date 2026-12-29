@@ -7,28 +7,36 @@
 //   SQUARE_WEBHOOK_SIGNATURE_KEY  required: from the webhook subscription in the Square Developer Console
 //   SQUARE_WEBHOOK_URL            optional: the exact URL entered in Square; defaults to this function's URL
 // shared.ts is a copy of ../square/shared.ts (deploys need it next to this file). Keep them the same.
-import { db, env, money, tick } from './shared.ts';
+import { db, env, money, tick, sq } from './shared.ts';
 
-const NOTIFY_URL = env('SQUARE_WEBHOOK_URL') || env('SUPABASE_URL') + '/functions/v1/square-webhook';
+// Square signs (notification URL + body). Try the URL set in secrets, then this function's public URL,
+// with and without a trailing slash, so a small difference in how the URL was typed doesn't break payments.
+const REF_URL = 'https://bpmkwxeahpgkcozzroon.supabase.co/functions/v1/square-webhook';
+const URLS = [...new Set([env('SQUARE_WEBHOOK_URL'), env('SUPABASE_URL') + '/functions/v1/square-webhook', REF_URL]
+  .filter(Boolean).flatMap((u) => [u.replace(/\/+$/, ''), u.replace(/\/+$/, '') + '/']))];
+
+async function sign(key: string, text: string) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(text)))));
+}
+const same = (a: string, b: string) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 
 async function validSignature(body: string, header: string) {
-  const key = env('SQUARE_WEBHOOK_SIGNATURE_KEY');
-  if (!key || !header) return false;
-  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(NOTIFY_URL + body)));
-  const want = btoa(String.fromCharCode(...mac));
-  if (want.length !== header.length) return false;
-  let diff = 0;
-  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ header.charCodeAt(i);
-  return diff === 0;
+  const key = env('SQUARE_WEBHOOK_SIGNATURE_KEY').trim();
+  if (!key || !header) { console.warn('webhook: missing', !key ? 'SQUARE_WEBHOOK_SIGNATURE_KEY secret' : 'signature header'); return false; }
+  for (const u of URLS) if (same(await sign(key, u + body), header.trim())) return true;
+  console.warn('webhook: signature did not match. Key length', key.length, '. URLs tried:', URLS.join(' , '));
+  return false;
 }
 
 const STATUS: Record<string, string> = { PAID: 'paid', CANCELED: 'canceled', FAILED: 'failed', REFUNDED: 'canceled', UNPAID: 'sent', SCHEDULED: 'sent', PARTIALLY_PAID: 'sent', PAYMENT_PENDING: 'sent' };
 const KIND_LABEL: Record<string, string> = { deposit: 'Deposit', final: 'Final invoice', custom: 'Invoice', care: 'Care plan invoice' };
 
 // deno-lint-ignore no-explicit-any
-async function onInvoice(inv: any) {
-  if (!inv?.id) return;
+async function onInvoice(sent: any) {
+  if (!sent?.id) return;
+  // Re-read the invoice from Square rather than trusting the message's copy, which can be out of date.
+  const inv = (await sq('GET', `/v2/invoices/${encodeURIComponent(sent.id)}`)).invoice || sent;
   const status = STATUS[inv.status] || 'sent';
   // deno-lint-ignore no-explicit-any
   const amountOf = (i: any) => (i.payment_requests || []).reduce((s: number, p: any) => s + (p.computed_amount_money?.amount || 0), 0) / 100;
