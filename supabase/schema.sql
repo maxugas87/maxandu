@@ -789,3 +789,29 @@ alter table public.care_subscriptions add column if not exists cadence text not 
 alter table public.square_plans add column if not exists cadence text not null default 'MONTHLY' check (cadence in ('MONTHLY','ANNUAL'));
 alter table public.square_plans drop constraint if exists square_plans_pkey;
 alter table public.square_plans add primary key (price_cents, cadence, env);
+
+-- When a client signs, tick "Contract signed" on the project's checklist and note it on the lead.
+create or replace function private.contract_tick()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare p record;
+begin
+  if new.status = 'signed' and old.status is distinct from 'signed' and new.project_id is not null then
+    select id, lead_id, steps into p from public.projects where id = new.project_id;
+    if found then
+      update public.projects set steps = (
+          select coalesce(jsonb_agg(case when s->>'t' = 'Contract signed' then s || '{"done":true}'::jsonb else s end order by i), '[]'::jsonb)
+          from jsonb_array_elements(coalesce(p.steps, '[]'::jsonb)) with ordinality e(s, i)),
+        updated_by = 'contract'
+      where id = p.id and exists (select 1 from jsonb_array_elements(coalesce(p.steps, '[]'::jsonb)) s where s->>'t' = 'Contract signed' and not coalesce((s->>'done')::boolean, false));
+      if p.lead_id is not null then
+        update public.leads set log = jsonb_build_array(jsonb_build_object('d', (now() at time zone 'America/New_York')::date::text, 't', 'Agreement signed by ' || coalesce(new.signer_name, 'the client'))) || coalesce(log, '[]'::jsonb),
+          updated_by = 'contract'
+        where id = p.lead_id;
+      end if;
+    end if;
+  end if;
+  return new;
+end $$;
+revoke all on function private.contract_tick() from public;
+drop trigger if exists contract_tick on public.contracts;
+create trigger contract_tick after update of status on public.contracts for each row execute function private.contract_tick();
