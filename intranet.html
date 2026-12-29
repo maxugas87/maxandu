@@ -551,7 +551,7 @@ const CFG = window.MAXANDU_CONFIG || {};
 const REMOTE = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
 const LIB = 'vendor/supabase-js-2.120.0.js';  // @supabase/supabase-js 2.120.0, UMD build from npm
 const KEY = 'maxandu-hub-v1';
-const KINDS = ['leads','projects','plays','time_entries','tickets','contracts','events'];
+const KINDS = ['leads','projects','plays','time_entries','tickets','contracts','events','invoices','care_subscriptions'];
 const STAGES = ['New lead','Contacted','Meeting booked','Proposal sent','Won','Lost'];
 const OPEN = STAGES.slice(0,4);
 const INDUSTRIES = ['Restaurant / café','Salon / barber','Trades / contractor','Auto / mechanic','Clinic / dental','Retail shop','Gym / studio','Professional services','Other'];
@@ -627,7 +627,7 @@ const dueClass = d => !d ? '' : d < today() ? 'late' : d === today() ? 'today' :
 const dueLabel = d => !d ? '' : d < today() ? 'Overdue · ' + nice(d) : d === today() ? 'Today' : nice(d);
 
 /* ================================================================ state */
-let S = {sample:false, leads:[], projects:[], plays:[], time_entries:[], tickets:[], contracts:[], events:[]};
+let S = {sample:false, leads:[], projects:[], plays:[], time_entries:[], tickets:[], contracts:[], events:[], invoices:[], care_subscriptions:[]};
 let sb = null, me = '', started = false, channel = null, recovering = false;
 const DEMO_TEAM = [{email:'you@example.com', name:'You'}, {email:'sam@example.com', name:'Sam'}];
 let TEAM = [];
@@ -703,6 +703,8 @@ const fromRow = {
   time_entries: r => ({id:r.id, projectId:r.project_id, who:r.who || '', start:r.started_at, end:r.ended_at || '', note:r.note || ''}),
   tickets: r => ({id:r.id, business:r.business, name:r.name || '', email:r.email, page:r.page || '', request:r.request, urgency:r.urgency, link:r.link || '', lang:r.lang || 'en', status:r.status, projectId:r.project_id || '', notes:r.team_notes || '', at:r.created_at}),
   events: r => ({id:r.id, title:r.title, type:r.kind, day:r.day, at:(r.at||'').slice(0,5), minutes:r.minutes, place:r.place || '', notes:r.notes || '', leadId:r.lead_id || '', projectId:r.project_id || '', who:r.who || '', done:!!r.done}),
+  invoices: r => ({id:r.id, projectId:r.project_id || '', kind:r.kind, title:r.title || '', amount:+r.amount || 0, email:r.email || '', status:r.status, url:r.public_url || '', due:r.due_date || '', paidAt:r.paid_at || '', error:r.error || '', at:r.created_at}),
+  care_subscriptions: r => ({id:r.id, projectId:r.project_id || '', price:+r.price || 0, cadence:r.cadence || 'MONTHLY', email:r.email || '', status:r.status, start:r.start_date || '', until:r.canceled_on || '', error:r.error || '', at:r.created_at}),
   contracts: r => ({id:r.id, projectId:r.project_id || '', token:r.token, status:r.status, business:r.business, contact:r.contact || '', email:r.email || '', lang:r.lang || 'en', data:r.data || {}, total:+r.total || 0, deposit:+r.deposit || 0, carePlan:r.care_plan || 'none', carePrice:+r.care_price || 0, termsVersion:r.terms_version, htmlEn:r.html_en, htmlEs:r.html_es || '', providerName:r.provider_name, providerAt:r.provider_signed_at, signer:r.signer_name || '', signedAt:r.signed_at || '', ip:r.signer_ip || '', hash:r.doc_hash || '', at:r.created_at})
 };
 
@@ -1284,6 +1286,107 @@ function ckPreview(d) {
   w.document.write(`<!doctype html><meta charset="utf-8"><title>Preview: ${esc(d.business)}</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:800px;margin:24px auto;padding:0 20px;color:#06222e}h2{font-size:26px}h3{margin-top:22px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #cde}.k-fees td{text-align:right}.k-note{background:#ffe6ef;padding:8px 12px;border-radius:8px}hr{margin:40px 0}</style><p style="background:#fff3cd;padding:8px 12px;border-radius:8px"><b>Preview only.</b> Nothing has been sent.</p><img src="${esc(new URL('assets/xiviiv-logo.svg', location.href).href)}" alt="XIVIIV Solutions" style="height:64px;display:block;margin:8px 0 18px">${en}${d.lang === 'es' || d.spanish ? '<hr>' + es : ''}`);
   w.document.close();
 }
+/* ================================================================ billing (Square)
+   The square edge function sends invoices and runs care plans; square-webhook marks them paid.
+   The hub only reads the invoices and care_subscriptions tables, so nobody can mark a payment by hand here. */
+const SQ = {got:false, ready:false, env:'', busy:false, err:''};
+const m2 = n => '$' + (+n || 0).toLocaleString('en-US', {minimumFractionDigits: (+n || 0) % 1 ? 2 : 0, maximumFractionDigits: 2});
+const billOf = (k, p) => (S[k] || []).filter(x => x.projectId === p.id).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+async function sqCall(action, body = {}) {
+  const {data, error} = await sb.functions.invoke('square', {body: {action, ...body}});
+  if (error) { let msg = error.message; try { msg = (await error.context.json()).error || msg; } catch (e) {} throw new Error(msg); }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+async function sqStatus() {
+  if (!sb || SQ.got) return; SQ.got = true;
+  try { Object.assign(SQ, await sqCall('status'), {err:''}); } catch (e) { SQ.err = e.message; }
+  if (location.hash.startsWith('#project')) renderProject();
+}
+function signedOf(p) { return S.contracts.filter(c => c.projectId === p.id && c.status === 'signed').sort((a, b) => String(b.signedAt).localeCompare(String(a.signedAt)))[0]; }
+function careOffer(p, c) {
+  if (c && c.carePlan !== 'none' && c.carePrice > 0) {
+    const yearly = c.data?.care_billing === 'yearly';
+    return yearly ? {price: K ? K.totals(c.data).careYear : Math.round(c.carePrice * 12 * 0.8 * 100) / 100, cadence: 'ANNUAL'} : {price: c.carePrice, cadence: 'MONTHLY'};
+  }
+  return +p.carePrice > 0 ? {price: +p.carePrice, cadence: 'MONTHLY'} : null;
+}
+function billBox(p) {
+  const head = `<div class="trow" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><b>Billing</b>${SQ.ready && SQ.env !== 'production' ? '<span class="tag late">Square test mode</span>' : SQ.ready ? '<span class="tag" style="background:#0f7a4a;color:#fff">Square live</span>' : ''}</div>`;
+  if (!sb) return `<div class="pd-box" id="sq-box">${head}<p class="m" style="color:var(--soft);font-size:14px;margin:6px 0 0">Square invoices work once the hub is signed in to the team database.</p></div>`;
+  sqStatus();
+  if (SQ.got && !SQ.ready) return `<div class="pd-box" id="sq-box">${head}<p class="m" style="color:var(--soft);font-size:14px;margin:6px 0 0">${SQ.err ? 'Couldn’t reach Square: ' + esc(SQ.err) : 'Square isn’t connected yet. Add the Square key in Supabase (see the setup steps), then reload.'}</p></div>`;
+  const c = signedOf(p), inv = billOf('invoices', p), subs = billOf('care_subscriptions', p);
+  const billed = inv.filter(i => i.kind !== 'care' && ['sending', 'sent', 'paid'].includes(i.status)).reduce((s, i) => s + i.amount, 0);
+  const left = c ? Math.round((c.total - billed) * 100) / 100 : 0;
+  const has = k => inv.some(i => i.kind === k && ['sending', 'sent', 'paid'].includes(i.status));
+  const tag = s => ({paid: '<span class="tag" style="background:#0f7a4a;color:#fff">Paid</span>', sent: '<span class="tag late">Waiting for payment</span>', sending: '<span class="tag">Sending…</span>', canceled: '<span class="tag">Canceled</span>', failed: '<span class="tag" style="background:#c4262e;color:#fff">Didn’t send</span>', active: '<span class="tag" style="background:#0f7a4a;color:#fff">Active</span>', starting: '<span class="tag">Starting…</span>'})[s] || '';
+  const offer = careOffer(p, c), live = subs.find(s => ['starting', 'active'].includes(s.status));
+  const dis = SQ.busy ? ' disabled' : '';
+  const rows = inv.map(i => `<div style="border-top:1px solid var(--line);padding:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">${tag(i.status)}<b>${esc(i.title || 'Invoice')}</b><span class="m">${m2(i.amount)}${i.status === 'paid' && i.paidAt ? ' · paid ' + esc(nice(i.paidAt.slice(0, 10))) : i.due && i.status === 'sent' ? ' · due ' + esc(nice(i.due)) : ''}${i.email ? ' · ' + esc(i.email) : ''}</span>
+      ${i.url ? `<a class="btn s" href="${esc(i.url)}" target="_blank" rel="noopener">Open</a>` : ''}${['sent', 'failed'].includes(i.status) ? `<button class="btn s" data-sqcancel="${esc(i.id)}"${dis}>Cancel</button>` : ''}
+      ${i.error && i.status === 'failed' ? `<small style="flex-basis:100%;color:#c4262e">${esc(i.error)}</small>` : ''}</div>`).join('');
+  return `<div class="pd-box" id="sq-box">${head}
+    ${c ? `<p class="m" style="font-size:14px;margin:6px 0">Agreement total <b>${m2(c.total)}</b> · billed so far <b>${m2(billed)}</b> · left to bill <b>${m2(left)}</b></p>`
+        : '<p class="m" style="color:var(--soft);font-size:14px;margin:6px 0">No signed agreement yet. Deposit and final invoices use the signed agreement’s amounts. You can still send a custom invoice.</p>'}
+    <div class="pd-link" style="flex-wrap:wrap">
+      ${c && !has('deposit') ? `<button class="btn s p" data-sqinv="deposit"${dis}>Send deposit invoice · ${m2(c.deposit)}</button>` : ''}
+      ${c && has('deposit') && !has('final') && left > 0 ? `<button class="btn s p" data-sqinv="final"${dis}>Send final invoice · ${m2(left)}</button>` : ''}
+    </div>
+    <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">Custom invoice</summary>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:8px">
+        <label style="display:grid;gap:4px;font-size:13px;font-weight:600">What it’s for<input id="sq-title" maxlength="200" placeholder="e.g. 2 extra pages"></label>
+        <label style="display:grid;gap:4px;font-size:13px;font-weight:600">Amount ($)<input id="sq-amt" type="number" min="1" step="0.01"></label>
+        <label style="display:grid;gap:4px;font-size:13px;font-weight:600">Due in (days)<input id="sq-due" type="number" min="0" max="60" value="7"></label>
+      </div>
+      <div class="pd-link"><button class="btn s p" data-sqinv="custom"${dis}>Send custom invoice</button></div>
+    </details>
+    ${rows ? `<div style="margin-top:8px">${rows}</div>` : ''}
+    <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px">
+      <b style="font-size:14px">Care plan billing</b>
+      ${live ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">${tag(live.status)}<span class="m">${m2(live.price)}/${live.cadence === 'ANNUAL' ? 'year' : 'month'} since ${esc(nice(live.start))} · Square emails each invoice to ${esc(live.email)}</span><button class="btn s" data-sqstop="${esc(live.id)}"${dis}>Stop care plan</button></div>`
+        : offer ? `<div class="pd-link" style="flex-wrap:wrap;align-items:end"><label style="display:grid;gap:4px;font-size:13px;font-weight:600">First invoice on<input id="sq-start" type="date" value="${esc(today())}" min="${esc(today())}"></label><button class="btn s p" data-sqcare${dis}>Start care plan · ${m2(offer.price)}/${offer.cadence === 'ANNUAL' ? 'year' : 'month'}</button></div>`
+        : '<p class="m" style="color:var(--soft);font-size:14px;margin:6px 0 0">No care plan price on this project or its agreement.</p>'}
+      ${subs.filter(s => !['starting', 'active'].includes(s.status)).slice(0, 3).map(s => `<p class="m" style="font-size:13px;margin:6px 0 0">${tag(s.status)} ${m2(s.price)}/${s.cadence === 'ANNUAL' ? 'year' : 'month'}${s.until ? ' · ended ' + esc(nice(s.until)) : ''}${s.error ? ' · ' + esc(s.error) : ''}</p>`).join('')}
+    </div>
+  </div>`;
+}
+async function sqRun(label, fn) {
+  SQ.busy = true; renderProject();
+  try { const r = await fn(); toast(label(r)); }
+  catch (e) { toast('Square: ' + e.message); }
+  finally { SQ.busy = false; renderProject(); }
+}
+$('pd').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !b.closest('#sq-box') || SQ.busy) return;
+  const p = byId('projects', projSel); if (!p) return;
+  const c = signedOf(p), lead = byId('leads', p.leadId), to = c?.email || lead?.email || 'the client';
+  if (b.dataset.sqinv) {
+    const kind = b.dataset.sqinv, body = {project_id: p.id, kind};
+    let amt = 0;
+    if (kind === 'custom') {
+      amt = +$('sq-amt').value; body.amount = amt; body.title = $('sq-title').value.trim(); body.due_days = Math.max(0, Math.min(60, Math.round(+$('sq-due').value || 7)));
+      if (!(amt >= 1)) return toast('Enter the amount first.');
+    } else if (kind === 'deposit') amt = c.deposit;
+    else amt = Math.round((c.total - billOf('invoices', p).filter(i => i.kind !== 'care' && ['sending', 'sent', 'paid'].includes(i.status)).reduce((s, i) => s + i.amount, 0)) * 100) / 100;
+    if (!confirm(`Send a ${m2(amt)} invoice to ${to}?\n\nSquare emails it right away with a link to pay by card or bank.${SQ.env !== 'production' ? '\n\n(Test mode: no real email or charge.)' : ''}`)) return;
+    return sqRun(r => `Invoice for ${m2(r.amount)} sent to ${r.email}`, () => sqCall('invoice', body));
+  }
+  if (b.dataset.sqcancel) {
+    if (!confirm('Cancel this invoice? Square tells the client it’s canceled and the pay link stops working.')) return;
+    return sqRun(() => 'Invoice canceled', () => sqCall('cancel_invoice', {id: b.dataset.sqcancel}));
+  }
+  if (b.hasAttribute('data-sqcare')) {
+    const o = careOffer(p, c), start = $('sq-start').value || today();
+    if (!o) return;
+    if (!confirm(`Start the care plan at ${m2(o.price)}/${o.cadence === 'ANNUAL' ? 'year' : 'month'} for ${to}?\n\nSquare emails the first invoice on ${nice(start)}, then ${o.cadence === 'ANNUAL' ? 'every year' : 'every month'}.${SQ.env !== 'production' ? '\n\n(Test mode: no real email or charge.)' : ''}`)) return;
+    return sqRun(r => `Care plan started: ${m2(r.price)}/${r.cadence === 'ANNUAL' ? 'year' : 'month'}`, () => sqCall('care_start', {project_id: p.id, price: o.price, cadence: o.cadence, start_date: start}));
+  }
+  if (b.dataset.sqstop) {
+    if (!confirm('Stop this care plan? Square stops billing at the end of the current period. Remember the 30 days’ notice in the agreement.')) return;
+    return sqRun(r => 'Care plan stops on ' + nice(r.until), () => sqCall('care_stop', {id: b.dataset.sqstop}));
+  }
+});
 async function ckMake(p) {
   const d = ckData(p);
   if (!d.business.trim()) return toast('Add the business name');
@@ -1490,6 +1593,7 @@ function renderProject() {
     ${timeBox(p)}
     ${careBox(p)}
     ${contractBox(p)}
+    ${billBox(p)}
     <div class="pd-box"><b>Client upload link</b>${link
       ? `<div class="pd-link"><code id="pd-ul">${esc(link)}</code><button class="btn s p" data-mailul>${lead?.email ? 'Email it to ' + esc(lead.contact?.split(' ')[0] || lead.email) : 'Email it'}${lead?.lang === 'es' ? ' (Español)' : ''}</button><button class="btn s" data-copyul>Copy link</button></div>`
       : `<p class="m" style="color:var(--soft);margin:4px 0 0">Add your upload form link to <code>uploadFormUrl</code> in config.js (with CLIENTNAME where the business name goes) and each client gets their own link here.</p>`}
@@ -2165,7 +2269,7 @@ $('vb').addEventListener('click', () => { mode = 'board'; renderPipeline(); });
 $('vl').addEventListener('click', () => { mode = 'list'; renderPipeline(); });
 $('clear-sample').addEventListener('click', () => {
   const before = clone(S);
-  S = {sample:false, leads:[], projects:[], plays:S.plays, time_entries:[], tickets:[], contracts:[], events:[]}; persistLocal(); render();
+  S = {sample:false, leads:[], projects:[], plays:S.plays, time_entries:[], tickets:[], contracts:[], events:[], invoices:[], care_subscriptions:[]}; persistLocal(); render();
   toast('Sample data cleared. Playbook kept.', () => { S = before; persistLocal(); render(); });
 });
 
@@ -2596,7 +2700,7 @@ async function bootRemote() {
   recovering = /type=(recovery|invite)/.test(location.hash);  // invite links also ask for a password
   sb.auth.onAuthStateChange((ev, session) => setTimeout(() => {
     if (ev === 'PASSWORD_RECOVERY' || (recovering && session)) { recovering = true; current = session; me = session?.user?.email || ''; return gate('setpw'); }
-    if (!session) { current = null; started = false; if (channel) { sb.removeChannel(channel); channel = null; } S = {sample:false, leads:[], projects:[], plays:[], time_entries:[], tickets:[], contracts:[], events:[]}; TEAM = []; $('acct').hidden = true; return gate('login'); }
+    if (!session) { current = null; started = false; if (channel) { sb.removeChannel(channel); channel = null; } S = {sample:false, leads:[], projects:[], plays:[], time_entries:[], tickets:[], contracts:[], events:[], invoices:[], care_subscriptions:[]}; TEAM = []; $('acct').hidden = true; return gate('login'); }
     if (current?.user?.id === session.user.id && ev !== 'SIGNED_IN') return;
     if (current?.user?.id === session.user.id && started) return;
     current = session; start(session);

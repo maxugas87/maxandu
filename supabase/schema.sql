@@ -709,3 +709,83 @@ revoke execute on function private.event_mark_dirty() from public, anon;
 drop trigger if exists events_sync on public.events;
 create trigger events_sync after insert or update or delete on public.events
   for each row execute function private.event_sync();
+
+-- ---------------------------------------------------------------- billing (Square invoices and care plans)
+-- The hub never talks to Square itself: the square edge function holds the Square token,
+-- creates and sends invoices and care-plan subscriptions, and writes these rows.
+-- The square-webhook function marks them paid or canceled when Square says so.
+-- The team can only read them, so nobody can mark an invoice paid by hand from the browser.
+create table if not exists public.invoices (
+  id                uuid primary key default gen_random_uuid(),
+  project_id        uuid references public.projects(id) on delete set null,
+  kind              text not null check (kind in ('deposit','final','custom','care')),
+  title             text not null default '' check (length(title) <= 200),
+  amount            numeric(10,2) not null check (amount > 0),
+  email             text not null default '' check (length(email) <= 200),
+  status            text not null default 'sending' check (status in ('sending','sent','paid','canceled','failed')),
+  square_invoice_id text unique,
+  square_order_id   text,
+  square_subscription_id text,
+  public_url        text,
+  due_date          date,
+  paid_at           timestamptz,
+  error             text,
+  created_at        timestamptz not null default now(),
+  updated_at        timestamptz not null default now(),
+  updated_by        text
+);
+create index if not exists invoices_project_idx on public.invoices (project_id);
+drop trigger if exists invoices_touch on public.invoices;
+create trigger invoices_touch before insert or update on public.invoices for each row execute function public.touch();
+
+create table if not exists public.care_subscriptions (
+  id                     uuid primary key default gen_random_uuid(),
+  project_id             uuid references public.projects(id) on delete set null,
+  price                  numeric(10,2) not null check (price >= 1),
+  email                  text not null default '' check (length(email) <= 200),
+  status                 text not null default 'starting' check (status in ('starting','active','canceled','failed')),
+  square_subscription_id text unique,
+  square_customer_id     text,
+  start_date             date,
+  canceled_on            date,
+  error                  text,
+  created_at             timestamptz not null default now(),
+  updated_at             timestamptz not null default now(),
+  updated_by             text
+);
+create index if not exists care_subscriptions_project_idx on public.care_subscriptions (project_id);
+drop trigger if exists care_subscriptions_touch on public.care_subscriptions;
+create trigger care_subscriptions_touch before insert or update on public.care_subscriptions for each row execute function public.touch();
+
+-- One Square plan variation per monthly price, made on first use. Functions only.
+create table if not exists public.square_plans (
+  price_cents  integer primary key check (price_cents >= 100),
+  env          text not null default 'sandbox',
+  variation_id text not null,
+  created_at   timestamptz not null default now()
+);
+
+revoke all on public.invoices, public.care_subscriptions, public.square_plans from anon, authenticated;
+grant select on public.invoices, public.care_subscriptions to authenticated;
+alter table public.invoices enable row level security;
+alter table public.care_subscriptions enable row level security;
+alter table public.square_plans enable row level security;
+drop policy if exists "team reads invoices" on public.invoices;
+create policy "team reads invoices" on public.invoices for select to authenticated using (private.is_team_member());
+drop policy if exists "team reads care subscriptions" on public.care_subscriptions;
+create policy "team reads care subscriptions" on public.care_subscriptions for select to authenticated using (private.is_team_member());
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'invoices') then
+      alter publication supabase_realtime add table public.invoices;
+    end if;
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'care_subscriptions') then
+      alter publication supabase_realtime add table public.care_subscriptions;
+    end if;
+  end if;
+end $$;
+-- Yearly care plans (paid up front) bill once a year instead of monthly.
+alter table public.care_subscriptions add column if not exists cadence text not null default 'MONTHLY' check (cadence in ('MONTHLY','ANNUAL'));
+alter table public.square_plans add column if not exists cadence text not null default 'MONTHLY' check (cadence in ('MONTHLY','ANNUAL'));
+alter table public.square_plans drop constraint if exists square_plans_pkey;
+alter table public.square_plans add primary key (price_cents, cadence, env);
