@@ -4,7 +4,7 @@
    so later edits here never change an agreement that was already sent or signed.
    Change TERMS_VERSION whenever the wording changes. */
 (function () {
-const TERMS_VERSION = '2026-12-27.2';
+const TERMS_VERSION = '2026-12-30';
 
 // Edit these to match your registered business before sending real contracts.
 const PROVIDER = {
@@ -99,8 +99,8 @@ ${sec('What Provider will build', 'Lo que construirá el Proveedor')}
 <li>${L('A contact form or contact buttons, business hours, address and a map.', 'Un formulario o botones de contacto, horario, dirección y mapa.')}</li>
 <li>${L('Basic search setup: page titles, descriptions, business details for Google, a sitemap, and a link to Client’s Google Business Profile.', 'Configuración básica para buscadores: títulos y descripciones de las páginas, datos del negocio para Google, un mapa del sitio y un enlace al Perfil de Negocio de Google del Cliente.')}</li>
 <li>${L('Connecting Client’s domain and secure (https) access at launch.', 'La conexión del dominio del Cliente y el acceso seguro (https) al publicar.')}</li>
-${c.package === 'growth' ? `<li>${L('Online booking integration with Client’s Square or StyleSeat account.', 'Integración de citas en línea con la cuenta de Square o StyleSeat del Cliente.')}</li>
 <li>${L('Google Business Profile setup.', 'Configuración del Perfil de Negocio de Google.')}</li>
+${c.package === 'growth' ? `<li>${L('Online booking integration with Client’s Square or StyleSeat account.', 'Integración de citas en línea con la cuenta de Square o StyleSeat del Cliente.')}</li>
 <li>${L('A reviews section.', 'Una sección de reseñas.')}</li>` : ''}
 ${c.spanish ? `<li>${L('A complete Spanish version of the site, with a language switch.', 'Una versión completa del sitio en español, con un botón para cambiar de idioma.')}</li>` : ''}
 ${c.addons_text ? `<li>${L('Add-ons', 'Adicionales')}: ${esc(c.addons_text)}</li>` : ''}
